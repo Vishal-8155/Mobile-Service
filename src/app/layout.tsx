@@ -18,19 +18,21 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "TRADe — Certified Pre-Owned Smartphones India",
-    template: "%s | TRADe",
+    default: "TRADe Mobiles — Certified Pre-Owned Smartphones India",
+    template: "%s | TRADe Mobiles",
   },
   description:
-    "Shop 40-point lab-inspected second-hand and refurbished smartphones in India on TRADe with verified battery health, clean IMEI check, and up to 12 months warranty.",
+    "Shop 40-point lab-inspected second-hand and refurbished smartphones in India on TRADe Mobiles with verified battery health, clean IMEI check, and up to 12 months warranty.",
   icons: {
-    icon: "/brand/trade-logo.jpg",
+    icon: "/brand/trade-icon.jpg",
+    shortcut: "/brand/trade-icon.jpg",
+    apple: "/brand/trade-icon.jpg",
   },
   openGraph: {
     type: "website",
     locale: "en_IN",
-    siteName: "TRADe",
-    title: "TRADe — Certified Pre-Owned Smartphones India",
+    siteName: "TRADe Mobiles",
+    title: "TRADe Mobiles — Certified Pre-Owned Smartphones India",
     description:
       "Lab-verified pre-owned smartphones from Apple, Samsung, OnePlus, Redmi, Google Pixel and more.",
   },

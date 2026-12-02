@@ -22,15 +22,19 @@ export async function generateMetadata({
   if (!cached) return { title: "Smartphone Not Found" };
   const { product } = cached;
 
+  const pageTitle =
+    product.seoTitle ||
+    `TRADe Mobiles — ${product.title} (${product.storage}, ${product.conditionGrade})`;
+
   return {
-    title:
-      product.seoTitle ||
-      `${product.title} (${product.storage}, ${product.conditionGrade})`,
+    title: {
+      absolute: pageTitle,
+    },
     description:
       product.seoDescription ||
       `Buy verified ${product.title} ${product.storage} in ${product.conditionGrade} condition for ₹${product.sellingPrice.toLocaleString("en-IN")}.`,
     openGraph: {
-      title: product.seoTitle || product.title,
+      title: pageTitle,
       description: product.seoDescription || undefined,
       images: product.images[0]?.url ? [{ url: product.images[0].url }] : undefined,
     },

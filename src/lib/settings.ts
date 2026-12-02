@@ -75,7 +75,7 @@ export async function getBusinessSettings() {
 
 const getCachedBusinessSettings = unstable_cache(
   fetchBusinessSettingsDirect,
-  ["business-settings-default"],
+  ["business-settings-v2"],
   { revalidate: 120, tags: ["settings"] }
 );
 

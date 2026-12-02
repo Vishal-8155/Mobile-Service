@@ -288,6 +288,6 @@ export const getCachedProductDetail = unstable_cache(
 
     return { product, relatedProducts };
   },
-  ["product-detail-v1"],
+  ["product-detail-v2"],
   { revalidate: 60, tags: ["catalog"] }
 );

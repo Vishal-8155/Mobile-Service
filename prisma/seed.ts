@@ -721,7 +721,7 @@ async function main() {
         isTrending: p.isTrending,
         isBestSeller: p.isBestSeller,
         isSampleData: p.isSampleData ?? true,
-        seoTitle: `Buy Used ${p.title} (${p.storage}, ${p.conditionGrade}) | TRADe India`,
+        seoTitle: `TRADe Mobiles — ${p.title} (${p.storage}, ${p.conditionGrade})`,
         seoDescription: `Lab-inspected ${p.title} ${p.storage} in ${p.color}. ${p.batteryHealth}% battery health, ${p.warrantyMonths} months warranty.`,
         images: {
           create: p.customImageUrl
