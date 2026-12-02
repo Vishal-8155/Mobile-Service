@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { X, ShieldCheck, BatteryCharging, ShoppingBag, ArrowRight } from "lucide-react";
+import { X, ShieldCheck, BatteryCharging, ShoppingBag, ArrowRight, Loader2 } from "lucide-react";
 import { ProductCardData } from "./ProductCard";
 import { formatINR } from "@/lib/format";
 import { useStore } from "./StoreProvider";
@@ -15,6 +15,7 @@ export function QuickViewModal({
   onClose: () => void;
 }) {
   const { addToCart } = useStore();
+  const [adding, setAdding] = useState(false);
   if (!product) return null;
 
   const effectivePrice = product.promoPrice ?? product.sellingPrice;
@@ -96,14 +97,24 @@ export function QuickViewModal({
             {product.availableStock > 0 && (
               <button
                 type="button"
+                disabled={adding}
                 onClick={async () => {
-                  const ok = await addToCart(product.id, 1);
-                  if (ok) onClose();
+                  setAdding(true);
+                  try {
+                    const ok = await addToCart(product.id, 1);
+                    if (ok) onClose();
+                  } finally {
+                    setAdding(false);
+                  }
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-600 disabled:opacity-60 transition-colors cursor-pointer"
               >
-                <ShoppingBag className="h-4 w-4" />
-                <span>Add to Cart</span>
+                {adding ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ShoppingBag className="h-4 w-4" />
+                )}
+                <span>{adding ? "Adding..." : "Add to Cart"}</span>
               </button>
             )}
             <Link

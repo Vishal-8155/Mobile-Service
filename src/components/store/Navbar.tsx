@@ -13,9 +13,11 @@ import {
   ShieldCheck,
   Package,
   PhoneCall,
+  Loader2,
 } from "lucide-react";
 import { useStore } from "./StoreProvider";
 import { formatINR } from "@/lib/format";
+import { notifyNavigationStart } from "./NavigationLoader";
 
 interface SuggestionItem {
   id: string;
@@ -44,6 +46,7 @@ export function Navbar({
   const { user, cartSummary, wishlistIds } = useStore();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<SuggestionItem[]>([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
   const [showSuggest, setShowSuggest] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -64,6 +67,7 @@ export function Navbar({
       return;
     }
     const timer = setTimeout(async () => {
+      setSuggestLoading(true);
       try {
         const res = await fetch(
           `/api/products?mode=suggest&q=${encodeURIComponent(trimmed)}`
@@ -74,15 +78,20 @@ export function Navbar({
         }
       } catch {
         // ignore
+      } finally {
+        setSuggestLoading(false);
       }
     }, 220);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [query]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setShowSuggest(false);
     const trimmed = query.trim();
+    notifyNavigationStart();
     router.push(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/mobiles");
   };
 
@@ -134,7 +143,10 @@ export function Navbar({
                 onChange={(e) => {
                   const val = e.target.value;
                   setQuery(val);
-                  if (val.trim().length < 2) setSuggestions([]);
+                  if (val.trim().length < 2) {
+                    setSuggestions([]);
+                    setSuggestLoading(false);
+                  }
                   setShowSuggest(true);
                 }}
                 placeholder="Search iPhone 15 Pro, Galaxy S24, OnePlus 12, 256GB..."
@@ -143,11 +155,21 @@ export function Navbar({
               />
             </form>
 
-            {showSuggest && suggestions.length > 0 && (
+            {showSuggest && (suggestLoading || suggestions.length > 0) && (
               <div className="absolute left-0 right-0 mt-2 rounded-2xl border border-zinc-200 bg-white shadow-xl overflow-hidden z-50">
-                <div className="px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 border-b border-zinc-100">
-                  Matching Devices
+                <div className="flex items-center justify-between px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 border-b border-zinc-100">
+                  <span>Matching Devices</span>
+                  {suggestLoading && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+                  )}
                 </div>
+                {suggestLoading && suggestions.length === 0 ? (
+                  <div className="px-4 py-4 flex items-center gap-2 text-xs text-zinc-500">
+                    <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                    <span>Searching verified devices...</span>
+                  </div>
+                ) : (
+                  <>
                 <ul className="divide-y divide-zinc-100">
                   {suggestions.map((s) => (
                     <li key={s.id}>
@@ -183,6 +205,8 @@ export function Navbar({
                 >
                   View all results for &ldquo;{query.trim()}&rdquo; →
                 </Link>
+                </>
+                )}
               </div>
             )}
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { SlidersHorizontal, X, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { SlidersHorizontal, X, ChevronLeft, ChevronRight, Search, Loader2 } from "lucide-react";
 import { ProductCard, ProductCardData } from "./ProductCard";
 import { QuickViewModal } from "./QuickViewModal";
 
@@ -495,6 +495,12 @@ export function CatalogueClient({
               Showing <strong className="text-zinc-900">{products.length}</strong> of{" "}
               <strong className="text-zinc-900">{total}</strong> verified devices
             </span>
+            {loading && (
+              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Updating...
+              </span>
+            )}
           </div>
 
           {loading ? (

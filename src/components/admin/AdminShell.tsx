@@ -26,6 +26,7 @@ import {
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
+  Loader2,
 } from "lucide-react";
 import { useStore } from "@/components/store/StoreProvider";
 import { PERMISSIONS, PermissionKey } from "@/lib/permissions";
@@ -110,8 +111,9 @@ export function AdminShell({
 
   if (!authLoaded || !user || (user.accountType !== "OWNER" && user.accountType !== "EMPLOYEE")) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFA] text-sm text-zinc-500">
-        Verifying admin session...
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#FAFAFA] text-sm text-zinc-600">
+        <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
+        <span className="font-medium">Loading admin workspace...</span>
       </div>
     );
   }

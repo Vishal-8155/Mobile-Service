@@ -20,9 +20,11 @@ import {
   BadgeCheck,
   Zap,
   Send,
+  Loader2,
 } from "lucide-react";
 import { formatINR } from "@/lib/format";
 import { useStore } from "./StoreProvider";
+import { notifyNavigationStart } from "./NavigationLoader";
 import { ProductCardData } from "./ProductCard";
 import { ProductSectionGrid } from "./ProductSectionGrid";
 import { buildWhatsAppLink } from "@/lib/integrations";
@@ -125,6 +127,8 @@ export function ProductDetailClient({
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState<ProductCardData[]>([]);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
 
   // Enquiry state
   const [enqName, setEnqName] = useState(user?.name ?? "");
@@ -204,10 +208,25 @@ export function ProductDetailClient({
     showToast("Product link copied to clipboard");
   };
 
+  const handleAddToCart = async () => {
+    setAddingToCart(true);
+    try {
+      await addToCart(product.id, 1);
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
   const handleBuyNow = async () => {
-    const ok = await addToCart(product.id, 1);
-    if (ok) {
-      router.push("/checkout");
+    setBuyingNow(true);
+    try {
+      const ok = await addToCart(product.id, 1);
+      if (ok) {
+        notifyNavigationStart();
+        router.push("/checkout");
+      }
+    } finally {
+      setBuyingNow(false);
     }
   };
 
@@ -453,21 +472,35 @@ export function ProductDetailClient({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
-                disabled={product.availableStock <= 0}
-                onClick={() => addToCart(product.id, 1)}
+                disabled={product.availableStock <= 0 || addingToCart || buyingNow}
+                onClick={handleAddToCart}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-950 bg-white px-5 py-3.5 text-sm font-bold text-zinc-950 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer transition-colors"
               >
-                <ShoppingBag className="h-4 w-4" />
-                <span>Add to Cart</span>
+                {addingToCart ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ShoppingBag className="h-4 w-4" />
+                )}
+                <span>{addingToCart ? "Adding..." : "Add to Cart"}</span>
               </button>
               <button
                 type="button"
-                disabled={product.availableStock <= 0}
+                disabled={product.availableStock <= 0 || addingToCart || buyingNow}
                 onClick={handleBuyNow}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-3.5 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-40 cursor-pointer transition-colors"
               >
-                <Zap className="h-4 w-4" />
-                <span>{product.availableStock > 0 ? "Buy Now" : "Sold Out"}</span>
+                {buyingNow ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Zap className="h-4 w-4" />
+                )}
+                <span>
+                  {buyingNow
+                    ? "Processing..."
+                    : product.availableStock > 0
+                    ? "Buy Now"
+                    : "Sold Out"}
+                </span>
               </button>
             </div>
 

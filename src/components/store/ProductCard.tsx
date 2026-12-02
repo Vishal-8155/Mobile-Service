@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { BatteryCharging, Eye, Heart, ShieldCheck, ShoppingBag } from "lucide-react";
+import { BatteryCharging, Eye, Heart, Loader2, ShieldCheck, ShoppingBag } from "lucide-react";
 import { formatINR } from "@/lib/format";
 import { useStore } from "./StoreProvider";
 
@@ -42,6 +42,7 @@ export function ProductCard({
   onQuickView?: (product: ProductCardData) => void;
 }) {
   const { addToCart, toggleWishlist, wishlistIds } = useStore();
+  const [adding, setAdding] = useState(false);
   const isWishlisted = wishlistIds.includes(product.id);
   const effectivePrice = product.promoPrice ?? product.sellingPrice;
   const inStock = product.availableStock > 0;
@@ -163,11 +164,23 @@ export function ProductCard({
           {inStock ? (
             <button
               type="button"
-              onClick={() => addToCart(product.id, 1)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-600 transition-colors cursor-pointer"
+              disabled={adding}
+              onClick={async () => {
+                setAdding(true);
+                try {
+                  await addToCart(product.id, 1);
+                } finally {
+                  setAdding(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-60 transition-colors cursor-pointer"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span>Add</span>
+              {adding ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ShoppingBag className="h-3.5 w-3.5" />
+              )}
+              <span>{adding ? "Adding..." : "Add"}</span>
             </button>
           ) : (
             <span className="rounded-xl bg-zinc-100 px-3 py-2 text-xs font-semibold text-zinc-500">
