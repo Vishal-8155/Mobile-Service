@@ -1,13 +1,22 @@
-export const OWNER_ALLOWED_EMAILS = [
-  "subhamhirani001@gmail.com",
-  "vishalchavda7781@gmail.com",
-] as const;
+export const OWNER_DIRECTORY: Record<string, string> = {
+  "subhamhirani001@gmail.com": "9875027571",
+  "vishalchavda7781@gmail.com": "8155037781",
+};
+
+export const OWNER_ALLOWED_EMAILS = Object.keys(OWNER_DIRECTORY);
 
 export function isAllowedOwnerEmail(email: string | null | undefined): boolean {
   if (!email) return false;
-  return OWNER_ALLOWED_EMAILS.includes(
-    email.trim().toLowerCase() as (typeof OWNER_ALLOWED_EMAILS)[number]
-  );
+  return email.trim().toLowerCase() in OWNER_DIRECTORY;
+}
+
+export function isMatchingOwnerPhone(
+  email: string | null | undefined,
+  phone: string | null | undefined
+): boolean {
+  if (!email || !phone) return false;
+  const expected = OWNER_DIRECTORY[email.trim().toLowerCase()];
+  return Boolean(expected && expected === phone.trim());
 }
 
 /**

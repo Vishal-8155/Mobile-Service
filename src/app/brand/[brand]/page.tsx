@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import { getBusinessSettings } from "@/lib/settings";
+import { getCachedBrands, getCachedInitialCatalogue } from "@/lib/storefront-cache";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { CatalogueClient } from "@/components/store/CatalogueClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function BrandPage({
   params,
@@ -13,12 +13,13 @@ export default async function BrandPage({
   params: Promise<{ brand: string }>;
 }) {
   const { brand: brandSlug } = await params;
-  const [brandRecord, brands, settings] = await Promise.all([
-    prisma.brand.findUnique({ where: { slug: brandSlug } }),
-    prisma.brand.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true } }),
+  const [brands, settings, initialCatalogue] = await Promise.all([
+    getCachedBrands(),
     getBusinessSettings(),
+    getCachedInitialCatalogue(brandSlug),
   ]);
 
+  const brandRecord = brands.find((b) => b.slug === brandSlug);
   if (!brandRecord) {
     notFound();
   }
@@ -34,6 +35,9 @@ export default async function BrandPage({
         <CatalogueClient
           brands={brands}
           initialBrandSlug={brandRecord.slug}
+          initialProducts={initialCatalogue.products}
+          initialTotal={initialCatalogue.total}
+          initialTotalPages={initialCatalogue.totalPages}
           pageTitle={`Refurbished & Pre-Owned ${brandRecord.name} Phones`}
           pageSubtitle={
             brandRecord.description ||

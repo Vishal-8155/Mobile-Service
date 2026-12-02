@@ -51,7 +51,7 @@ export function ProductCard({
     <article className="group flex flex-col rounded-2xl border border-zinc-200/90 bg-white overflow-hidden transition-all duration-200 hover:border-zinc-300 hover:shadow-md">
       {/* Image stage */}
       <div className="relative aspect-[4/3] bg-zinc-50 overflow-hidden">
-        <Link href={`/product/${product.slug}`} className="block h-full w-full">
+        <Link href={`/product/${product.slug}`} prefetch={true} className="block h-full w-full">
           <img
             src={imgUrl}
             alt={product.title}
@@ -124,6 +124,7 @@ export function ProductCard({
 
         <Link
           href={`/product/${product.slug}`}
+          prefetch={true}
           className="mt-1 text-base font-bold text-zinc-950 hover:text-emerald-700 transition-colors line-clamp-1"
         >
           {product.title}

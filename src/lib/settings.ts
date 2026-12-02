@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "./prisma";
 import { DEFAULT_ROLES } from "./permissions";
 
@@ -39,28 +40,38 @@ const DEFAULT_PRIVACY = `TRADe respects your privacy and complies with applicabl
 4. Contact: For data deletion or support requests, email subhamhirani001@gmail.com.`;
 
 export async function getBusinessSettings() {
-  let settings = await prisma.businessSetting.findUnique({
-    where: { id: "default" },
-  });
-
-  if (!settings) {
-    settings = await prisma.businessSetting.create({
-      data: {
-        id: "default",
-        businessName: "TRADe",
-        tagline: "Certified Pre-Owned Smartphones",
-        logoUrl: "/brand/trade-logo.jpg",
-        supportEmail: "subhamhirani001@gmail.com",
-        returnPolicyText: DEFAULT_RETURN_POLICY,
-        warrantyPolicyText: DEFAULT_WARRANTY_POLICY,
-        termsText: DEFAULT_TERMS,
-        privacyPolicyText: DEFAULT_PRIVACY,
-      },
-    });
-  }
-
-  return settings;
+  return getCachedBusinessSettings();
 }
+
+const getCachedBusinessSettings = unstable_cache(
+  async () => {
+    let settings = await prisma.businessSetting.findUnique({
+      where: { id: "default" },
+    });
+
+    if (!settings) {
+      settings = await prisma.businessSetting.create({
+        data: {
+          id: "default",
+          businessName: "TRADe",
+          tagline: "Certified Pre-Owned Smartphones",
+          logoUrl: "/brand/trade-logo.jpg",
+          contactPhone: "+91 98750 27571",
+          whatsappNumber: "919875027571",
+          supportEmail: "subhamhirani001@gmail.com",
+          returnPolicyText: DEFAULT_RETURN_POLICY,
+          warrantyPolicyText: DEFAULT_WARRANTY_POLICY,
+          termsText: DEFAULT_TERMS,
+          privacyPolicyText: DEFAULT_PRIVACY,
+        },
+      });
+    }
+
+    return settings;
+  },
+  ["business-settings-default"],
+  { revalidate: 120, tags: ["settings"] }
+);
 
 export async function ensureDefaultRoles() {
   for (const role of DEFAULT_ROLES) {

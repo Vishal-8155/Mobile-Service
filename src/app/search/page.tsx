@@ -1,10 +1,10 @@
-import { prisma } from "@/lib/prisma";
 import { getBusinessSettings } from "@/lib/settings";
+import { getCachedBrands, getCachedInitialCatalogue } from "@/lib/storefront-cache";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { CatalogueClient } from "@/components/store/CatalogueClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function SearchPage({
   searchParams,
@@ -13,9 +13,10 @@ export default async function SearchPage({
 }) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q : "";
-  const [brands, settings] = await Promise.all([
-    prisma.brand.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true } }),
+  const [brands, settings, initialCatalogue] = await Promise.all([
+    getCachedBrands(),
     getBusinessSettings(),
+    !q.trim() ? getCachedInitialCatalogue() : Promise.resolve(null),
   ]);
 
   return (
@@ -29,6 +30,9 @@ export default async function SearchPage({
         <CatalogueClient
           brands={brands}
           initialQuery={q}
+          initialProducts={initialCatalogue?.products}
+          initialTotal={initialCatalogue?.total}
+          initialTotalPages={initialCatalogue?.totalPages}
           pageTitle={q ? `Search results for "${q}"` : "Search Smartphones"}
           pageSubtitle="Refine results using storage, battery health, price, and condition filters"
         />

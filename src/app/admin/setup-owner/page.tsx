@@ -76,9 +76,9 @@ export default function SetupOwnerPage() {
 
         <h1 className="text-2xl font-extrabold text-zinc-950">TRADe Business Owner Onboarding</h1>
         <p className="mt-1.5 text-sm text-zinc-600">
-          Strictly restricted to the two authorized business owner emails:{" "}
-          <strong className="font-mono text-xs text-zinc-950">subhamhirani001@gmail.com</strong> and{" "}
-          <strong className="font-mono text-xs text-zinc-950">vishalchavda7781@gmail.com</strong>. Any other email is automatically blocked.
+          Strictly restricted to the two authorized business owners:{" "}
+          <strong className="font-mono text-xs text-zinc-950">subhamhirani001@gmail.com</strong> (9875027571) and{" "}
+          <strong className="font-mono text-xs text-zinc-950">vishalchavda7781@gmail.com</strong> (8155037781).
         </p>
 
         {ownerCount !== null && ownerCount >= 2 ? (

@@ -8,7 +8,7 @@ import {
   resolveEffectivePermissions,
   hasPermission,
 } from "./permissions";
-import { isAllowedOwnerEmail } from "./security";
+import { isAllowedOwnerEmail, isMatchingOwnerPhone } from "./security";
 
 const SESSION_COOKIE = "vericell_session";
 const CART_SESSION_COOKIE = "vericell_cart_sid";
@@ -146,7 +146,11 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
     return null;
   }
 
-  if (user.accountType === "OWNER" && !isAllowedOwnerEmail(user.email)) {
+  if (
+    user.accountType === "OWNER" &&
+    (!isAllowedOwnerEmail(user.email) ||
+      !isMatchingOwnerPhone(user.email, user.phone))
+  ) {
     return null;
   }
 

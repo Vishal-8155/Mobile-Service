@@ -4,6 +4,7 @@ import { requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { ReviewStatus } from "@prisma/client";
 import { logActivity } from "@/lib/activity";
+import { invalidateCatalogCache } from "@/lib/storefront-cache";
 
 export async function GET(req: NextRequest) {
   const { user, errorResponse } = await requirePermission(PERMISSIONS.MANAGE_REVIEWS);
@@ -77,5 +78,6 @@ export async function PATCH(req: NextRequest) {
     summary: `Moderated review (${status ?? "reply"})`,
   });
 
+  invalidateCatalogCache();
   return NextResponse.json({ review });
 }

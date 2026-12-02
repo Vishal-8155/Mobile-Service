@@ -111,7 +111,11 @@ async function main() {
   const custAdminRes = await req("/api/admin/dashboard", { jar: custJar });
   assert.equal(custAdminRes.status, 403, "Customer should be blocked from admin dashboard");
 
-  const targetProduct = prodJson.products[0];
+  const targetProduct =
+    prodJson.products.find(
+      (p: { sellingPrice: number; promoPrice?: number | null }) =>
+        (p.promoPrice ?? p.sellingPrice) >= 10000
+    ) ?? prodJson.products[0];
   const wishRes = await req("/api/wishlist", {
     method: "POST",
     jar: custJar,
@@ -178,8 +182,9 @@ async function main() {
       couponCode: "WELCOME500",
     }),
   });
-  assert.equal(codCheckoutRes.status, 200);
-  const codOrder = (await codCheckoutRes.json()).order;
+  const codPayload = await codCheckoutRes.json();
+  assert.equal(codCheckoutRes.status, 200, `COD checkout failed: ${JSON.stringify(codPayload)}`);
+  const codOrder = codPayload.order;
   assert.ok(codOrder.orderNumber.startsWith("VC-"));
 
   // Track order
@@ -203,6 +208,19 @@ async function main() {
   });
   assert.equal(blockedOwnerRes.status, 403, "Unauthorized email must be blocked from owner setup");
 
+  // Authorized email with mismatched phone MUST be rejected with 403
+  const mismatchedPhoneRes = await req("/api/auth/setup-owner", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Subham Wrong Phone",
+      email: "subhamhirani001@gmail.com",
+      phone: "9988776655",
+      password: "OwnerStrongPassword1!",
+    }),
+  });
+  assert.equal(mismatchedPhoneRes.status, 403, "Owner email with wrong mobile number must be blocked");
+
   const owner1Jar = new CookieJar();
   const o1Res = await req("/api/auth/setup-owner", {
     method: "POST",
@@ -211,7 +229,7 @@ async function main() {
     body: JSON.stringify({
       name: "Subham Hirani",
       email: "subhamhirani001@gmail.com",
-      phone: "9712345678",
+      phone: "9875027571",
       password: "OwnerStrongPassword1!",
     }),
   });
@@ -225,7 +243,7 @@ async function main() {
     body: JSON.stringify({
       name: "Vishal Chavda",
       email: "vishalchavda7781@gmail.com",
-      phone: "9612345678",
+      phone: "8155037781",
       password: "OwnerStrongPassword2!",
     }),
   });

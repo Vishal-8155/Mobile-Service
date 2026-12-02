@@ -8,7 +8,11 @@ import {
 } from "@/lib/auth";
 import { ensureDefaultRoles, getBusinessSettings } from "@/lib/settings";
 import { logActivity } from "@/lib/activity";
-import { isAllowedOwnerEmail, OWNER_ALLOWED_EMAILS } from "@/lib/security";
+import {
+  isAllowedOwnerEmail,
+  isMatchingOwnerPhone,
+  OWNER_ALLOWED_EMAILS,
+} from "@/lib/security";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const ownerSetupSchema = z.object({
@@ -73,12 +77,22 @@ export async function POST(req: NextRequest) {
 
     const { name, email, phone, password } = parsed.data;
 
-    // Strict allowlist: ONLY the two designated business owner emails are permitted
+    // Strict allowlist: ONLY the two designated business owner emails & mobile numbers are permitted
     if (!isAllowedOwnerEmail(email)) {
       return NextResponse.json(
         {
           error:
             "Unauthorized email. Only the designated business owner emails are permitted for owner onboarding.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!isMatchingOwnerPhone(email, phone)) {
+      return NextResponse.json(
+        {
+          error:
+            "Mobile number does not match the authorized owner record for this email.",
         },
         { status: 403 }
       );

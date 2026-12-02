@@ -7,6 +7,7 @@ import { InventoryStatus, MovementType } from "@prisma/client";
 import { generateCode } from "@/lib/format";
 import { syncProductStockStatus } from "@/lib/inventory";
 import { logActivity } from "@/lib/activity";
+import { invalidateCatalogCache } from "@/lib/storefront-cache";
 
 export async function GET(req: NextRequest) {
   const { user, errorResponse } = await requirePermission(PERMISSIONS.MANAGE_INVENTORY);
@@ -159,6 +160,7 @@ export async function POST(req: NextRequest) {
     summary: `Added inventory unit ${unit.unitCode}`,
   });
 
+  invalidateCatalogCache();
   return NextResponse.json({ unit }, { status: 201 });
 }
 
@@ -233,5 +235,6 @@ export async function PATCH(req: NextRequest) {
     newValue: { status: nextStatus },
   });
 
+  invalidateCatalogCache();
   return NextResponse.json({ unit: updated });
 }

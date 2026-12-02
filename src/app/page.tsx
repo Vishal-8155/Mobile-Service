@@ -11,105 +11,19 @@ import {
   RefreshCcw,
   Tag,
 } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { InventoryStatus, ProductStatus, ReviewStatus } from "@prisma/client";
 import { getBusinessSettings } from "@/lib/settings";
-import { calcDiscountPercent, formatINR } from "@/lib/format";
+import { getCachedHomeData } from "@/lib/storefront-cache";
+import { formatINR } from "@/lib/format";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { ProductSectionGrid } from "@/components/store/ProductSectionGrid";
 import { FaqAccordion } from "@/components/store/FaqAccordion";
-import { ProductCardData } from "@/components/store/ProductCard";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
-  const [settings, brands, allPublishedRaw, approvedReviews, activeCoupons] =
-    await Promise.all([
-      getBusinessSettings(),
-      prisma.brand.findMany({ orderBy: { sortOrder: "asc" } }),
-      prisma.product.findMany({
-        where: {
-          status: ProductStatus.PUBLISHED,
-          units: { some: { status: InventoryStatus.AVAILABLE } },
-        },
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          slug: true,
-          title: true,
-          ram: true,
-          storage: true,
-          color: true,
-          conditionGrade: true,
-          batteryHealth: true,
-          mrp: true,
-          sellingPrice: true,
-          promoPrice: true,
-          warrantyMonths: true,
-          isVerified: true,
-          isTrending: true,
-          isBestSeller: true,
-          isSampleData: true,
-          salesCount: true,
-          brand: { select: { name: true, slug: true } },
-          images: {
-            orderBy: [{ isPrimary: "desc" as const }, { sortOrder: "asc" as const }],
-            take: 1,
-            select: { url: true, altText: true },
-          },
-          _count: {
-            select: {
-              units: { where: { status: InventoryStatus.AVAILABLE } },
-            },
-          },
-        },
-      }),
-      prisma.review.findMany({
-        where: { status: ReviewStatus.APPROVED },
-        include: {
-          customer: { select: { name: true } },
-          product: { select: { title: true, slug: true } },
-        },
-        orderBy: { createdAt: "desc" },
-        take: 3,
-      }),
-      prisma.coupon.findMany({
-        where: { isActive: true },
-        take: 3,
-        orderBy: { createdAt: "desc" },
-      }),
-    ]);
-
-  const allCards: Array<
-    ProductCardData & {
-      isTrending: boolean;
-      isBestSeller: boolean;
-      salesCount: number;
-    }
-  > = allPublishedRaw.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    ram: p.ram,
-    storage: p.storage,
-    color: p.color,
-    conditionGrade: p.conditionGrade,
-    batteryHealth: p.batteryHealth,
-    mrp: p.mrp,
-    sellingPrice: p.sellingPrice,
-    promoPrice: p.promoPrice,
-    warrantyMonths: p.warrantyMonths,
-    isVerified: p.isVerified,
-    isSampleData: p.isSampleData,
-    brand: p.brand,
-    images: p.images,
-    availableStock: p._count.units,
-    discountPercent: calcDiscountPercent(p.mrp, p.promoPrice ?? p.sellingPrice),
-    isTrending: p.isTrending,
-    isBestSeller: p.isBestSeller,
-    salesCount: p.salesCount,
-  }));
+  const [settings, { brands, allCards, approvedReviews, activeCoupons }] =
+    await Promise.all([getBusinessSettings(), getCachedHomeData()]);
 
   const trending = allCards.filter((p) => p.isTrending).slice(0, 4);
   const bestSelling = [...allCards]

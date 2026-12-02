@@ -1,10 +1,10 @@
-import { prisma } from "@/lib/prisma";
 import { getBusinessSettings } from "@/lib/settings";
+import { getCachedBrands, getCachedInitialCatalogue } from "@/lib/storefront-cache";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { CatalogueClient } from "@/components/store/CatalogueClient";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function MobilesPage({
   searchParams,
@@ -12,13 +12,29 @@ export default async function MobilesPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const [brands, settings] = await Promise.all([
-    prisma.brand.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true, slug: true } }),
-    getBusinessSettings(),
-  ]);
-
   const str = (key: string) =>
     typeof sp[key] === "string" ? (sp[key] as string) : "";
+
+  const initialBrand = str("brand");
+  const initialQ = str("q");
+  const initialMaxPrice = str("maxPrice");
+  const initialMinPrice = str("minPrice");
+  const initialCondition = str("condition");
+  const initialSort = str("sort") || "recommended";
+  const canUseInitialCache =
+    !initialQ &&
+    !initialMaxPrice &&
+    !initialMinPrice &&
+    !initialCondition &&
+    initialSort === "recommended";
+
+  const [brands, settings, initialCatalogue] = await Promise.all([
+    getCachedBrands(),
+    getBusinessSettings(),
+    canUseInitialCache
+      ? getCachedInitialCatalogue(initialBrand || undefined)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA]">
@@ -30,12 +46,15 @@ export default async function MobilesPage({
       <main className="flex-1">
         <CatalogueClient
           brands={brands}
-          initialBrandSlug={str("brand")}
-          initialQuery={str("q")}
-          initialMaxPrice={str("maxPrice")}
-          initialMinPrice={str("minPrice")}
-          initialCondition={str("condition")}
-          initialSort={str("sort") || "recommended"}
+          initialBrandSlug={initialBrand}
+          initialQuery={initialQ}
+          initialMaxPrice={initialMaxPrice}
+          initialMinPrice={initialMinPrice}
+          initialCondition={initialCondition}
+          initialSort={initialSort}
+          initialProducts={initialCatalogue?.products}
+          initialTotal={initialCatalogue?.total}
+          initialTotalPages={initialCatalogue?.totalPages}
         />
       </main>
       <Footer

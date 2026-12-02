@@ -6,6 +6,7 @@ import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { ImageAngle, InventoryStatus, MovementType, ProductStatus } from "@prisma/client";
 import { generateCode, slugify } from "@/lib/format";
 import { logActivity } from "@/lib/activity";
+import { invalidateCatalogCache } from "@/lib/storefront-cache";
 
 export async function GET(req: NextRequest) {
   const { user, errorResponse } = await requireAdminUser();
@@ -307,6 +308,7 @@ export async function POST(req: NextRequest) {
       newValue: { status: created.status, sellingPrice: created.sellingPrice },
     });
 
+    invalidateCatalogCache();
     return NextResponse.json({ product: created }, { status: 201 });
   } catch (err) {
     console.error("POST /api/admin/products error:", err);

@@ -11,6 +11,7 @@ import {
 import { syncProductStockStatus } from "@/lib/inventory";
 import { createAdminNotification } from "@/lib/activity";
 import { getCartSessionId, getCurrentUser } from "@/lib/auth";
+import { invalidateCatalogCache } from "@/lib/storefront-cache";
 
 const verifySchema = z.object({
   orderId: z.string().min(1),
@@ -81,11 +82,12 @@ export async function POST(req: NextRequest) {
             });
           }
         }
-      });
+      }, { maxWait: 10000, timeout: 25000 });
 
       for (const pid of Array.from(new Set(order.items.map((i) => i.productId)))) {
         await syncProductStockStatus(pid);
       }
+      invalidateCatalogCache();
 
       return NextResponse.json({ released: true });
     }
@@ -214,11 +216,12 @@ export async function POST(req: NextRequest) {
       }
 
       return nextOrder;
-    });
+    }, { maxWait: 10000, timeout: 25000 });
 
     for (const pid of Array.from(new Set(order.items.map((i) => i.productId)))) {
       await syncProductStockStatus(pid);
     }
+    invalidateCatalogCache();
 
     await createAdminNotification({
       title: `Paid Order ${order.orderNumber}`,

@@ -23,6 +23,7 @@ import {
 } from "@/lib/integrations";
 import { createAdminNotification } from "@/lib/activity";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { invalidateCatalogCache } from "@/lib/storefront-cache";
 
 const checkoutSchema = z.object({
   fullName: z.string().min(2, "Full name is required").max(80),
@@ -350,54 +351,54 @@ export async function POST(req: NextRequest) {
       });
 
       if (isCOD) {
-        await tx.payment.create({
-          data: {
-            orderId: order.id,
-            gateway: "COD",
-            amount: totalAmount,
-            method: "COD",
-            status: "CREATED",
-          },
-        });
-
-        await tx.delivery.create({
-          data: {
-            orderId: order.id,
-            status: "PENDING",
-            estimatedDate: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
-          },
-        });
-
-        await tx.customer.update({
-          where: { id: customer.id },
-          data: {
-            totalOrders: { increment: 1 },
-            totalSpent: { increment: totalAmount },
-            lastPurchaseAt: new Date(),
-          },
-        });
-
-        for (const item of itemRecords) {
-          await tx.product.update({
-            where: { id: item.productId },
-            data: { salesCount: { increment: 1 } },
-          });
-        }
-
-        // Clear cart if not buyNow
-        if (!data.buyNowItem) {
-          await tx.cartItem.deleteMany({
-            where: user ? { userId: user.id } : { sessionId: cartSid ?? "" },
-          });
-        }
+        await Promise.all([
+          tx.payment.create({
+            data: {
+              orderId: order.id,
+              gateway: "COD",
+              amount: totalAmount,
+              method: "COD",
+              status: "CREATED",
+            },
+          }),
+          tx.delivery.create({
+            data: {
+              orderId: order.id,
+              status: "PENDING",
+              estimatedDate: new Date(Date.now() + 4 * 24 * 60 * 60 * 1000),
+            },
+          }),
+          tx.customer.update({
+            where: { id: customer.id },
+            data: {
+              totalOrders: { increment: 1 },
+              totalSpent: { increment: totalAmount },
+              lastPurchaseAt: new Date(),
+            },
+          }),
+          ...itemRecords.map((item) =>
+            tx.product.update({
+              where: { id: item.productId },
+              data: { salesCount: { increment: 1 } },
+            })
+          ),
+          ...(!data.buyNowItem
+            ? [
+                tx.cartItem.deleteMany({
+                  where: user ? { userId: user.id } : { sessionId: cartSid ?? "" },
+                }),
+              ]
+            : []),
+        ]);
       }
 
       return { order, touchedProductIds };
-    });
+    }, { maxWait: 10000, timeout: 25000 });
 
     for (const pid of Array.from(new Set(result.touchedProductIds))) {
       await syncProductStockStatus(pid);
     }
+    invalidateCatalogCache();
 
     if (isCOD) {
       await createAdminNotification({

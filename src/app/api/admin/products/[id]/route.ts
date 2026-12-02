@@ -5,6 +5,7 @@ import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { ImageAngle, ProductStatus } from "@prisma/client";
 import { logActivity } from "@/lib/activity";
 import { generateCode, slugify } from "@/lib/format";
+import { invalidateCatalogCache } from "@/lib/storefront-cache";
 
 export async function GET(
   _req: NextRequest,
@@ -126,6 +127,7 @@ export async function PATCH(
       entityId: copy.id,
       summary: `Duplicated product "${existing.title}" to "${copy.title}"`,
     });
+    invalidateCatalogCache();
     return NextResponse.json({ product: copy });
   }
 
@@ -245,6 +247,7 @@ export async function PATCH(
     newValue: { status: updated.status, sellingPrice: updated.sellingPrice },
   });
 
+  invalidateCatalogCache();
   return NextResponse.json({ product: updated });
 }
 
@@ -267,6 +270,7 @@ export async function DELETE(
       where: { id },
       data: { status: ProductStatus.ARCHIVED },
     });
+    invalidateCatalogCache();
     return NextResponse.json({
       archived: true,
       message: "Product has historical orders, so it was archived instead of permanently deleted.",
@@ -284,5 +288,6 @@ export async function DELETE(
     summary: `Deleted product "${existing.title}" (${existing.sku})`,
   });
 
+  invalidateCatalogCache();
   return NextResponse.json({ deleted: true });
 }

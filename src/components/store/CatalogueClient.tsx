@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { SlidersHorizontal, X, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { ProductCard, ProductCardData } from "./ProductCard";
 import { QuickViewModal } from "./QuickViewModal";
@@ -19,6 +19,9 @@ interface CatalogueClientProps {
   initialMinPrice?: string;
   initialCondition?: string;
   initialSort?: string;
+  initialProducts?: ProductCardData[];
+  initialTotal?: number;
+  initialTotalPages?: number;
   pageTitle?: string;
   pageSubtitle?: string;
 }
@@ -49,6 +52,9 @@ export function CatalogueClient({
   initialMinPrice = "",
   initialCondition = "",
   initialSort = "recommended",
+  initialProducts,
+  initialTotal,
+  initialTotalPages,
   pageTitle = "Certified Pre-Owned Smartphones",
   pageSubtitle = "40-point lab tested phones with transparent condition reports & warranty",
 }: CatalogueClientProps) {
@@ -72,10 +78,11 @@ export function CatalogueClient({
   const [q, setQ] = useState<string>(initialQuery);
   const [page, setPage] = useState<number>(1);
 
-  const [products, setProducts] = useState<ProductCardData[]>([]);
-  const [total, setTotal] = useState<number>(0);
-  const [totalPages, setTotalPages] = useState<number>(1);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [products, setProducts] = useState<ProductCardData[]>(initialProducts ?? []);
+  const [total, setTotal] = useState<number>(initialTotal ?? initialProducts?.length ?? 0);
+  const [totalPages, setTotalPages] = useState<number>(initialTotalPages ?? 1);
+  const [loading, setLoading] = useState<boolean>(!initialProducts);
+  const skippedInitialFetchRef = useRef<boolean>(Boolean(initialProducts));
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<ProductCardData | null>(null);
 
@@ -131,6 +138,10 @@ export function CatalogueClient({
   ]);
 
   useEffect(() => {
+    if (skippedInitialFetchRef.current) {
+      skippedInitialFetchRef.current = false;
+      return;
+    }
     const t = setTimeout(() => {
       void fetchProducts();
     }, 0);

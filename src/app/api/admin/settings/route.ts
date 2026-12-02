@@ -5,6 +5,7 @@ import { PERMISSIONS } from "@/lib/permissions";
 import { getBusinessSettings } from "@/lib/settings";
 import { getIntegrationStatuses } from "@/lib/integrations";
 import { logActivity } from "@/lib/activity";
+import { invalidateSettingsCache } from "@/lib/storefront-cache";
 
 export async function GET() {
   const { user, errorResponse } = await requirePermission(PERMISSIONS.MANAGE_SETTINGS);
@@ -76,5 +77,6 @@ export async function PATCH(req: NextRequest) {
     summary: `Updated website & business settings`,
   });
 
+  invalidateSettingsCache();
   return NextResponse.json({ settings: updated });
 }
