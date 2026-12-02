@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "./prisma";
@@ -122,6 +123,56 @@ export interface AuthenticatedUser {
   permissions: PermissionKey[];
 }
 
+export function invalidateAuthCache() {
+  try {
+    revalidateTag("auth-users", "max");
+  } catch {
+    // ignore outside request context
+  }
+}
+
+async function fetchAuthUserRow(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      accountType: true,
+      isActive: true,
+      tokenVersion: true,
+      employee: {
+        select: {
+          id: true,
+          employeeCode: true,
+          isActive: true,
+          extraPermissions: true,
+          revokedPermissions: true,
+          role: {
+            select: {
+              name: true,
+              displayName: true,
+              permissions: true,
+            },
+          },
+        },
+      },
+      customer: {
+        select: {
+          id: true,
+        },
+      },
+    },
+  });
+}
+
+const getCachedAuthUserRow = unstable_cache(
+  async (userId: string) => fetchAuthUserRow(userId),
+  ["auth-user-v1"],
+  { revalidate: 15, tags: ["auth-users"] }
+);
+
 export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
@@ -130,17 +181,12 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
   const decoded = await verifySessionToken(token);
   if (!decoded) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: decoded.sub },
-    include: {
-      employee: {
-        include: {
-          role: true,
-        },
-      },
-      customer: true,
-    },
-  });
+  let user: Awaited<ReturnType<typeof fetchAuthUserRow>> = null;
+  try {
+    user = await getCachedAuthUserRow(decoded.sub);
+  } catch {
+    user = await fetchAuthUserRow(decoded.sub);
+  }
 
   if (!user || !user.isActive || user.tokenVersion !== decoded.tokenVersion) {
     return null;

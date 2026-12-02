@@ -25,8 +25,8 @@ export function ProductSectionGrid({
     <>
       <div
         className={`grid grid-cols-1 sm:grid-cols-2 ${
-          columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4"
-        } gap-5`}
+          columns === 3 ? "lg:grid-cols-3" : "md:grid-cols-3 xl:grid-cols-4"
+        } gap-4 sm:gap-5`}
       >
         {products.map((product) => (
           <ProductCard

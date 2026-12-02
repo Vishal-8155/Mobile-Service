@@ -112,11 +112,11 @@ export function ProductCard({
       </div>
 
       {/* Content */}
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4 min-w-0">
         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-          <span>{product.brand.name}</span>
+          <span className="truncate">{product.brand.name}</span>
           {product.isVerified && (
-            <span className="inline-flex items-center gap-1 text-emerald-700 normal-case tracking-normal font-medium">
+            <span className="inline-flex items-center gap-1 text-emerald-700 normal-case tracking-normal font-medium shrink-0">
               <ShieldCheck className="h-3.5 w-3.5" />
               QC Verified
             </span>
@@ -126,7 +126,7 @@ export function ProductCard({
         <Link
           href={`/product/${product.slug}`}
           prefetch={true}
-          className="mt-1 text-base font-bold text-zinc-950 hover:text-emerald-700 transition-colors line-clamp-1"
+          className="mt-1 text-sm sm:text-base font-bold text-zinc-950 hover:text-emerald-700 transition-colors line-clamp-1"
         >
           {product.title}
         </Link>
@@ -136,10 +136,10 @@ export function ProductCard({
         </p>
 
         {/* Health & Warranty */}
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-zinc-600">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] text-zinc-600">
           {product.batteryHealth && (
             <span className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-2 py-0.5 font-medium">
-              <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
+              <BatteryCharging className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
               {product.batteryHealth}% Battery
             </span>
           )}
@@ -150,8 +150,8 @@ export function ProductCard({
 
         {/* Price + Action */}
         <div className="mt-auto pt-4 flex items-end justify-between gap-2 border-t border-zinc-100 mt-4">
-          <div>
-            <div className="text-lg font-extrabold text-zinc-950 tabular-nums leading-none">
+          <div className="min-w-0">
+            <div className="text-base sm:text-lg font-extrabold text-zinc-950 tabular-nums leading-none">
               {formatINR(effectivePrice)}
             </div>
             {product.mrp && product.mrp > effectivePrice && (
@@ -173,7 +173,7 @@ export function ProductCard({
                   setAdding(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-60 transition-colors cursor-pointer"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-zinc-950 px-3 sm:px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-60 transition-colors cursor-pointer"
             >
               {adding ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

@@ -206,7 +206,7 @@ export default function AdminProductsPage() {
 
       <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[720px] text-left text-xs">
             <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 uppercase tracking-wider">
               <tr>
                 <th className="px-4 py-3 font-semibold">Device</th>

@@ -69,8 +69,8 @@ export default function AdminOrdersPage() {
   return (
     <AdminShell title="Order Management" subtitle="Track, process, assign, and print invoices for customer orders">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-64">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
             <input
               type="search"
@@ -142,7 +142,7 @@ export default function AdminOrdersPage() {
 
       <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[780px] text-left text-xs">
             <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 uppercase">
               <tr>
                 <th className="px-4 py-3 w-8">

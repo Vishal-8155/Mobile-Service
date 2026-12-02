@@ -141,7 +141,7 @@ export default function AdminInventoryPage() {
       }
     >
       {/* KPI Counters */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
         {["AVAILABLE", "RESERVED", "SOLD", "DAMAGED", "RETURNED"].map((st) => (
           <button
             key={st}
@@ -184,7 +184,7 @@ export default function AdminInventoryPage() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-8 rounded-2xl border border-zinc-200 bg-white overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 uppercase">
                 <tr>
                   <th className="px-4 py-3">Unit Code</th>

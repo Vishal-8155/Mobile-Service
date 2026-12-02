@@ -74,6 +74,7 @@ export function AdminShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const lastNotifFetchRef = React.useRef<number>(0);
 
   useEffect(() => {
     if (authLoaded) {
@@ -84,14 +85,24 @@ export function AdminShell({
   }, [authLoaded, user, pathname, router]);
 
   useEffect(() => {
-    if (user && (user.accountType === "OWNER" || user.accountType === "EMPLOYEE")) {
-      fetch("/api/admin/notifications")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d?.unreadCount !== undefined) setUnreadCount(d.unreadCount);
-        })
-        .catch(() => {});
+    if (!user || (user.accountType !== "OWNER" && user.accountType !== "EMPLOYEE")) {
+      return;
     }
+    const now = Date.now();
+    if (
+      lastNotifFetchRef.current > 0 &&
+      pathname !== "/admin/notifications" &&
+      now - lastNotifFetchRef.current < 60_000
+    ) {
+      return;
+    }
+    lastNotifFetchRef.current = now;
+    fetch("/api/admin/notifications")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.unreadCount !== undefined) setUnreadCount(d.unreadCount);
+      })
+      .catch(() => {});
   }, [user, pathname]);
 
   const canAccess = (perm?: PermissionKey) => {
@@ -111,9 +122,32 @@ export function AdminShell({
 
   if (!authLoaded || !user || (user.accountType !== "OWNER" && user.accountType !== "EMPLOYEE")) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#FAFAFA] text-sm text-zinc-600">
-        <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
-        <span className="font-medium">Loading admin workspace...</span>
+      <div className="min-h-screen flex bg-[#F8FAFC] animate-pulse">
+        <div className="hidden lg:block w-60 border-r border-zinc-200 bg-white p-4 space-y-3">
+          <div className="h-9 rounded-lg bg-zinc-200" />
+          <div className="pt-4 space-y-2">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-8 rounded-xl bg-zinc-100" />
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 flex flex-col">
+          <div className="h-16 border-b border-zinc-200 bg-white px-6 flex items-center justify-between">
+            <div className="h-6 w-40 rounded bg-zinc-200" />
+            <div className="flex items-center gap-2 text-xs text-zinc-500">
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+              <span>Loading workspace...</span>
+            </div>
+          </div>
+          <div className="p-6 space-y-6">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-28 rounded-2xl border border-zinc-200 bg-white" />
+              ))}
+            </div>
+            <div className="h-64 rounded-2xl border border-zinc-200 bg-white" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -156,6 +190,7 @@ export function AdminShell({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
               onClick={() => setMobileOpen(false)}
               className={`flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
                 active
@@ -226,12 +261,12 @@ export function AdminShell({
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-zinc-200 bg-white/95 backdrop-blur-md px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-white/95 backdrop-blur-md px-4 py-2.5 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="lg:hidden rounded-lg p-2 text-zinc-600 hover:bg-zinc-100"
+              className="lg:hidden rounded-lg p-2 -ml-1 text-zinc-600 hover:bg-zinc-100 shrink-0"
               aria-label="Open admin menu"
             >
               <Menu className="h-5 w-5" />
@@ -244,7 +279,7 @@ export function AdminShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             {actions}
             <Link
               href="/admin/notifications"

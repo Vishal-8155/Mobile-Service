@@ -32,8 +32,8 @@ export function Footer({
 
   return (
     <footer className="mt-auto border-t border-zinc-200 bg-white text-zinc-600">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 lg:py-14">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-3">
               <img
@@ -98,9 +98,9 @@ export function Footer({
                 <Phone className="h-4 w-4 text-zinc-400 shrink-0" />
                 <span>{contactPhone}</span>
               </li>
-              <li className="flex items-center gap-2.5">
+              <li className="flex items-center gap-2.5 min-w-0">
                 <Mail className="h-4 w-4 text-zinc-400 shrink-0" />
-                <span>{supportEmail}</span>
+                <span className="break-all sm:break-words">{supportEmail}</span>
               </li>
               <li className="pt-2">
                 <Link

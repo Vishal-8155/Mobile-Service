@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdminUser, requirePermission } from "@/lib/auth";
@@ -7,6 +8,71 @@ import { ImageAngle, InventoryStatus, MovementType, ProductStatus } from "@prism
 import { generateCode, slugify } from "@/lib/format";
 import { logActivity } from "@/lib/activity";
 import { invalidateCatalogCache } from "@/lib/storefront-cache";
+
+const getCachedAdminProductsData = unstable_cache(
+  async (statusParam: string, q: string, canSeePurchase: boolean) => {
+    const where: Record<string, unknown> = {};
+    if (statusParam && statusParam !== "ALL") {
+      where.status = statusParam as ProductStatus;
+    }
+    if (q) {
+      where.OR = [
+        { title: { contains: q, mode: "insensitive" } },
+        { modelName: { contains: q, mode: "insensitive" } },
+        { sku: { contains: q, mode: "insensitive" } },
+        { brand: { name: { contains: q, mode: "insensitive" } } },
+      ];
+    }
+
+    const [products, brands, categories] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        select: {
+          id: true,
+          slug: true,
+          sku: true,
+          title: true,
+          ram: true,
+          storage: true,
+          color: true,
+          sellingPrice: true,
+          promoPrice: true,
+          purchasePrice: canSeePurchase,
+          conditionGrade: true,
+          status: true,
+          brand: { select: { id: true, name: true, slug: true } },
+          images: {
+            orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+            take: 1,
+            select: { url: true },
+          },
+          units: {
+            select: { status: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.brand.findMany({ orderBy: { sortOrder: "asc" } }),
+      prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
+    ]);
+
+    return {
+      products: products.map((p) => {
+        const availableUnits = p.units.filter((u) => u.status === InventoryStatus.AVAILABLE).length;
+        return {
+          ...p,
+          purchasePrice: canSeePurchase ? p.purchasePrice : undefined,
+          availableUnits,
+          totalUnits: p.units.length,
+        };
+      }),
+      brands,
+      categories,
+    };
+  },
+  ["admin-products-list-v1"],
+  { revalidate: 20, tags: ["admin-data", "catalog"] }
+);
 
 export async function GET(req: NextRequest) {
   const { user, errorResponse } = await requireAdminUser();
@@ -30,50 +96,11 @@ export async function GET(req: NextRequest) {
   );
 
   const sp = req.nextUrl.searchParams;
-  const statusParam = sp.get("status");
-  const q = sp.get("q")?.trim();
+  const statusParam = sp.get("status") || "ALL";
+  const q = sp.get("q")?.trim() || "";
 
-  const where: Record<string, unknown> = {};
-  if (statusParam && statusParam !== "ALL") {
-    where.status = statusParam as ProductStatus;
-  }
-  if (q) {
-    where.OR = [
-      { title: { contains: q, mode: "insensitive" } },
-      { modelName: { contains: q, mode: "insensitive" } },
-      { sku: { contains: q, mode: "insensitive" } },
-      { brand: { name: { contains: q, mode: "insensitive" } } },
-    ];
-  }
-
-  const products = await prisma.product.findMany({
-    where,
-    include: {
-      brand: true,
-      images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 },
-      units: {
-        select: { id: true, status: true },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const brands = await prisma.brand.findMany({ orderBy: { sortOrder: "asc" } });
-  const categories = await prisma.category.findMany({ orderBy: { sortOrder: "asc" } });
-
-  return NextResponse.json({
-    products: products.map((p) => {
-      const availableUnits = p.units.filter((u) => u.status === InventoryStatus.AVAILABLE).length;
-      return {
-        ...p,
-        purchasePrice: canSeePurchase ? p.purchasePrice : undefined,
-        availableUnits,
-        totalUnits: p.units.length,
-      };
-    }),
-    brands,
-    categories,
-  });
+  const data = await getCachedAdminProductsData(statusParam, q, canSeePurchase);
+  return NextResponse.json(data);
 }
 
 const createProductSchema = z.object({

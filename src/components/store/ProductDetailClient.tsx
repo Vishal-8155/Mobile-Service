@@ -298,27 +298,27 @@ export function ProductDetailClient({
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-zinc-500">
-        <Link href="/" className="hover:text-zinc-950">Home</Link>
+      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+        <Link href="/" className="hover:text-zinc-950 shrink-0">Home</Link>
         <span>/</span>
-        <Link href="/mobiles" className="hover:text-zinc-950">Smartphones</Link>
+        <Link href="/mobiles" className="hover:text-zinc-950 shrink-0">Smartphones</Link>
         <span>/</span>
-        <Link href={`/brand/${product.brand.slug}`} className="hover:text-zinc-950">
+        <Link href={`/brand/${product.brand.slug}`} className="hover:text-zinc-950 shrink-0">
           {product.brand.name}
         </Link>
         <span>/</span>
-        <span className="text-zinc-950 font-medium truncate">{product.title}</span>
+        <span className="text-zinc-950 font-medium truncate max-w-full">{product.title}</span>
       </nav>
 
       {/* Main Product Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
         {/* Gallery */}
         <div className="lg:col-span-6 space-y-4">
           <div className="relative aspect-square rounded-3xl border border-zinc-200 bg-white overflow-hidden group">
             <img
               src={activeImage.url}
               alt={activeImage.altText || product.title}
-              className="h-full w-full object-contain p-8 transition-transform duration-300 group-hover:scale-105 cursor-zoom-in"
+              className="h-full w-full object-contain p-4 sm:p-8 transition-transform duration-300 group-hover:scale-105 cursor-zoom-in"
               onClick={() => setZoomOpen(true)}
             />
             <button
@@ -596,7 +596,7 @@ export function ProductDetailClient({
           ))}
         </div>
 
-        <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
+        <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-8">
           {activeTab === "overview" && (
             <div className="space-y-6 max-w-3xl">
               <div>

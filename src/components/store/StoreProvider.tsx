@@ -114,14 +114,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/auth/me", { cache: "no-store" });
       const data = await res.json();
       setUser(data.user ?? null);
-      if (data.user) {
-        await refreshWishlist();
-      } else {
+      setAuthLoaded(true);
+
+      const isAdminRoute =
+        typeof window !== "undefined" &&
+        window.location.pathname.startsWith("/admin");
+
+      if (data.user && !isAdminRoute) {
+        void refreshWishlist();
+      } else if (!data.user) {
         setWishlistIds([]);
       }
     } catch {
       setUser(null);
-    } finally {
       setAuthLoaded(true);
     }
   }, [refreshWishlist]);
@@ -140,9 +145,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const isAdminRoute =
+      typeof window !== "undefined" &&
+      window.location.pathname.startsWith("/admin");
     const t = setTimeout(() => {
       void refreshAuth();
-      void refreshCart();
+      if (!isAdminRoute) {
+        void refreshCart();
+      }
     }, 0);
     return () => clearTimeout(t);
   }, [refreshAuth, refreshCart]);

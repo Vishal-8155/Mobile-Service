@@ -106,26 +106,28 @@ export default function AdminReportsPage() {
             {analytics.monthlySeries.length === 0 ? (
               <p className="text-xs text-zinc-400">No monthly transactions recorded yet.</p>
             ) : (
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-zinc-200 text-zinc-500">
-                  <tr>
-                    <th className="py-2">Month</th>
-                    <th className="py-2">Orders</th>
-                    {analytics.canSeeFinancial && <th className="py-2">Revenue</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100">
-                  {analytics.monthlySeries.map((m) => (
-                    <tr key={m.month}>
-                      <td className="py-2.5 font-mono font-bold">{m.month}</td>
-                      <td className="py-2.5">{m.orders}</td>
-                      {analytics.canSeeFinancial && (
-                        <td className="py-2.5 font-bold tabular-nums">{formatINR(m.revenue)}</td>
-                      )}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[360px] text-left text-xs">
+                  <thead className="border-b border-zinc-200 text-zinc-500">
+                    <tr>
+                      <th className="py-2 pr-3">Month</th>
+                      <th className="py-2 pr-3">Orders</th>
+                      {analytics.canSeeFinancial && <th className="py-2">Revenue</th>}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-100">
+                    {analytics.monthlySeries.map((m) => (
+                      <tr key={m.month}>
+                        <td className="py-2.5 pr-3 font-mono font-bold">{m.month}</td>
+                        <td className="py-2.5 pr-3">{m.orders}</td>
+                        {analytics.canSeeFinancial && (
+                          <td className="py-2.5 font-bold tabular-nums">{formatINR(m.revenue)}</td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, requirePermission } from "@/lib/auth";
+import { hashPassword, invalidateAuthCache, requirePermission } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/permissions";
 import { generateCode } from "@/lib/format";
 import { logActivity } from "@/lib/activity";
@@ -197,6 +197,7 @@ export async function PATCH(req: NextRequest) {
       entityId: existing.id,
       summary: `Reset password and revoked active sessions for ${existing.user.name}`,
     });
+    invalidateAuthCache();
     return NextResponse.json({ ok: true });
   }
 
@@ -244,5 +245,6 @@ export async function PATCH(req: NextRequest) {
     summary: `Updated employee ${updated.user.name} (${updated.role.displayName})`,
   });
 
+  invalidateAuthCache();
   return NextResponse.json({ employee: updated });
 }

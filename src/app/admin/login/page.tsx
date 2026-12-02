@@ -5,21 +5,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { useStore } from "@/components/store/StoreProvider";
-import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
-
-const OAUTH_ERRORS: Record<string, string> = {
-  no_admin_account: "No authorized staff or owner account found for this Google email.",
-  customer_forbidden: "Customer accounts cannot access the admin dashboard.",
-  inactive_account: "This staff/owner account is currently inactive.",
-  unauthorized_owner: "Owner account validation failed.",
-  oauth_failed: "Google sign-in could not be completed. Please try again.",
-};
 
 function AdminLoginInner() {
   const router = useRouter();
   const sp = useSearchParams();
   const redirect = sp.get("redirect") || "/admin";
-  const oauthError = sp.get("error");
   const { refreshAuth, showToast } = useStore();
 
   const [identifier, setIdentifier] = useState("");
@@ -50,7 +40,7 @@ function AdminLoginInner() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F4F4F5] px-4 py-12">
-      <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-6 sm:p-8 shadow-sm">
         <div className="flex items-center gap-3 mb-5">
           <img
             src="/brand/trade-logo.jpg"
@@ -62,16 +52,10 @@ function AdminLoginInner() {
           </div>
         </div>
 
-        <h1 className="text-2xl font-extrabold text-zinc-950">TRADe Staff &amp; Owner Portal</h1>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-zinc-950">TRADe Staff &amp; Owner Portal</h1>
         <p className="mt-1 text-sm text-zinc-500">
           Authorized access only. All admin actions are logged.
         </p>
-
-        {oauthError && OAUTH_ERRORS[oauthError] && (
-          <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800">
-            {OAUTH_ERRORS[oauthError]}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -106,18 +90,6 @@ function AdminLoginInner() {
             <span>{loading ? "Signing in..." : "Sign In to Dashboard"}</span>
           </button>
         </form>
-
-        <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-          <div className="h-px flex-1 bg-zinc-200" />
-          <span>or</span>
-          <div className="h-px flex-1 bg-zinc-200" />
-        </div>
-
-        <GoogleLoginButton
-          portal="admin"
-          redirectTo={redirect}
-          label="Sign in with Google"
-        />
 
         <div className="mt-6 pt-4 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-500">
           <Link href="/" className="hover:text-zinc-950">← Customer Store</Link>

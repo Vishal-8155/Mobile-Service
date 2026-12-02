@@ -1,5 +1,6 @@
 import { prisma } from "./prisma";
 import { Prisma } from "@prisma/client";
+import { invalidateAdminCache } from "./admin-cache";
 
 export async function logActivity(params: {
   actorId?: string | null;
@@ -34,6 +35,9 @@ export async function logActivity(params: {
         ipAddress: params.ipAddress ?? null,
       },
     });
+    if (params.action !== "LOGIN") {
+      invalidateAdminCache();
+    }
   } catch (err) {
     console.error("ActivityLog error:", err);
   }
@@ -56,6 +60,7 @@ export async function createAdminNotification(params: {
         link: params.link ?? null,
       },
     });
+    invalidateAdminCache();
   } catch (err) {
     console.error("Notification error:", err);
   }

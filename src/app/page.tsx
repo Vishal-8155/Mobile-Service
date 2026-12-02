@@ -57,49 +57,49 @@ export default async function HomePage() {
       <main className="flex-1">
         {/* Hero Campaign */}
         <section className="border-b border-zinc-200 bg-white">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-6">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold tracking-wide text-emerald-800">
-                <ShieldCheck className="h-3.5 w-3.5" />
+                <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 <span>{settings.heroBadge}</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-950 leading-[1.1]">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-zinc-950 leading-[1.12]">
                 {settings.heroTitle}
               </h1>
 
-              <p className="text-base sm:text-lg text-zinc-600 max-w-2xl leading-relaxed">
+              <p className="text-sm sm:text-base lg:text-lg text-zinc-600 max-w-2xl leading-relaxed">
                 {settings.heroSubtitle}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/mobiles"
-                  className="inline-flex items-center gap-2 rounded-full bg-zinc-950 px-6 py-3.5 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-full bg-zinc-950 px-5 sm:px-6 py-3 sm:py-3.5 text-sm font-semibold text-white hover:bg-emerald-600 transition-colors"
                 >
                   <span>Browse Certified Phones</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <Link
                   href="/about"
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-5 sm:px-6 py-3 sm:py-3.5 text-sm font-semibold text-zinc-800 hover:bg-zinc-50 transition-colors"
                 >
                   <span>40-Point QC Report</span>
                 </Link>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 pt-6 border-t border-zinc-100 max-w-lg">
+              <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-6 border-t border-zinc-100 max-w-lg">
                 <div>
-                  <div className="text-xl font-extrabold text-zinc-950">40-Point</div>
-                  <div className="text-xs text-zinc-500">Lab Hardware Check</div>
+                  <div className="text-base sm:text-xl font-extrabold text-zinc-950">40-Point</div>
+                  <div className="text-[11px] sm:text-xs text-zinc-500">Lab Hardware Check</div>
                 </div>
                 <div>
-                  <div className="text-xl font-extrabold text-zinc-950">Up to 12M</div>
-                  <div className="text-xs text-zinc-500">Hardware Warranty</div>
+                  <div className="text-base sm:text-xl font-extrabold text-zinc-950">Up to 12M</div>
+                  <div className="text-[11px] sm:text-xs text-zinc-500">Hardware Warranty</div>
                 </div>
                 <div>
-                  <div className="text-xl font-extrabold text-zinc-950">7-Day</div>
-                  <div className="text-xs text-zinc-500">Easy Replacement</div>
+                  <div className="text-base sm:text-xl font-extrabold text-zinc-950">7-Day</div>
+                  <div className="text-[11px] sm:text-xs text-zinc-500">Easy Replacement</div>
                 </div>
               </div>
             </div>
@@ -160,15 +160,15 @@ export default async function HomePage() {
               View All →
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {brands.map((brand) => (
               <Link
                 key={brand.id}
                 href={`/brand/${brand.slug}`}
-                className="flex items-center justify-between rounded-2xl border border-zinc-200 bg-white px-4 py-3.5 hover:border-zinc-950 hover:shadow-xs transition-all"
+                className="flex items-center justify-between gap-2 rounded-2xl border border-zinc-200 bg-white px-3.5 sm:px-4 py-3.5 hover:border-zinc-950 hover:shadow-xs transition-all min-w-0"
               >
-                <span className="text-sm font-bold text-zinc-900">{brand.name}</span>
-                <ArrowRight className="h-4 w-4 text-zinc-400" />
+                <span className="text-sm font-bold text-zinc-900 truncate">{brand.name}</span>
+                <ArrowRight className="h-4 w-4 text-zinc-400 shrink-0" />
               </Link>
             ))}
           </div>
@@ -373,7 +373,7 @@ export default async function HomePage() {
           </div>
 
           {approvedReviews.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {approvedReviews.map((rev) => (
                 <div key={rev.id} className="rounded-2xl border border-zinc-200 bg-white p-6">
                   <div className="flex items-center gap-1 text-amber-500 mb-2">

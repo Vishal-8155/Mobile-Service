@@ -171,13 +171,13 @@ export function CatalogueClient({
   };
 
   const FiltersPanel = (
-    <div className="space-y-6 text-sm">
-      <div className="flex items-center justify-between">
+    <div className="space-y-5 text-sm min-w-0">
+      <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-zinc-950 uppercase tracking-wider">Filters</h2>
         <button
           type="button"
           onClick={resetFilters}
-          className="text-xs font-semibold text-emerald-700 hover:underline"
+          className="text-xs font-semibold text-emerald-700 hover:underline shrink-0"
         >
           Reset all
         </button>
@@ -197,7 +197,7 @@ export function CatalogueClient({
               setPage(1);
               setMinPrice(e.target.value);
             }}
-            className="w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-emerald-600 focus:outline-none"
+            className="min-w-0 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-emerald-600 focus:outline-none"
           />
           <input
             type="number"
@@ -207,7 +207,7 @@ export function CatalogueClient({
               setPage(1);
               setMaxPrice(e.target.value);
             }}
-            className="w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-emerald-600 focus:outline-none"
+            className="min-w-0 w-full rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-emerald-600 focus:outline-none"
           />
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -436,8 +436,8 @@ export function CatalogueClient({
           <p className="mt-1 text-sm text-zinc-500">{pageSubtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+          <div className="relative flex-1 min-w-[180px] sm:flex-initial">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
             <input
               type="search"
@@ -447,7 +447,7 @@ export function CatalogueClient({
                 setQ(e.target.value);
               }}
               placeholder="Filter by model..."
-              className="rounded-xl border border-zinc-200 bg-white pl-9 pr-3 py-2 text-xs font-medium text-zinc-800 focus:border-emerald-600 focus:outline-none"
+              className="w-full sm:w-48 rounded-xl border border-zinc-200 bg-white pl-9 pr-3 py-2 text-xs font-medium text-zinc-800 focus:border-emerald-600 focus:outline-none"
             />
           </div>
 
@@ -480,16 +480,16 @@ export function CatalogueClient({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:block lg:col-span-3">
-          <div className="sticky top-28 rounded-2xl border border-zinc-200 bg-white p-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8">
+        {/* Desktop & Tablet Landscape Sidebar */}
+        <aside className="hidden lg:block lg:col-span-4 xl:col-span-3 min-w-0">
+          <div className="sticky top-24 rounded-2xl border border-zinc-200 bg-white p-4 xl:p-5 overflow-hidden">
             {FiltersPanel}
           </div>
         </aside>
 
         {/* Product Grid */}
-        <div className="lg:col-span-9">
+        <div className="lg:col-span-8 xl:col-span-9 min-w-0">
           <div className="mb-4 flex items-center justify-between text-xs text-zinc-500">
             <span>
               Showing <strong className="text-zinc-900">{products.length}</strong> of{" "}
@@ -504,7 +504,7 @@ export function CatalogueClient({
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
@@ -513,7 +513,7 @@ export function CatalogueClient({
               ))}
             </div>
           ) : products.length === 0 ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-12 text-center">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-10 sm:p-12 text-center">
               <p className="text-base font-bold text-zinc-900">No phones match those filters</p>
               <p className="mt-1 text-sm text-zinc-500">
                 Try clearing a few filters or widening your price budget.
@@ -528,7 +528,7 @@ export function CatalogueClient({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                 {products.map((product) => (
                   <ProductCard
                     key={product.id}
@@ -573,7 +573,7 @@ export function CatalogueClient({
             className="fixed inset-0 bg-zinc-950/50"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="relative ml-auto w-full max-w-xs bg-white h-full overflow-y-auto p-5 shadow-2xl">
+          <div className="relative ml-auto w-[min(88vw,340px)] max-w-full bg-white h-full overflow-y-auto overflow-x-hidden p-5 shadow-2xl">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-zinc-200">
               <span className="text-sm font-bold text-zinc-950">Filter Devices</span>
               <button

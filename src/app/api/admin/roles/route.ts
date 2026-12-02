@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/auth";
+import { invalidateAuthCache, requirePermission } from "@/lib/auth";
 import { ALL_PERMISSION_ITEMS, PERMISSIONS } from "@/lib/permissions";
 import { logActivity } from "@/lib/activity";
 
@@ -107,5 +107,6 @@ export async function PATCH(req: NextRequest) {
     summary: `Updated permissions for role "${role.displayName}"`,
   });
 
+  invalidateAuthCache();
   return NextResponse.json({ role });
 }

@@ -1,5 +1,7 @@
 import { prisma } from "./prisma";
 import { InventoryStatus, MovementType, ProductStatus } from "@prisma/client";
+import { invalidateAdminCache } from "./admin-cache";
+import { invalidateCatalogCache } from "./storefront-cache";
 
 /**
  * Releases inventory units whose checkout reservation window has expired.
@@ -83,6 +85,9 @@ export async function syncProductStockStatus(productId: string) {
       data: { status: nextStatus },
     });
   }
+
+  invalidateAdminCache();
+  invalidateCatalogCache();
 }
 
 export async function getAvailableCountMap(productIds: string[]) {

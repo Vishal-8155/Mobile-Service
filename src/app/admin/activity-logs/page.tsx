@@ -59,7 +59,7 @@ export default function AdminActivityLogsPage() {
           )}
         </div>
 
-        <div className="relative w-64">
+        <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
           <input
             type="search"
@@ -78,33 +78,35 @@ export default function AdminActivityLogsPage() {
             No activity logs recorded yet.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 uppercase">
-              <tr>
-                <th className="px-4 py-3">Timestamp</th>
-                <th className="px-4 py-3">Actor</th>
-                <th className="px-4 py-3">Module</th>
-                <th className="px-4 py-3">Action</th>
-                <th className="px-4 py-3">Details</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100">
-              {logs.map((l) => (
-                <tr key={l.id}>
-                  <td className="px-4 py-3 text-zinc-500 whitespace-nowrap">
-                    {formatDateTimeIN(l.createdAt)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="font-bold text-zinc-950">{l.actorName}</div>
-                    <div className="text-[10px] text-zinc-400">{l.actorRole}</div>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[11px]">{l.entityType}</td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-emerald-700">{l.action}</td>
-                  <td className="px-4 py-3 text-zinc-700">{l.summary}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 uppercase">
+                <tr>
+                  <th className="px-4 py-3">Timestamp</th>
+                  <th className="px-4 py-3">Actor</th>
+                  <th className="px-4 py-3">Module</th>
+                  <th className="px-4 py-3">Action</th>
+                  <th className="px-4 py-3">Details</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {logs.map((l) => (
+                  <tr key={l.id}>
+                    <td className="px-4 py-3 text-zinc-500 whitespace-nowrap">
+                      {formatDateTimeIN(l.createdAt)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-zinc-950">{l.actorName}</div>
+                      <div className="text-[10px] text-zinc-400">{l.actorRole}</div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px]">{l.entityType}</td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-emerald-700">{l.action}</td>
+                    <td className="px-4 py-3 text-zinc-700">{l.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </AdminShell>

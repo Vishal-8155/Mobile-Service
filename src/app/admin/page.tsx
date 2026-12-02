@@ -151,7 +151,7 @@ export default function AdminDashboardPage() {
         ))}
 
         {range === "custom" && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="date"
               value={from}
@@ -170,7 +170,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {loading || !data ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="h-28 rounded-2xl bg-white border border-zinc-200 animate-pulse" />
           ))}
@@ -178,7 +178,7 @@ export default function AdminDashboardPage() {
       ) : (
         <div className="space-y-6">
           {/* Primary KPI Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
             {[
               ...(data.canSeeFinancials
                 ? [
@@ -197,13 +197,13 @@ export default function AdminDashboardPage() {
             ].map((kpi) => (
               <div
                 key={kpi.label}
-                className="rounded-2xl border border-zinc-200 bg-white p-4 flex flex-col justify-between"
+                className="rounded-2xl border border-zinc-200 bg-white p-3.5 sm:p-4 flex flex-col justify-between min-w-0"
               >
-                <div className="flex items-center justify-between text-xs font-semibold text-zinc-500">
-                  <span>{kpi.label}</span>
-                  <kpi.icon className={`h-4 w-4 ${kpi.accent}`} />
+                <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-semibold text-zinc-500">
+                  <span className="truncate">{kpi.label}</span>
+                  <kpi.icon className={`h-4 w-4 shrink-0 ${kpi.accent}`} />
                 </div>
-                <div className="mt-2 text-2xl font-extrabold text-zinc-950 tabular-nums">
+                <div className="mt-2 text-lg sm:text-xl lg:text-2xl font-extrabold text-zinc-950 tabular-nums truncate">
                   {kpi.value}
                 </div>
                 {kpi.sub && <div className="mt-1 text-[11px] text-zinc-400">{kpi.sub}</div>}
@@ -212,8 +212,8 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Charts Row */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 rounded-2xl border border-zinc-200 bg-white p-5">
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+            <div className="xl:col-span-7 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-sm font-bold text-zinc-950">
@@ -227,12 +227,12 @@ export default function AdminDashboardPage() {
                   No orders recorded in this date range yet.
                 </div>
               ) : (
-                <div className="h-44 flex items-end gap-2 pt-4">
+                <div className="h-44 flex items-end gap-2 pt-4 overflow-x-auto">
                   {data.charts.revenueSeries.map((pt) => {
                     const val = data.canSeeFinancials ? pt.revenue : pt.orders;
                     const pct = Math.max(8, Math.round((val / maxRev) * 100));
                     return (
-                      <div key={pt.date} className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                      <div key={pt.date} className="flex-1 flex flex-col items-center gap-1 min-w-[20px]">
                         <div
                           title={`${pt.date}: ${data.canSeeFinancials ? formatINR(pt.revenue) : `${pt.orders} orders`}`}
                           className="w-full max-w-[32px] rounded-t-lg bg-emerald-600/85 hover:bg-zinc-950 transition-colors"
@@ -248,7 +248,7 @@ export default function AdminDashboardPage() {
               )}
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl border border-zinc-200 bg-white p-5 space-y-5">
+            <div className="xl:col-span-5 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5 space-y-5">
               <div>
                 <h2 className="text-sm font-bold text-zinc-950 mb-3">Inventory Status</h2>
                 <div className="space-y-2">
@@ -280,7 +280,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Operational Queues */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 sm:gap-6">
             {/* Recent Orders */}
             <div className="rounded-2xl border border-zinc-200 bg-white p-5">
               <div className="flex items-center justify-between mb-4">
