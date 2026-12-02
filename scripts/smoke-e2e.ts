@@ -1,0 +1,313 @@
+import { PrismaClient } from "@prisma/client";
+
+const BASE = process.env.BASE_URL || "http://127.0.0.1:3000";
+const prisma = new PrismaClient();
+
+let passed = 0;
+let failed = 0;
+
+function assert(cond: boolean, label: string) {
+  if (cond) {
+    passed += 1;
+    console.log(`PASS [${passed}]: ${label}`);
+  } else {
+    failed += 1;
+    console.error(`FAIL: ${label}`);
+  }
+}
+
+class SessionClient {
+  cookie = "";
+
+  async fetch(path: string, init: RequestInit = {}) {
+    const headers = new Headers(init.headers);
+    if (this.cookie) headers.set("cookie", this.cookie);
+    const res = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers,
+      redirect: "manual",
+    });
+    const setCookie = res.headers.get("set-cookie");
+    if (setCookie) {
+      const m = setCookie.match(/ms_session=([^;]+)/);
+      if (m) {
+        this.cookie = m[1] ? `ms_session=${m[1]}` : "";
+      }
+    }
+    return res;
+  }
+
+  async json(path: string, init: RequestInit = {}) {
+    const res = await this.fetch(path, init);
+    const text = await res.text();
+    let data: Record<string, unknown> = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = { raw: text };
+    }
+    return { res, data };
+  }
+}
+
+async function main() {
+  const admin1 = new SessionClient();
+  const admin2 = new SessionClient();
+  const seller = new SessionClient();
+  const buyer = new SessionClient();
+
+  // 1. Logins
+  {
+    const { res } = await admin1.json("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "subham7571", password: "Subham@83019", portal: "admin" }),
+    });
+    assert(res.status === 200, "Admin login (subham)");
+  }
+  {
+    const { res } = await admin2.json("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "superadmin", password: "Admin@12345", portal: "admin" }),
+    });
+    assert(res.status === 200, "Super Admin login (superadmin)");
+  }
+  {
+    const { res } = await seller.json("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "verma", password: "Shop@12345", portal: "user" }),
+    });
+    assert(res.status === 200, "Shop owner login (verma)");
+  }
+  {
+    const { res } = await buyer.json("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "nair", password: "Shop@12345", portal: "user" }),
+    });
+    assert(res.status === 200, "Shop owner login (nair)");
+  }
+
+  // 2. Page access checks
+  for (const path of ["/", "/mobiles", "/sell", "/account"]) {
+    const res = await seller.fetch(path);
+    assert(res.status === 200, `User page ${path} returns 200`);
+  }
+  for (const path of ["/admin", "/admin/users", "/admin/orders", "/admin/tracking"]) {
+    const res = await admin1.fetch(path);
+    assert(res.status === 200, `Admin page ${path} returns 200`);
+  }
+
+  // 3. Create & archive listing
+  const brand = await prisma.brand.findFirst({ orderBy: { sortOrder: "asc" } });
+  assert(Boolean(brand), "Brand exists in DB");
+
+  const tempListing = await seller.json("/api/seller/listings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      brandId: brand!.id,
+      title: "Smoke Test Temp Phone",
+      modelName: "SMK-01",
+      ram: "8GB",
+      storage: "128GB",
+      price: 15000,
+      condition: "EXCELLENT",
+      description: "Temporary phone for smoke testing archive flow.",
+      images: ["https://picsum.photos/seed/smoke-temp/800/800"],
+    }),
+  });
+  assert(tempListing.res.status === 201, "Create temporary listing");
+  const tempProductId = (tempListing.data.product as { id: string }).id;
+
+  const delTemp = await seller.json(`/api/seller/listings/${tempProductId}`, {
+    method: "DELETE",
+  });
+  assert(delTemp.res.status === 200, "Archive own listing");
+
+  // 4. Create listing & place COD order
+  const liveListing = await seller.json("/api/seller/listings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      brandId: brand!.id,
+      title: "Smoke Test Order Phone",
+      modelName: "SMK-02",
+      ram: "12GB",
+      storage: "256GB",
+      price: 25000,
+      condition: "LIKE_NEW",
+      description: "Smoke test phone for complete COD OTP order lifecycle.",
+      images: ["https://picsum.photos/seed/smoke-order/800/800"],
+    }),
+  });
+  assert(liveListing.res.status === 201, "Create listing for order");
+  const liveProductId = (liveListing.data.product as { id: string }).id;
+
+  const orderRes = await buyer.json("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ productId: liveProductId, phone: "9810001002" }),
+  });
+  assert(orderRes.res.status === 201, "Place COD order");
+  const orderId = (orderRes.data.order as { id: string }).id;
+
+  const reservedProd = await prisma.product.findUnique({ where: { id: liveProductId } });
+  assert(reservedProd?.status === "RESERVED", "Product becomes RESERVED");
+
+  // 5. Pickup OTP reveal (seller only)
+  const buyerPickupOtp = await buyer.json(`/api/orders/${orderId}/otp?type=PICKUP`);
+  assert(buyerPickupOtp.res.status === 403, "Buyer cannot reveal pickup OTP");
+
+  const sellerPickupOtp = await seller.json(`/api/orders/${orderId}/otp?type=PICKUP`);
+  assert(sellerPickupOtp.res.status === 200, "Seller reveals pickup OTP");
+  const pickupOtp = sellerPickupOtp.data.otp as string;
+  assert(/^\d{6}$/.test(pickupOtp), "Pickup OTP is 6 digits");
+
+  // 6. Admin workflow: assign -> begin -> wrong OTP -> right OTP
+  const assignRes = await admin1.json(`/api/admin/orders/${orderId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "assign_pickup", pickupPersonName: "Ramesh Runner" }),
+  });
+  assert(assignRes.res.status === 200, "Admin assign_pickup");
+
+  const beginPickupRes = await admin1.json(`/api/admin/orders/${orderId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "begin_pickup_verification" }),
+  });
+  assert(beginPickupRes.res.status === 200, "Admin begin_pickup_verification");
+
+  const wrongOtp = pickupOtp === "000000" ? "111111" : "000000";
+  const wrongPickupRes = await admin1.json(`/api/admin/orders/${orderId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "verify_pickup", otp: wrongOtp }),
+  });
+  assert(wrongPickupRes.res.status === 400, "Wrong pickup OTP rejected");
+  assert(wrongPickupRes.data.remainingAttempts === 4, "Remaining attempts decremented to 4");
+
+  const rightPickupRes = await admin1.json(`/api/admin/orders/${orderId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "verify_pickup", otp: pickupOtp }),
+  });
+  assert(rightPickupRes.res.status === 200, "Correct pickup OTP accepted -> COLLECTED");
+
+  const reusePickup = await seller.json(`/api/orders/${orderId}/otp?type=PICKUP`);
+  assert(reusePickup.res.status === 409, "Verified pickup OTP cannot be revealed again");
+
+  // 7. Handover OTP reveal (buyer only) -> complete
+  const sellerHandoverOtp = await seller.json(`/api/orders/${orderId}/otp?type=HANDOVER`);
+  assert(sellerHandoverOtp.res.status === 403, "Seller cannot reveal handover OTP");
+
+  const buyerHandoverOtp = await buyer.json(`/api/orders/${orderId}/otp?type=HANDOVER`);
+  assert(buyerHandoverOtp.res.status === 200, "Buyer reveals handover OTP");
+  const handoverOtp = buyerHandoverOtp.data.otp as string;
+
+  const beginHandoverRes = await admin1.json(`/api/admin/orders/${orderId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "begin_handover" }),
+  });
+  assert(beginHandoverRes.res.status === 200, "Admin begin_handover");
+
+  const verifyHandoverRes = await admin1.json(`/api/admin/orders/${orderId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "verify_handover", otp: handoverOtp }),
+  });
+  assert(verifyHandoverRes.res.status === 200, "Correct handover OTP accepted -> COMPLETED");
+
+  const soldProd = await prisma.product.findUnique({ where: { id: liveProductId } });
+  assert(soldProd?.status === "SOLD", "Product becomes SOLD");
+
+  const delSold = await seller.json(`/api/seller/listings/${liveProductId}`, {
+    method: "DELETE",
+  });
+  assert(delSold.res.status === 409, "SOLD listing cannot be removed");
+
+  // 8. Admin user creation (auto username name+digits & auto password), renew, deactivate, reactivate
+  const createUserRes = await admin2.json("/api/admin/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Smoke Owner",
+      shopName: "Smoke Telecom",
+      address: "MG Road, Bengaluru",
+      gstNumber: "29ABCDE1234F1Z5",
+      idProof: "ABCDE1234F",
+    }),
+  });
+  assert(createUserRes.res.status === 201, "Admin creates user with auto username & password");
+  const newUserId = (createUserRes.data.user as { id: string }).id;
+  const uniqueUser = (createUserRes.data.user as { username: string }).username;
+  assert(/^smokeowner\d{4,5}$/.test(uniqueUser), "Auto username matches name+digits format");
+  const genPwd = createUserRes.data.generatedPassword as string;
+  assert(Boolean(genPwd && genPwd.length >= 8), "One-time generatedPassword returned");
+
+  const newUserClient = new SessionClient();
+  const newLogin = await newUserClient.json("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: uniqueUser, password: genPwd, portal: "user" }),
+  });
+  assert(newLogin.res.status === 200, "Newly created user logs in");
+
+  const beforeSub = await prisma.subscription.findUnique({ where: { userId: newUserId } });
+  const renewRes = await admin1.json(`/api/admin/users/${newUserId}/subscription`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "renew" }),
+  });
+  assert(renewRes.res.status === 200, "Admin renews subscription");
+  const afterSub = await prisma.subscription.findUnique({ where: { userId: newUserId } });
+  assert(
+    Boolean(afterSub && beforeSub && afterSub.expiryDate > beforeSub.expiryDate),
+    "Renew extends subscription expiryDate"
+  );
+
+  const deactRes = await admin1.json(`/api/admin/users/${newUserId}/subscription`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "deactivate" }),
+  });
+  assert(deactRes.res.status === 200, "Admin deactivates user");
+
+  const invalidatedMe = await newUserClient.json("/api/orders");
+  assert(invalidatedMe.res.status === 401, "Deactivate invalidates existing session");
+
+  const reactRes = await admin1.json(`/api/admin/users/${newUserId}/subscription`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "activate" }),
+  });
+  assert(reactRes.res.status === 200, "Admin reactivates user");
+
+  const relogin = await newUserClient.json("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: uniqueUser, password: genPwd, portal: "user" }),
+  });
+  assert(relogin.res.status === 200, "Reactivated user can log in again");
+
+  // Cleanup smoke test records
+  await prisma.order.delete({ where: { id: orderId } });
+  await prisma.product.deleteMany({ where: { id: { in: [tempProductId, liveProductId] } } });
+  await prisma.user.delete({ where: { id: newUserId } });
+
+  console.log(`\nSmoke summary: ${passed} passed, ${failed} failed`);
+  if (failed > 0) process.exit(1);
+}
+
+main()
+  .catch((err) => {
+    console.error("Smoke test error:", err);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

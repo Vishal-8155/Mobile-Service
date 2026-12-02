@@ -1,40 +1,28 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { NavigationProgress } from "@/components/NavigationProgress";
 import "./globals.css";
-import { StoreProvider } from "@/components/store/StoreProvider";
-import { NavigationLoader } from "@/components/store/NavigationLoader";
 
 const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
 });
 
 const jetbrains = JetBrains_Mono({
-  variable: "--font-jetbrains",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains",
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "TRADe Mobiles — Certified Pre-Owned Smartphones India",
-    template: "%s | TRADe Mobiles",
+    default: "TRADe - Refurbished Smartphones",
+    template: "%s | TRADe",
   },
   description:
-    "Shop 40-point lab-inspected second-hand and refurbished smartphones in India on TRADe Mobiles with verified battery health, clean IMEI check, and up to 12 months warranty.",
+    "Subscription-only B2B refurbished smartphone marketplace with verified COD pickup and handover.",
   icons: {
     icon: "/brand/trade-icon.jpg",
-    shortcut: "/brand/trade-icon.jpg",
-    apple: "/brand/trade-icon.jpg",
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    siteName: "TRADe Mobiles",
-    title: "TRADe Mobiles — Certified Pre-Owned Smartphones India",
-    description:
-      "Lab-verified pre-owned smartphones from Apple, Samsung, OnePlus, Redmi, Google Pixel and more.",
   },
 };
 
@@ -44,13 +32,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en-IN"
-      className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-[#FAFAFA] text-[#18181B]">
-        <NavigationLoader />
-        <StoreProvider>{children}</StoreProvider>
+    <html lang="en" className={`${jakarta.variable} ${jetbrains.variable}`}>
+      <body className="min-h-screen bg-zinc-50 text-zinc-900 antialiased">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
+        {children}
       </body>
     </html>
   );

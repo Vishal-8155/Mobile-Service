@@ -1,0 +1,162 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { requireActiveUserApi } from "@/lib/auth";
+import { encryptOtp, generateOtpCode } from "@/lib/security";
+import { CONDITION_LABELS } from "@/lib/format";
+
+const createOrderSchema = z.object({
+  productId: z.string().min(1, "Product ID is required"),
+  phone: z.string().trim().max(20).optional().nullable(),
+  notes: z.string().trim().max(500).optional().nullable(),
+});
+
+export async function GET() {
+  const auth = await requireActiveUserApi();
+  if (auth.error) return auth.error;
+
+  const orders = await prisma.order.findMany({
+    where: {
+      OR: [{ buyerId: auth.user.id }, { sellerId: auth.user.id }],
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      orderNumber: true,
+      buyerId: true,
+      sellerId: true,
+      productTitle: true,
+      brandName: true,
+      productImage: true,
+      ram: true,
+      storage: true,
+      condition: true,
+      price: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      buyer: { select: { id: true, name: true, shopName: true } },
+      seller: { select: { id: true, name: true, shopName: true } },
+    },
+  });
+
+  return NextResponse.json({ orders });
+}
+
+export async function POST(req: Request) {
+  const auth = await requireActiveUserApi();
+  if (auth.error) return auth.error;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = createOrderSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid order data" },
+      { status: 400 }
+    );
+  }
+
+  const { productId, phone, notes } = parsed.data;
+
+  try {
+    const order = await prisma.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id: productId },
+        include: {
+          brand: true,
+          images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        },
+      });
+
+      if (!product) {
+        throw new Error("NOT_FOUND");
+      }
+      if (product.sellerId === auth.user.id) {
+        throw new Error("OWN_PRODUCT");
+      }
+      if (product.status !== "PUBLISHED") {
+        throw new Error("NOT_AVAILABLE");
+      }
+
+      const updated = await tx.product.updateMany({
+        where: { id: product.id, status: "PUBLISHED" },
+        data: { status: "RESERVED" },
+      });
+
+      if (updated.count === 0) {
+        throw new Error("NOT_AVAILABLE");
+      }
+
+      const orderNumber = `TRD-${Date.now().toString(36).toUpperCase()}-${crypto
+        .randomBytes(2)
+        .toString("hex")
+        .toUpperCase()}`;
+
+      const pickupOtp = generateOtpCode();
+      const pickupOtpEnc = encryptOtp(pickupOtp);
+      const pickupOtpExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+      const created = await tx.order.create({
+        data: {
+          orderNumber,
+          buyerId: auth.user.id,
+          sellerId: product.sellerId,
+          productId: product.id,
+          productTitle: product.title,
+          brandName: product.brand.name,
+          productImage: product.images[0]?.url ?? null,
+          ram: product.ram,
+          storage: product.storage,
+          condition: CONDITION_LABELS[product.condition],
+          price: product.price,
+          buyerPhone: phone || auth.user.phone || null,
+          notes: notes || null,
+          status: "RECEIVED",
+          pickupOtpEnc,
+          pickupOtpExpiresAt,
+          events: {
+            create: {
+              type: "ORDER_CREATED",
+              message: `COD order placed by ${auth.user.shopName}. Pickup OTP generated.`,
+              actorName: auth.user.shopName,
+            },
+          },
+        },
+        select: { id: true, orderNumber: true },
+      });
+
+      return created;
+    });
+
+    return NextResponse.json({ order }, { status: 201 });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : "";
+    if (code === "NOT_FOUND") {
+      return NextResponse.json({ error: "Product not found" }, { status: 404 });
+    }
+    if (code === "OWN_PRODUCT") {
+      return NextResponse.json(
+        { error: "You cannot order your own listing" },
+        { status: 400 }
+      );
+    }
+    if (code === "NOT_AVAILABLE") {
+      return NextResponse.json(
+        { error: "This device is no longer available" },
+        { status: 409 }
+      );
+    }
+    console.error("Create order error:", err);
+    return NextResponse.json(
+      { error: "Failed to place order" },
+      { status: 500 }
+    );
+  }
+}

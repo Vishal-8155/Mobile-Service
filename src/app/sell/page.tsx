@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { prisma } from "@/lib/prisma";
+import { requireActivePageUser } from "@/lib/auth";
+import { AppHeader } from "@/components/AppHeader";
+import { SellForm } from "@/components/SellForm";
+
+export const metadata: Metadata = {
+  title: "Sell a Smartphone",
+};
+
+export default async function SellPage() {
+  const user = await requireActivePageUser();
+  const brands = await prisma.brand.findMany({
+    orderBy: { sortOrder: "asc" },
+    select: { id: true, name: true },
+  });
+
+  return (
+    <div className="min-h-screen bg-zinc-50">
+      <AppHeader user={user} />
+
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-900">List a Smartphone</h1>
+          <p className="mt-1 text-xs text-zinc-500">
+            Published listings are immediately visible to active shop owners on TRADe.
+          </p>
+        </div>
+
+        <SellForm brands={brands} />
+      </main>
+    </div>
+  );
+}

@@ -1,23 +1,61 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { revalidateTag, unstable_cache } from "next/cache";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import type { AccountType, SubscriptionStatus } from "@prisma/client";
 import { prisma } from "./prisma";
-import {
-  PermissionKey,
-  resolveEffectivePermissions,
-  hasPermission,
-} from "./permissions";
-import { isAllowedOwnerEmail, isMatchingOwnerPhone } from "./security";
+import { isSubscriptionActive, effectiveSubscriptionStatus } from "./subscription";
 
-const SESSION_COOKIE = "vericell_session";
-const CART_SESSION_COOKIE = "vericell_cart_sid";
+export const SESSION_COOKIE_NAME = "ms_session";
+const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 
-function getAuthSecret(): Uint8Array {
+export function isAdminRole(accountType: AccountType): boolean {
+  return accountType === "OWNER" || accountType === "SUPER_ADMIN";
+}
+
+export interface SessionPayload {
+  sub: string;
+  accountType: AccountType;
+  tokenVersion: number;
+}
+
+export interface CurrentUser {
+  id: string;
+  name: string;
+  shopName: string;
+  username: string;
+  phone: string | null;
+  address: string | null;
+  gstNumber: string | null;
+  idProof: string | null;
+  qcFrontPhoto: string | null;
+  innerPhoto: string | null;
+  shopPhoto: string | null;
+  accountType: AccountType;
+  isActive: boolean;
+  tokenVersion: number;
+  lastLoginAt: Date | null;
+  subscriptionActive: boolean;
+  subscription: {
+    id: string;
+    amount: number;
+    startDate: Date;
+    expiryDate: Date;
+    status: SubscriptionStatus;
+    effectiveStatus: SubscriptionStatus;
+  } | null;
+}
+
+function getJwtSecret(): Uint8Array {
   const secret =
     process.env.AUTH_SECRET ||
-    "vericell-dev-fallback-secret-do-not-use-in-production-12345";
+    (process.env.NODE_ENV !== "production"
+      ? "trade-dev-fallback-secret-change-in-prod"
+      : "");
+  if (!secret) {
+    throw new Error("AUTH_SECRET environment variable is required.");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -32,39 +70,39 @@ export async function verifyPassword(
   return bcrypt.compare(password, hash);
 }
 
-export interface SessionPayload {
-  sub: string;
-  accountType: "CUSTOMER" | "EMPLOYEE" | "OWNER";
-  tokenVersion: number;
-}
-
-export async function createSessionToken(payload: SessionPayload): Promise<string> {
+export async function createSessionToken(
+  payload: SessionPayload
+): Promise<string> {
   return new SignJWT({
-    sub: payload.sub,
     accountType: payload.accountType,
     tokenVersion: payload.tokenVersion,
   })
     .setProtectedHeader({ alg: "HS256" })
+    .setSubject(payload.sub)
     .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(getAuthSecret());
+    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
+    .sign(getJwtSecret());
 }
 
 export async function verifySessionToken(
   token: string
 ): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getAuthSecret());
+    const { payload } = await jwtVerify(token, getJwtSecret(), {
+      algorithms: ["HS256"],
+    });
     if (
       typeof payload.sub !== "string" ||
-      typeof payload.accountType !== "string" ||
+      (payload.accountType !== "OWNER" &&
+        payload.accountType !== "SUPER_ADMIN" &&
+        payload.accountType !== "USER") ||
       typeof payload.tokenVersion !== "number"
     ) {
       return null;
     }
     return {
       sub: payload.sub,
-      accountType: payload.accountType as SessionPayload["accountType"],
+      accountType: payload.accountType,
       tokenVersion: payload.tokenVersion,
     };
   } catch {
@@ -74,238 +112,168 @@ export async function verifySessionToken(
 
 export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_TTL_SECONDS,
   });
 }
 
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
-}
-
-export async function getOrCreateCartSessionId(): Promise<string> {
-  const cookieStore = await cookies();
-  const existing = cookieStore.get(CART_SESSION_COOKIE)?.value;
-  if (existing) return existing;
-  const sid = crypto.randomUUID();
-  cookieStore.set(CART_SESSION_COOKIE, sid, {
+  cookieStore.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
-  });
-  return sid;
-}
-
-export async function getCartSessionId(): Promise<string | null> {
-  const cookieStore = await cookies();
-  return cookieStore.get(CART_SESSION_COOKIE)?.value ?? null;
-}
-
-export interface AuthenticatedUser {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  accountType: "CUSTOMER" | "EMPLOYEE" | "OWNER";
-  isActive: boolean;
-  employeeId: string | null;
-  employeeCode: string | null;
-  roleName: string | null;
-  roleDisplayName: string | null;
-  customerId: string | null;
-  permissions: PermissionKey[];
-}
-
-export function invalidateAuthCache() {
-  try {
-    revalidateTag("auth-users", "max");
-  } catch {
-    // ignore outside request context
-  }
-}
-
-async function fetchAuthUserRow(userId: string) {
-  return prisma.user.findUnique({
-    where: { id: userId },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      phone: true,
-      accountType: true,
-      isActive: true,
-      tokenVersion: true,
-      employee: {
-        select: {
-          id: true,
-          employeeCode: true,
-          isActive: true,
-          extraPermissions: true,
-          revokedPermissions: true,
-          role: {
-            select: {
-              name: true,
-              displayName: true,
-              permissions: true,
-            },
-          },
-        },
-      },
-      customer: {
-        select: {
-          id: true,
-        },
-      },
-    },
+    maxAge: 0,
   });
 }
 
-const getCachedAuthUserRow = unstable_cache(
-  async (userId: string) => fetchAuthUserRow(userId),
-  ["auth-user-v1"],
-  { revalidate: 15, tags: ["auth-users"] }
-);
-
-export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
+export async function getCurrentUser(): Promise<CurrentUser | null> {
   const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
-  const decoded = await verifySessionToken(token);
-  if (!decoded) return null;
+  const payload = await verifySessionToken(token);
+  if (!payload) return null;
 
-  let user: Awaited<ReturnType<typeof fetchAuthUserRow>> = null;
-  try {
-    user = await getCachedAuthUserRow(decoded.sub);
-  } catch {
-    user = await fetchAuthUserRow(decoded.sub);
-  }
-
-  if (!user || !user.isActive || user.tokenVersion !== decoded.tokenVersion) {
-    return null;
-  }
-
-  if (
-    user.accountType === "OWNER" &&
-    (!isAllowedOwnerEmail(user.email) ||
-      !isMatchingOwnerPhone(user.email, user.phone))
-  ) {
-    return null;
-  }
-
-  if (user.accountType === "EMPLOYEE" && (!user.employee || !user.employee.isActive)) {
-    return null;
-  }
-
-  const permissions = resolveEffectivePermissions({
-    accountType: user.accountType,
-    rolePermissions: user.employee?.role.permissions ?? [],
-    extraPermissions: user.employee?.extraPermissions ?? [],
-    revokedPermissions: user.employee?.revokedPermissions ?? [],
+  const user = await prisma.user.findUnique({
+    where: { id: payload.sub },
+    include: { subscription: true },
   });
+
+  if (!user || !user.isActive) return null;
+  if (user.tokenVersion !== payload.tokenVersion) return null;
+  if (user.accountType !== payload.accountType) return null;
+
+  const subscriptionActive =
+    isAdminRole(user.accountType) || isSubscriptionActive(user.subscription);
 
   return {
     id: user.id,
     name: user.name,
-    email: user.email,
+    shopName: user.shopName,
+    username: user.username,
     phone: user.phone,
+    address: user.address,
+    gstNumber: user.gstNumber,
+    idProof: user.idProof,
+    qcFrontPhoto: user.qcFrontPhoto,
+    innerPhoto: user.innerPhoto,
+    shopPhoto: user.shopPhoto,
     accountType: user.accountType,
     isActive: user.isActive,
-    employeeId: user.employee?.id ?? null,
-    employeeCode: user.employee?.employeeCode ?? null,
-    roleName:
-      user.accountType === "OWNER"
-        ? "OWNER"
-        : user.employee?.role.name ?? null,
-    roleDisplayName:
-      user.accountType === "OWNER"
-        ? "Business Owner"
-        : user.employee?.role.displayName ?? null,
-    customerId: user.customer?.id ?? null,
-    permissions,
+    tokenVersion: user.tokenVersion,
+    lastLoginAt: user.lastLoginAt,
+    subscriptionActive,
+    subscription: user.subscription
+      ? {
+          id: user.subscription.id,
+          amount: user.subscription.amount,
+          startDate: user.subscription.startDate,
+          expiryDate: user.subscription.expiryDate,
+          status: user.subscription.status,
+          effectiveStatus: effectiveSubscriptionStatus(user.subscription),
+        }
+      : null,
   };
 }
 
-export async function requireUser(): Promise<
-  | { user: AuthenticatedUser; errorResponse: null }
-  | { user: null; errorResponse: NextResponse }
+export async function requireUserApi(): Promise<
+  { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
   const user = await getCurrentUser();
   if (!user) {
     return {
-      user: null,
-      errorResponse: NextResponse.json(
-        { error: "Authentication required" },
-        { status: 401 }
-      ),
+      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
     };
   }
-  return { user, errorResponse: null };
+  return { user };
 }
 
-export async function requireAdminUser(): Promise<
-  | { user: AuthenticatedUser; errorResponse: null }
-  | { user: null; errorResponse: NextResponse }
+export async function requireActiveUserApi(): Promise<
+  { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
-  const { user, errorResponse } = await requireUser();
-  if (errorResponse || !user) {
-    return { user: null, errorResponse: errorResponse! };
-  }
-  if (user.accountType !== "OWNER" && user.accountType !== "EMPLOYEE") {
+  const user = await getCurrentUser();
+  if (!user) {
     return {
-      user: null,
-      errorResponse: NextResponse.json(
-        { error: "Admin or staff access required" },
+      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+  if (!isAdminRole(user.accountType) && !user.subscriptionActive) {
+    return {
+      error: NextResponse.json(
+        { error: "Your subscription has expired. Please contact admin to renew." },
         { status: 403 }
       ),
     };
   }
-  return { user, errorResponse: null };
+  return { user };
 }
 
-export async function requirePermission(permission: PermissionKey): Promise<
-  | { user: AuthenticatedUser; errorResponse: null }
-  | { user: null; errorResponse: NextResponse }
+export async function requireAdminApi(): Promise<
+  { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
-  const { user, errorResponse } = await requireAdminUser();
-  if (errorResponse || !user) {
-    return { user: null, errorResponse: errorResponse! };
-  }
-  if (!hasPermission(user.permissions, user.accountType, permission)) {
+  const user = await getCurrentUser();
+  if (!user) {
     return {
-      user: null,
-      errorResponse: NextResponse.json(
-        { error: `Forbidden: missing permission '${permission}'` },
-        { status: 403 }
-      ),
+      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
     };
   }
-  return { user, errorResponse: null };
+  if (!isAdminRole(user.accountType)) {
+    return {
+      error: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
+  }
+  return { user };
 }
 
-export async function requireOwner(): Promise<
-  | { user: AuthenticatedUser; errorResponse: null }
-  | { user: null; errorResponse: NextResponse }
+export async function requireOwnerApi(): Promise<
+  { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
-  const { user, errorResponse } = await requireAdminUser();
-  if (errorResponse || !user) {
-    return { user: null, errorResponse: errorResponse! };
+  const user = await getCurrentUser();
+  if (!user) {
+    return {
+      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
   }
   if (user.accountType !== "OWNER") {
     return {
-      user: null,
-      errorResponse: NextResponse.json(
-        { error: "Owner privileges required" },
+      error: NextResponse.json(
+        { error: "Only platform owners can manage Super Admins" },
         { status: 403 }
       ),
     };
   }
-  return { user, errorResponse: null };
+  return { user };
+}
+
+export async function requirePageUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login");
+  }
+  return user;
+}
+
+export async function requireActivePageUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/login");
+  }
+  if (!isAdminRole(user.accountType) && !user.subscriptionActive) {
+    redirect("/account?expired=1");
+  }
+  return user;
+}
+
+export async function requireAdminPage(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user || !isAdminRole(user.accountType)) {
+    redirect("/admin/login");
+  }
+  return user;
 }

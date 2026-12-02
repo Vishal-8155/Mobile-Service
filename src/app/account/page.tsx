@@ -1,158 +1,300 @@
-"use client";
-
-import React, { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { User, Package, Heart, MapPin, LogOut } from "lucide-react";
-import { Navbar } from "@/components/store/Navbar";
-import { Footer } from "@/components/store/Footer";
-import { useStore } from "@/components/store/StoreProvider";
+import { AlertTriangle, MapPin, PlusCircle, ShieldCheck } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { isAdminRole, requirePageUser } from "@/lib/auth";
 import { formatINR } from "@/lib/format";
+import { formatDateIST, formatIST } from "@/lib/time";
+import { AppHeader } from "@/components/AppHeader";
+import { RemoveListingButton } from "@/components/RemoveListingButton";
+import { SubscriptionCountdown } from "@/components/SubscriptionCountdown";
+import {
+  ORDER_STATUS_STYLES,
+  PRODUCT_STATUS_STYLES,
+  SUBSCRIPTION_STATUS_STYLES,
+} from "@/components/status";
 
-export default function AccountPage() {
-  const router = useRouter();
-  const { user, authLoaded, refreshAuth, showToast } = useStore();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [stats, setStats] = useState({ totalOrders: 0, totalSpent: 0 });
-  const [saving, setSaving] = useState(false);
+export const metadata: Metadata = {
+  title: "Shop Owner Profile",
+};
 
-  useEffect(() => {
-    if (authLoaded && !user) {
-      router.push("/login?redirect=/account");
-      return;
-    }
-    if (user) {
-      fetch("/api/account/profile")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (d?.profile) {
-            setName(d.profile.name);
-            setPhone(d.profile.phone ?? "");
-            if (d.profile.customer) {
-              setStats({
-                totalOrders: d.profile.customer.totalOrders,
-                totalSpent: d.profile.customer.totalSpent,
-              });
-            }
-          }
-        });
-    }
-  }, [authLoaded, user, router]);
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ expired?: string }>;
+}) {
+  const user = await requirePageUser();
+  const sp = await searchParams;
+  const showExpiredBanner =
+    sp.expired === "1" ||
+    (!isAdminRole(user.accountType) && !user.subscriptionActive);
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const res = await fetch("/api/account/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Update failed", "error");
-        return;
-      }
-      await refreshAuth();
-      showToast("Profile updated");
-    } finally {
-      setSaving(false);
-    }
-  };
+  const [listings, purchases, sales] = await Promise.all([
+    prisma.product.findMany({
+      where: { sellerId: user.id, status: { not: "ARCHIVED" } },
+      orderBy: { createdAt: "desc" },
+      include: {
+        brand: { select: { name: true } },
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      },
+    }),
+    prisma.order.findMany({
+      where: { buyerId: user.id },
+      orderBy: { createdAt: "desc" },
+      include: { seller: { select: { shopName: true } } },
+    }),
+    prisma.order.findMany({
+      where: { sellerId: user.id },
+      orderBy: { createdAt: "desc" },
+      include: { buyer: { select: { shopName: true } } },
+    }),
+  ]);
 
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    await refreshAuth();
-    router.push("/");
-  };
+  const subStyle = user.subscription
+    ? SUBSCRIPTION_STATUS_STYLES[user.subscription.effectiveStatus]
+    : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA]">
-      <Navbar />
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-10">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-950">My Account</h1>
-            <p className="text-sm text-zinc-500">{user?.email}</p>
+    <div className="min-h-screen bg-zinc-50">
+      <AppHeader user={user} />
+
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        {showExpiredBanner && (
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div className="text-sm">
+              <p className="font-semibold">Subscription Expired or Inactive</p>
+              <p className="mt-0.5 text-xs text-amber-800">
+                Your 30-day shop subscription is not active. Please contact TRADe admin to renew (₹1,999 / 30 days) and regain access to buying and selling.
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Sign Out</span>
-          </button>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h1 className="text-xl font-bold text-zinc-900">{user.shopName}</h1>
+                <p className="text-xs text-zinc-500">
+                  Owner: {user.name} • @{user.username}
+                  {user.phone ? ` • ${user.phone}` : ""}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <ShieldCheck className="h-3 w-3" />
+                Buyer &amp; Seller
+              </span>
+            </div>
+
+            {user.address && (
+              <p className="mt-3 flex items-start gap-1.5 text-xs text-zinc-600">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                {user.address}
+              </p>
+            )}
+            {user.gstNumber && (
+              <p className="mt-1.5 text-xs text-zinc-500">
+                GST: <span className="font-mono font-medium text-zinc-800">{user.gstNumber}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-zinc-900">
+                Subscription Countdown
+              </h2>
+              {isAdminRole(user.accountType) ? (
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                  Admin Access
+                </span>
+              ) : (
+                subStyle && (
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${subStyle.badgeClass}`}
+                  >
+                    {subStyle.label}
+                  </span>
+                )
+              )}
+            </div>
+
+            {user.subscription ? (
+              <>
+                <SubscriptionCountdown
+                  expiryIso={user.subscription.expiryDate.toISOString()}
+                />
+                <div className="flex items-center justify-between text-[11px] text-zinc-500">
+                  <span>Plan: {formatINR(user.subscription.amount)} / 30 days</span>
+                  <span>Expires: {formatDateIST(user.subscription.expiryDate)} IST</span>
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-zinc-500">No subscription record.</p>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <Link
-            href="/account/orders"
-            className="rounded-2xl border border-zinc-200 bg-white p-5 hover:border-zinc-950 transition-colors"
-          >
-            <Package className="h-5 w-5 text-emerald-700 mb-2" />
-            <div className="text-lg font-extrabold text-zinc-950">{stats.totalOrders} Orders</div>
-            <div className="text-xs text-zinc-500">View orders, warranties &amp; returns →</div>
-          </Link>
-          <Link
-            href="/account/wishlist"
-            className="rounded-2xl border border-zinc-200 bg-white p-5 hover:border-zinc-950 transition-colors"
-          >
-            <Heart className="h-5 w-5 text-rose-600 mb-2" />
-            <div className="text-lg font-extrabold text-zinc-950">Saved Wishlist</div>
-            <div className="text-xs text-zinc-500">Manage saved smartphones →</div>
-          </Link>
-          <Link
-            href="/account/addresses"
-            className="rounded-2xl border border-zinc-200 bg-white p-5 hover:border-zinc-950 transition-colors"
-          >
-            <MapPin className="h-5 w-5 text-sky-600 mb-2" />
-            <div className="text-lg font-extrabold text-zinc-950">Addresses</div>
-            <div className="text-xs text-zinc-500">Total Spent: {formatINR(stats.totalSpent)} →</div>
-          </Link>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+            <h2 className="mb-3 text-base font-bold text-zinc-900">
+              Buy Orders ({purchases.length})
+            </h2>
+            {purchases.length === 0 ? (
+              <p className="text-xs text-zinc-500">No purchases yet.</p>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {purchases.map((ord) => {
+                  const oStyle = ORDER_STATUS_STYLES[ord.status];
+                  return (
+                    <Link
+                      key={ord.id}
+                      href={`/orders/${ord.id}`}
+                      prefetch
+                      className="flex items-center justify-between gap-2 py-3 hover:bg-zinc-50"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-zinc-900">
+                          {ord.productTitle}
+                        </p>
+                        <p className="text-xs text-zinc-500">
+                          {ord.orderNumber} • From {ord.seller.shopName} •{" "}
+                          {formatIST(ord.createdAt)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="tabular-nums text-xs font-bold text-zinc-900">
+                          {formatINR(ord.price)}
+                        </p>
+                        <span
+                          className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium ${oStyle.badgeClass}`}
+                        >
+                          {oStyle.label}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+            <h2 className="mb-3 text-base font-bold text-zinc-900">
+              Sell Orders ({sales.length})
+            </h2>
+            {sales.length === 0 ? (
+              <p className="text-xs text-zinc-500">No sales yet.</p>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {sales.map((ord) => {
+                  const oStyle = ORDER_STATUS_STYLES[ord.status];
+                  return (
+                    <Link
+                      key={ord.id}
+                      href={`/orders/${ord.id}`}
+                      prefetch
+                      className="flex items-center justify-between gap-2 py-3 hover:bg-zinc-50"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-zinc-900">
+                          {ord.productTitle}
+                        </p>
+                        <p className="text-xs text-zinc-500">
+                          {ord.orderNumber} • Buyer {ord.buyer.shopName} •{" "}
+                          {formatIST(ord.createdAt)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="tabular-nums text-xs font-bold text-zinc-900">
+                          {formatINR(ord.price)}
+                        </p>
+                        <span
+                          className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium ${oStyle.badgeClass}`}
+                        >
+                          {oStyle.label}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
 
-        <form
-          onSubmit={handleSave}
-          className="rounded-2xl border border-zinc-200 bg-white p-6 max-w-xl space-y-4"
-        >
-          <div className="flex items-center gap-2 text-base font-bold text-zinc-950">
-            <User className="h-4 w-4 text-emerald-600" />
-            <span>Profile Details</span>
+        <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-bold text-zinc-900">
+              My Listed Mobiles ({listings.length})
+            </h2>
+            {user.subscriptionActive && (
+              <Link
+                href="/sell"
+                prefetch
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                Sell Mobile (up to 10 photos)
+              </Link>
+            )}
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">Full Name</label>
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-zinc-700 mb-1">
-              10-Digit Mobile Number
-            </label>
-            <input
-              required
-              type="tel"
-              pattern="[6-9][0-9]{9}"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-xl border border-zinc-200 px-3.5 py-2.5 text-sm"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-zinc-950 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
-          >
-            {saving ? "Saving..." : "Save Profile"}
-          </button>
-        </form>
+
+          {listings.length === 0 ? (
+            <p className="text-xs text-zinc-500">You have no active listings.</p>
+          ) : (
+            <div className="divide-y divide-zinc-100">
+              {listings.map((item) => {
+                const pStyle = PRODUCT_STATUS_STYLES[item.status];
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.images[0]?.url || "/brand/trade-logo.jpg"}
+                        alt={item.title}
+                        className="h-12 w-12 rounded-xl object-cover"
+                      />
+                      <div>
+                        <Link
+                          href={`/product/${item.slug}`}
+                          prefetch
+                          className="text-sm font-semibold text-zinc-900 hover:underline"
+                        >
+                          {item.title}
+                        </Link>
+                        <p className="text-xs text-zinc-500">
+                          {item.brand.name} • {item.ram}/{item.storage} •{" "}
+                          <span className="font-semibold text-zinc-800">
+                            {formatINR(item.price)}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${pStyle.badgeClass}`}
+                      >
+                        {pStyle.label}
+                      </span>
+                      {item.status !== "RESERVED" &&
+                        item.status !== "SOLD" &&
+                        user.subscriptionActive && (
+                          <RemoveListingButton productId={item.id} />
+                        )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </main>
-      <Footer />
     </div>
   );
 }

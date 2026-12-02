@@ -1,71 +1,47 @@
-export function formatINR(amount: number | null | undefined): string {
-  if (amount === null || amount === undefined || Number.isNaN(amount)) {
-    return "₹0";
-  }
+import type { OrderStatus, ProductCondition } from "@prisma/client";
+
+export function formatINR(amount: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
-  }).format(Math.round(amount));
-}
-
-export function calcDiscountPercent(
-  mrp: number | null | undefined,
-  sellingPrice: number
-): number {
-  if (!mrp || mrp <= sellingPrice) return 0;
-  return Math.round(((mrp - sellingPrice) / mrp) * 100);
+  }).format(amount);
 }
 
 export function slugify(text: string): string {
   return text
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-");
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
-export function generateCode(prefix: string): string {
-  const now = new Date();
-  const y = now.getFullYear().toString().slice(-2);
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `${prefix}-${y}${m}-${rand}`;
-}
+export const CONDITION_LABELS: Record<ProductCondition, string> = {
+  LIKE_NEW: "Like New",
+  EXCELLENT: "Excellent",
+  GOOD: "Good",
+  FAIR: "Fair",
+};
 
-export function maskPhone(phone: string | null | undefined): string {
-  if (!phone) return "—";
-  const clean = phone.replace(/\s+/g, "");
-  if (clean.length <= 4) return "••••";
-  return `${clean.slice(0, 2)}••••${clean.slice(-4)}`;
-}
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  RECEIVED: "Order Received",
+  PICKUP_ASSIGNED: "Pickup Assigned",
+  PICKUP_VERIFICATION_PENDING: "Pickup Verification Pending",
+  COLLECTED: "Device Collected",
+  HANDOVER_PENDING: "Handover Pending",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+};
 
-export function maskEmail(email: string | null | undefined): string {
-  if (!email) return "—";
-  const [name, domain] = email.split("@");
-  if (!domain) return "••••";
-  return `${name.slice(0, 2)}•••@${domain}`;
-}
+export const ORDER_STEPS: { status: OrderStatus; label: string }[] = [
+  { status: "RECEIVED", label: "Received" },
+  { status: "PICKUP_ASSIGNED", label: "Pickup Assigned" },
+  { status: "PICKUP_VERIFICATION_PENDING", label: "Pickup Verify" },
+  { status: "COLLECTED", label: "Collected" },
+  { status: "HANDOVER_PENDING", label: "Handover" },
+  { status: "COMPLETED", label: "Completed" },
+];
 
-export function formatDateIN(date: Date | string | null | undefined): string {
-  if (!date) return "—";
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(d);
-}
-
-export function formatDateTimeIN(date: Date | string | null | undefined): string {
-  if (!date) return "—";
-  const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(d);
+export function getOrderStepIndex(status: OrderStatus): number {
+  return ORDER_STEPS.findIndex((s) => s.status === status);
 }

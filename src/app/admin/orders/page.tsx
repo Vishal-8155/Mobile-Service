@@ -1,222 +1,165 @@
-"use client";
-
-import React, { useCallback, useEffect, useState } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, Eye } from "lucide-react";
+import type { OrderStatus, Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/auth";
+import { formatINR } from "@/lib/format";
+import { formatIST } from "@/lib/time";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { formatDateTimeIN, formatINR } from "@/lib/format";
-import { useStore } from "@/components/store/StoreProvider";
+import { ORDER_STATUS_STYLES } from "@/components/status";
 
-interface OrderRow {
-  id: string;
-  orderNumber: string;
-  shippingName: string;
-  shippingPhone: string;
-  totalAmount: number;
-  status: string;
-  paymentMethod: string;
-  paymentStatus: string;
-  createdAt: string;
-  items: Array<{ id: string; productTitle: string; quantity: number }>;
-  assignedEmployee: { user: { name: string } } | null;
-}
+export const metadata: Metadata = {
+  title: "Order Management",
+};
 
-export default function AdminOrdersPage() {
-  const { showToast } = useStore();
-  const [q, setQ] = useState("");
-  const [status, setStatus] = useState("ALL");
-  const [paymentStatus, setPaymentStatus] = useState("ALL");
-  const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [bulkStatus, setBulkStatus] = useState("PROCESSING");
+const FILTER_OPTIONS = [
+  { value: "", label: "All Orders" },
+  { value: "ACTIVE", label: "Active (In Progress)" },
+  { value: "RECEIVED", label: "Received" },
+  { value: "PICKUP_ASSIGNED", label: "Pickup Assigned" },
+  { value: "PICKUP_VERIFICATION_PENDING", label: "Pickup Verify Pending" },
+  { value: "COLLECTED", label: "Collected" },
+  { value: "HANDOVER_PENDING", label: "Handover Pending" },
+  { value: "COMPLETED", label: "Completed" },
+  { value: "CANCELLED", label: "Cancelled" },
+];
 
-  const loadOrders = useCallback(async () => {
-    const qs = new URLSearchParams();
-    if (q.trim()) qs.set("q", q.trim());
-    if (status !== "ALL") qs.set("status", status);
-    if (paymentStatus !== "ALL") qs.set("paymentStatus", paymentStatus);
-    const res = await fetch(`/api/admin/orders?${qs.toString()}`, { cache: "no-store" });
-    if (res.ok) {
-      const d = await res.json();
-      setOrders(d.orders ?? []);
-    }
-  }, [q, status, paymentStatus]);
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; q?: string }>;
+}) {
+  const admin = await requireAdminPage();
+  const sp = await searchParams;
+  const status = sp.status?.trim() || "";
+  const q = sp.q?.trim() || "";
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      void loadOrders();
-    }, 0);
-    return () => clearTimeout(t);
-  }, [loadOrders]);
-
-  const handleBulkUpdate = async () => {
-    if (selectedIds.length === 0) return;
-    const res = await fetch("/api/admin/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderIds: selectedIds, status: bulkStatus }),
-    });
-    if (res.ok) {
-      showToast(`Updated ${selectedIds.length} orders`);
-      setSelectedIds([]);
-      loadOrders();
-    } else {
-      const d = await res.json();
-      showToast(d.error || "Bulk update failed", "error");
-    }
+  const where: Prisma.OrderWhereInput = {
+    ...(status === "ACTIVE"
+      ? { status: { notIn: ["COMPLETED", "CANCELLED"] } }
+      : status && status in ORDER_STATUS_STYLES
+        ? { status: status as OrderStatus }
+        : {}),
+    ...(q
+      ? {
+          OR: [
+            { orderNumber: { contains: q, mode: "insensitive" } },
+            { productTitle: { contains: q, mode: "insensitive" } },
+            { buyer: { shopName: { contains: q, mode: "insensitive" } } },
+            { seller: { shopName: { contains: q, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
   };
 
+  const orders = await prisma.order.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    include: {
+      buyer: { select: { shopName: true } },
+      seller: { select: { shopName: true } },
+    },
+  });
+
   return (
-    <AdminShell title="Order Management" subtitle="Track, process, assign, and print invoices for customer orders">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Order #, customer name, phone..."
-              className="w-full rounded-xl border border-zinc-200 bg-white pl-9 pr-3 py-2 text-xs"
-            />
+    <AdminShell user={admin} activePath="/admin/orders">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-zinc-900">Order Management</h1>
+            <p className="text-xs text-zinc-500">
+              Assign pickups and verify 6-digit COD OTPs
+            </p>
           </div>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold"
-          >
-            <option value="ALL">All Order Statuses</option>
-            {[
-              "ORDER_PLACED",
-              "PAYMENT_CONFIRMED",
-              "PROCESSING",
-              "QUALITY_CHECK",
-              "PACKED",
-              "SHIPPED",
-              "OUT_FOR_DELIVERY",
-              "DELIVERED",
-              "CANCELLED",
-              "RETURN_REQUESTED",
-              "RETURNED",
-              "REFUNDED",
-            ].map((s) => (
-              <option key={s} value={s}>{s.replaceAll("_", " ")}</option>
-            ))}
-          </select>
-          <select
-            value={paymentStatus}
-            onChange={(e) => setPaymentStatus(e.target.value)}
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold"
-          >
-            <option value="ALL">All Payments</option>
-            <option value="PENDING">Pending</option>
-            <option value="PAID">Paid</option>
-            <option value="FAILED">Failed</option>
-            <option value="REFUNDED">Refunded</option>
-          </select>
+
+          <form method="GET" action="/admin/orders" className="flex flex-wrap gap-2">
+            <select
+              name="status"
+              defaultValue={status}
+              className="input !w-48"
+            >
+              {FILTER_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              name="q"
+              defaultValue={q}
+              placeholder="Order #, device, shop..."
+              className="input !w-56"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
+            >
+              Filter
+            </button>
+          </form>
         </div>
 
-        {selectedIds.length > 0 && (
-          <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-1.5">
-            <span className="text-xs font-bold">{selectedIds.length} selected</span>
-            <select
-              value={bulkStatus}
-              onChange={(e) => setBulkStatus(e.target.value)}
-              className="rounded-lg border border-zinc-200 px-2 py-1 text-xs"
-            >
-              <option value="PROCESSING">Processing</option>
-              <option value="QUALITY_CHECK">Quality Check</option>
-              <option value="PACKED">Packed</option>
-              <option value="SHIPPED">Shipped</option>
-            </select>
-            <button
-              type="button"
-              onClick={handleBulkUpdate}
-              className="rounded-lg bg-zinc-950 px-3 py-1 text-xs font-bold text-white"
-            >
-              Apply
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-left text-xs">
-            <thead className="bg-zinc-50 border-b border-zinc-200 text-zinc-500 uppercase">
+        <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
               <tr>
-                <th className="px-4 py-3 w-8">
-                  <input
-                    type="checkbox"
-                    checked={orders.length > 0 && selectedIds.length === orders.length}
-                    onChange={(e) =>
-                      setSelectedIds(e.target.checked ? orders.map((o) => o.id) : [])
-                    }
-                  />
-                </th>
-                <th className="px-4 py-3">Order #</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Items</th>
-                <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Payment</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Assigned</th>
-                <th className="px-4 py-3 text-right">Details</th>
+                <th className="px-4 py-3 font-semibold">Order</th>
+                <th className="px-4 py-3 font-semibold">Device</th>
+                <th className="px-4 py-3 font-semibold">Seller → Buyer</th>
+                <th className="px-4 py-3 font-semibold">Amount</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 font-semibold">Created</th>
+                <th className="px-4 py-3 font-semibold text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {orders.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="p-8 text-center text-zinc-400">No orders match your filters.</td>
-                </tr>
-              ) : (
-                orders.map((o) => (
-                  <tr key={o.id} className="hover:bg-zinc-50/70">
-                    <td className="px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(o.id)}
-                        onChange={(e) =>
-                          setSelectedIds((prev) =>
-                            e.target.checked ? [...prev, o.id] : prev.filter((x) => x !== o.id)
-                          )
-                        }
-                      />
+              {orders.map((ord) => {
+                const oStyle = ORDER_STATUS_STYLES[ord.status];
+                return (
+                  <tr key={ord.id} className="hover:bg-zinc-50">
+                    <td className="px-4 py-3 font-mono font-semibold text-zinc-900">
+                      {ord.orderNumber}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-mono font-bold text-zinc-950">{o.orderNumber}</div>
-                      <div className="text-[10px] text-zinc-400">{formatDateTimeIN(o.createdAt)}</div>
+                      <p className="font-semibold text-zinc-900">{ord.productTitle}</p>
+                      <p className="text-zinc-500">
+                        {ord.ram}/{ord.storage} • {ord.condition}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-zinc-700">
+                      {ord.seller.shopName} → {ord.buyer.shopName}
+                    </td>
+                    <td className="tabular-nums px-4 py-3 font-bold text-zinc-900">
+                      {formatINR(ord.price)}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-zinc-900">{o.shippingName}</div>
-                      <div className="text-[11px] text-zinc-500">{o.shippingPhone}</div>
-                    </td>
-                    <td className="px-4 py-3 text-zinc-600 max-w-[200px] truncate">
-                      {o.items.map((i) => `${i.productTitle} (x${i.quantity})`).join(", ")}
-                    </td>
-                    <td className="px-4 py-3 font-bold tabular-nums">{formatINR(o.totalAmount)}</td>
-                    <td className="px-4 py-3">
-                      <div>{o.paymentMethod}</div>
-                      <div className="text-[10px] font-bold text-zinc-500">{o.paymentStatus}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">
-                        {o.status.replaceAll("_", " ")}
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${oStyle.badgeClass}`}
+                      >
+                        {oStyle.label}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-zinc-600">
-                      {o.assignedEmployee?.user.name || "Unassigned"}
+                    <td className="px-4 py-3 text-zinc-500">
+                      {formatIST(ord.createdAt)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link
-                        href={`/admin/orders/${o.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-semibold hover:bg-zinc-50"
+                        href={`/admin/orders/${ord.id}`}
+                        className="rounded-lg border border-zinc-200 px-3 py-1.5 font-semibold text-zinc-800 hover:bg-zinc-100"
                       >
-                        <Eye className="h-3.5 w-3.5" /> Manage
+                        Open
                       </Link>
                     </td>
                   </tr>
-                ))
+                );
+              })}
+              {orders.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                    No matching orders found.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

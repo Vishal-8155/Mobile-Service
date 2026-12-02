@@ -1,141 +1,150 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { calcDiscountPercent } from "@/lib/format";
-import { getBusinessSettings } from "@/lib/settings";
-import { getCachedProductDetail } from "@/lib/storefront-cache";
-import { Navbar } from "@/components/store/Navbar";
-import { Footer } from "@/components/store/Footer";
-import {
-  ProductDetailClient,
-  ProductDetailData,
-} from "@/components/store/ProductDetailClient";
+import { ArrowLeft, Store } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { requireActivePageUser } from "@/lib/auth";
+import { CONDITION_LABELS, formatINR } from "@/lib/format";
+import { formatDateIST } from "@/lib/time";
+import { AppHeader } from "@/components/AppHeader";
+import { ImageCarousel } from "@/components/ImageCarousel";
+import { BuyButton } from "@/components/BuyButton";
+import { PRODUCT_STATUS_STYLES } from "@/components/status";
 
-export const revalidate = 60;
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const cached = await getCachedProductDetail(slug);
-  if (!cached) return { title: "Smartphone Not Found" };
-  const { product } = cached;
-
-  const pageTitle =
-    product.seoTitle ||
-    `TRADe Mobiles — ${product.title} (${product.storage}, ${product.conditionGrade})`;
-
-  return {
-    title: {
-      absolute: pageTitle,
-    },
-    description:
-      product.seoDescription ||
-      `Buy verified ${product.title} ${product.storage} in ${product.conditionGrade} condition for ₹${product.sellingPrice.toLocaleString("en-IN")}.`,
-    openGraph: {
-      title: pageTitle,
-      description: product.seoDescription || undefined,
-      images: product.images[0]?.url ? [{ url: product.images[0].url }] : undefined,
-    },
-  };
-}
+export const metadata: Metadata = {
+  title: "Product Details",
+};
 
 export default async function ProductDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const user = await requireActivePageUser();
   const { slug } = await params;
-  const [cached, settings] = await Promise.all([
-    getCachedProductDetail(slug),
-    getBusinessSettings(),
-  ]);
 
-  if (!cached) {
+  const product = await prisma.product.findUnique({
+    where: { slug },
+    include: {
+      brand: true,
+      seller: { select: { id: true, name: true, shopName: true } },
+      images: { orderBy: { sortOrder: "asc" } },
+    },
+  });
+
+  if (!product || product.status === "ARCHIVED") {
     notFound();
   }
 
-  const { product, relatedProducts } = cached;
-
-  const detailData: ProductDetailData = {
-    ...product,
-    availableStock: product.units.length,
-    discountPercent: calcDiscountPercent(
-      product.mrp,
-      product.promoPrice ?? product.sellingPrice
-    ),
-    unitSummaries: product.units,
-    inspection: product.inspection
-      ? {
-          ...product.inspection,
-          inspectedAt: product.inspection.inspectedAt
-            ? new Date(product.inspection.inspectedAt).toISOString()
-            : null,
-          functionalTests: Array.isArray(product.inspection.functionalTests)
-            ? (product.inspection.functionalTests as Array<{
-                check: string;
-                status: string;
-                notes?: string;
-              }>)
-            : [],
-        }
-      : null,
-    reviews: product.reviews.map((r) => ({
-      ...r,
-      createdAt: new Date(r.createdAt).toISOString(),
-    })),
-  };
-
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: product.title,
-    sku: product.sku,
-    brand: { "@type": "Brand", name: product.brand.name },
-    description: product.description,
-    offers: {
-      "@type": "Offer",
-      priceCurrency: "INR",
-      price: product.promoPrice ?? product.sellingPrice,
-      availability:
-        product.units.length > 0
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock",
-    },
-  };
+  const isOwner = product.sellerId === user.id;
+  const statusStyle = PRODUCT_STATUS_STYLES[product.status];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAFAFA]">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <Navbar
-        businessName={settings.businessName}
-        announcementText={settings.announcementText}
-        announcementActive={settings.announcementActive}
-      />
-      <main className="flex-1">
-        <ProductDetailClient
-          product={detailData}
-          relatedProducts={relatedProducts}
-          whatsappNumber={settings.whatsappNumber}
-          warrantyPolicyText={settings.warrantyPolicyText}
-          returnPolicyText={settings.returnPolicyText}
-        />
+    <div className="min-h-screen bg-zinc-50">
+      <AppHeader user={user} />
+
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        <Link
+          href="/mobiles"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Mobiles
+        </Link>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+          <ImageCarousel images={product.images} title={product.title} />
+
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  {product.brand.name}
+                </span>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
+                >
+                  {statusStyle.label}
+                </span>
+              </div>
+
+              <h1 className="mt-2 text-2xl font-bold text-zinc-900">
+                {product.title}
+              </h1>
+              <p className="mt-1 text-sm text-zinc-500">{product.modelName}</p>
+
+              <p className="tabular-nums mt-4 text-3xl font-bold text-zinc-900">
+                {formatINR(product.price)}
+              </p>
+
+              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-zinc-50 p-3 text-center">
+                <div>
+                  <p className="text-[11px] text-zinc-500">RAM</p>
+                  <p className="text-xs font-semibold text-zinc-900">{product.ram}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-zinc-500">Storage</p>
+                  <p className="text-xs font-semibold text-zinc-900">{product.storage}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-zinc-500">Condition</p>
+                  <p className="text-xs font-semibold text-zinc-900">
+                    {CONDITION_LABELS[product.condition]}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex items-center gap-3 rounded-xl border border-zinc-100 bg-zinc-50 px-3.5 py-2.5">
+                <Store className="h-4 w-4 text-emerald-600" />
+                <div className="text-xs">
+                  <p className="font-semibold text-zinc-900">{product.seller.shopName}</p>
+                  <p className="text-zinc-500">
+                    Listed on {formatDateIST(product.createdAt)} IST
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                {isOwner ? (
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-xs font-medium text-zinc-700">
+                    This is your own listing. Manage it from your{" "}
+                    <Link href="/account" className="font-semibold text-emerald-700 underline">
+                      Account
+                    </Link>
+                    .
+                  </div>
+                ) : product.status === "PUBLISHED" ? (
+                  <BuyButton productId={product.id} defaultPhone={user.phone} />
+                ) : (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
+                    This device is currently {product.status.toLowerCase()} and unavailable for ordering.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6">
+              <div>
+                <h2 className="text-sm font-semibold text-zinc-900">Description</h2>
+                <p className="mt-1.5 whitespace-pre-line text-sm text-zinc-600">
+                  {product.description}
+                </p>
+              </div>
+
+              {product.specifications && (
+                <div className="border-t border-zinc-100 pt-4">
+                  <h2 className="text-sm font-semibold text-zinc-900">
+                    Technical Specifications
+                  </h2>
+                  <pre className="mt-1.5 whitespace-pre-wrap font-mono text-xs text-zinc-600">
+                    {product.specifications}
+                  </pre>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </main>
-      <Footer
-        businessName={settings.businessName}
-        tagline={settings.tagline}
-        contactPhone={settings.contactPhone}
-        whatsappNumber={settings.whatsappNumber}
-        supportEmail={settings.supportEmail}
-        address={settings.address}
-        city={settings.city}
-        state={settings.state}
-        pincode={settings.pincode}
-      />
     </div>
   );
 }

@@ -1,330 +1,457 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/auth";
-import { hasPermission, PERMISSIONS } from "@/lib/permissions";
-import { maskEmail, maskPhone } from "@/lib/format";
+import { requireAdminApi } from "@/lib/auth";
 import {
-  DeliveryStatus,
-  InventoryStatus,
-  MovementType,
-  OrderStatus,
-  PaymentStatus,
-  RefundStatus,
-  ReturnStatus,
-} from "@prisma/client";
-import { logActivity } from "@/lib/activity";
-import { syncProductStockStatus } from "@/lib/inventory";
-import { sendWhatsAppMessage } from "@/lib/integrations";
+  encryptOtp,
+  generateOtpCode,
+  getClientIp,
+  verifyOtpCode,
+} from "@/lib/security";
 
-export async function GET(
-  _req: NextRequest,
+const MAX_OTP_ATTEMPTS = 5;
+
+const orderActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("assign_pickup"),
+    pickupPersonName: z.string().trim().min(2, "Pickup person name is required").max(80),
+  }),
+  z.object({
+    action: z.literal("begin_pickup_verification"),
+  }),
+  z.object({
+    action: z.literal("verify_pickup"),
+    otp: z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit OTP"),
+    verifierName: z.string().trim().max(80).optional(),
+  }),
+  z.object({
+    action: z.literal("begin_handover"),
+  }),
+  z.object({
+    action: z.literal("verify_handover"),
+    otp: z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit OTP"),
+    verifierName: z.string().trim().max(80).optional(),
+  }),
+  z.object({
+    action: z.literal("regenerate_otp"),
+    type: z.enum(["PICKUP", "HANDOVER"]),
+  }),
+  z.object({
+    action: z.literal("cancel"),
+    reason: z.string().trim().min(3, "Cancel reason is required").max(300),
+  }),
+]);
+
+export async function POST(
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { user, errorResponse } = await requirePermission(PERMISSIONS.VIEW_ORDERS);
-  if (errorResponse || !user) return errorResponse!;
+  const auth = await requireAdminApi();
+  if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  const canSeePhone = hasPermission(
-    user.permissions,
-    user.accountType,
-    PERMISSIONS.VIEW_CUSTOMER_PHONES
-  );
-  const canSeeImei = hasPermission(
-    user.permissions,
-    user.accountType,
-    PERMISSIONS.VIEW_IMEI
-  );
+  const ip = getClientIp(req);
 
-  const [order, employees] = await Promise.all([
-    prisma.order.findUnique({
-      where: { id },
-      include: {
-        customer: true,
-        items: {
-          include: {
-            inventoryUnit: {
-              select: { id: true, unitCode: true, imei: true, status: true },
-            },
-          },
-        },
-        payments: true,
-        delivery: {
-          include: {
-            assignedStaff: { include: { user: { select: { name: true } } } },
-          },
-        },
-        returns: true,
-        refunds: true,
-        assignedEmployee: { include: { user: { select: { name: true } } } },
-      },
-    }),
-    prisma.employee.findMany({
-      where: { isActive: true },
-      include: { user: { select: { name: true } }, role: { select: { name: true, displayName: true } } },
-    }),
-  ]);
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
 
+  const parsed = orderActionSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid action" },
+      { status: 400 }
+    );
+  }
+
+  const order = await prisma.order.findUnique({ where: { id } });
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  return NextResponse.json({
-    order: {
-      ...order,
-      shippingPhone: canSeePhone ? order.shippingPhone : maskPhone(order.shippingPhone),
-      shippingEmail: canSeePhone ? order.shippingEmail : maskEmail(order.shippingEmail),
-      customer: {
-        ...order.customer,
-        phone: canSeePhone ? order.customer.phone : maskPhone(order.customer.phone),
-        email: canSeePhone ? order.customer.email : maskEmail(order.customer.email),
-      },
-      items: order.items.map((i) => ({
-        ...i,
-        inventoryUnit: i.inventoryUnit
-          ? {
-              ...i.inventoryUnit,
-              imei: canSeeImei ? i.inventoryUnit.imei : "RESTRICTED",
-            }
-          : null,
-      })),
-    },
-    employees: employees.map((e) => ({
-      id: e.id,
-      name: e.user.name,
-      roleName: e.role.name,
-      roleDisplayName: e.role.displayName,
-    })),
-  });
-}
+  const data = parsed.data;
+  const actor = auth.user.name;
 
-export async function PATCH(
-  req: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  const { user, errorResponse } = await requirePermission(PERMISSIONS.EDIT_ORDERS);
-  if (errorResponse || !user) return errorResponse!;
-
-  const { id } = await context.params;
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: { items: true, delivery: true },
-  });
-  if (!order) {
-    return NextResponse.json({ error: "Order not found" }, { status: 404 });
-  }
-
-  const body = await req.json();
-
-  // Refund processing requires PROCESS_REFUNDS
-  if (body.action === "RECORD_REFUND") {
-    if (!hasPermission(user.permissions, user.accountType, PERMISSIONS.PROCESS_REFUNDS)) {
+  if (data.action === "assign_pickup") {
+    if (order.status !== "RECEIVED") {
       return NextResponse.json(
-        { error: "Forbidden: missing process_refunds permission" },
-        { status: 403 }
+        { error: "Pickup can only be assigned when order is RECEIVED" },
+        { status: 409 }
+      );
+    }
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status: "PICKUP_ASSIGNED",
+        pickupPersonName: data.pickupPersonName,
+        events: {
+          create: {
+            type: "PICKUP_ASSIGNED",
+            message: `Pickup assigned to ${data.pickupPersonName}.`,
+            actorName: actor,
+          },
+        },
+      },
+    });
+    return NextResponse.json({ order: updated });
+  }
+
+  if (data.action === "begin_pickup_verification") {
+    if (order.status !== "PICKUP_ASSIGNED") {
+      return NextResponse.json(
+        { error: "Order must be PICKUP_ASSIGNED to begin pickup verification" },
+        { status: 409 }
+      );
+    }
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        status: "PICKUP_VERIFICATION_PENDING",
+        events: {
+          create: {
+            type: "PICKUP_VERIFICATION_PENDING",
+            message: "Pickup verification started.",
+            actorName: actor,
+          },
+        },
+      },
+    });
+    return NextResponse.json({ order: updated });
+  }
+
+  if (data.action === "verify_pickup") {
+    if (
+      order.status !== "PICKUP_ASSIGNED" &&
+      order.status !== "PICKUP_VERIFICATION_PENDING"
+    ) {
+      return NextResponse.json(
+        { error: "Order is not ready for pickup verification" },
+        { status: 409 }
+      );
+    }
+    if (order.pickupOtpAttempts >= MAX_OTP_ATTEMPTS) {
+      return NextResponse.json(
+        {
+          error: "Maximum OTP attempts reached. Regenerate Pickup OTP first.",
+          remainingAttempts: 0,
+        },
+        { status: 429 }
+      );
+    }
+    if (
+      !order.pickupOtpEnc ||
+      !order.pickupOtpExpiresAt ||
+      new Date() > order.pickupOtpExpiresAt
+    ) {
+      return NextResponse.json(
+        { error: "Pickup OTP has expired. Regenerate OTP to continue." },
+        { status: 410 }
       );
     }
 
-    const amount = Number(body.amount || order.totalAmount);
-    const refund = await prisma.$transaction(async (tx) => {
-      const r = await tx.refund.create({
+    const verifierName = data.verifierName || order.pickupPersonName || actor;
+    const isMatch = verifyOtpCode(data.otp, order.pickupOtpEnc);
+
+    if (!isMatch) {
+      const nextAttempts = order.pickupOtpAttempts + 1;
+      const remainingAttempts = Math.max(0, MAX_OTP_ATTEMPTS - nextAttempts);
+      await prisma.$transaction([
+        prisma.order.update({
+          where: { id: order.id },
+          data: { pickupOtpAttempts: nextAttempts },
+        }),
+        prisma.otpVerification.create({
+          data: {
+            orderId: order.id,
+            type: "PICKUP",
+            success: false,
+            verifierId: auth.user.id,
+            verifierName,
+            ipAddress: ip,
+          },
+        }),
+        prisma.orderEvent.create({
+          data: {
+            orderId: order.id,
+            type: "PICKUP_OTP_FAILED",
+            message: `Invalid pickup OTP attempt (${nextAttempts}/${MAX_OTP_ATTEMPTS}).`,
+            actorName: verifierName,
+          },
+        }),
+      ]);
+
+      return NextResponse.json(
+        {
+          error: `Invalid pickup OTP. ${remainingAttempts} attempt(s) remaining.`,
+          remainingAttempts,
+        },
+        { status: 400 }
+      );
+    }
+
+    const handoverOtp = generateOtpCode();
+    const handoverOtpEnc = encryptOtp(handoverOtp);
+    const handoverOtpExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.otpVerification.create({
         data: {
           orderId: order.id,
-          returnRequestId: body.returnRequestId || null,
-          amount,
-          method: body.method || "ORIGINAL_PAYMENT",
-          referenceId: body.referenceId || null,
-          status: RefundStatus.PROCESSED,
-          reason: body.reason || "Order refund processed",
-          processedById: user.id,
+          type: "PICKUP",
+          success: true,
+          verifierId: auth.user.id,
+          verifierName,
+          ipAddress: ip,
         },
       });
-      if (body.returnRequestId) {
-        await tx.returnRequest.update({
-          where: { id: body.returnRequestId },
-          data: { status: ReturnStatus.COMPLETED },
-        });
-      }
-      const hist = Array.isArray(order.statusHistory) ? order.statusHistory : [];
-      await tx.order.update({
+      return tx.order.update({
         where: { id: order.id },
         data: {
-          status: OrderStatus.REFUNDED,
-          paymentStatus:
-            amount >= order.totalAmount
-              ? PaymentStatus.REFUNDED
-              : PaymentStatus.PARTIALLY_REFUNDED,
-          statusHistory: [
-            ...hist,
-            {
-              status: OrderStatus.REFUNDED,
-              note: `Refund of ₹${amount.toLocaleString("en-IN")} recorded (${body.referenceId || "manual"})`,
-              timestamp: new Date().toISOString(),
-              by: user.name,
+          status: "COLLECTED",
+          pickupOtpAttempts: 0,
+          pickupVerifiedAt: new Date(),
+          pickupVerifiedBy: verifierName,
+          handoverOtpEnc,
+          handoverOtpExpiresAt,
+          handoverOtpAttempts: 0,
+          events: {
+            create: {
+              type: "PICKUP_VERIFIED",
+              message: `Pickup OTP verified by ${verifierName}. Device collected & handover OTP generated.`,
+              actorName: verifierName,
             },
-          ],
+          },
         },
       });
-      return r;
     });
 
-    await logActivity({
-      actorId: user.id,
-      actorName: user.name,
-      actorRole: user.roleDisplayName ?? user.accountType,
-      action: "REFUND_RECORDED",
-      entityType: "ORDER",
-      entityId: order.id,
-      summary: `Recorded ₹${amount} refund for order ${order.orderNumber}`,
-    });
-
-    return NextResponse.json({ refund });
+    return NextResponse.json({ order: updated });
   }
 
-  if (body.action === "UPDATE_RETURN") {
-    if (!hasPermission(user.permissions, user.accountType, PERMISSIONS.PROCESS_REFUNDS)) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (data.action === "begin_handover") {
+    if (order.status !== "COLLECTED") {
+      return NextResponse.json(
+        { error: "Order must be COLLECTED to begin handover" },
+        { status: 409 }
+      );
     }
-    const ret = await prisma.returnRequest.update({
-      where: { id: body.returnRequestId },
-      data: {
-        status: body.returnStatus as ReturnStatus,
-        adminNotes: body.adminNotes || undefined,
-      },
-    });
-    if (body.returnStatus === "RECEIVED" || body.returnStatus === "COMPLETED") {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: { status: OrderStatus.RETURNED },
-      });
-      for (const item of order.items) {
-        if (item.inventoryUnitId) {
-          await prisma.inventoryUnit.updateMany({
-            where: { id: item.inventoryUnitId },
-            data: { status: InventoryStatus.RETURNED },
-          });
-          await prisma.stockMovement.create({
-            data: {
-              unitId: item.inventoryUnitId,
-              productId: item.productId,
-              type: MovementType.RETURNED,
-              previousStatus: InventoryStatus.SOLD,
-              newStatus: InventoryStatus.RETURNED,
-              reason: `Customer return received for ${order.orderNumber}`,
-              performedById: user.id,
-            },
-          });
-        }
-      }
-    }
-    return NextResponse.json({ returnRequest: ret });
-  }
-
-  const nextStatus = body.status as OrderStatus | undefined;
-  const hist = Array.isArray(order.statusHistory) ? order.statusHistory : [];
-  const nextHistory =
-    nextStatus && nextStatus !== order.status
-      ? [
-          ...hist,
-          {
-            status: nextStatus,
-            note: body.statusNote || `Status updated to ${nextStatus.replaceAll("_", " ")}`,
-            timestamp: new Date().toISOString(),
-            by: user.name,
-          },
-        ]
-      : hist;
-
-  const updated = await prisma.$transaction(async (tx) => {
-    const o = await tx.order.update({
+    const updated = await prisma.order.update({
       where: { id: order.id },
       data: {
-        ...(nextStatus && { status: nextStatus }),
-        ...(body.paymentStatus && { paymentStatus: body.paymentStatus as PaymentStatus }),
-        ...(body.assignedEmployeeId !== undefined && {
-          assignedEmployeeId: body.assignedEmployeeId || null,
-        }),
-        ...(body.internalNotes !== undefined && { internalNotes: body.internalNotes }),
-        statusHistory: nextHistory,
+        status: "HANDOVER_PENDING",
+        events: {
+          create: {
+            type: "HANDOVER_PENDING",
+            message: "Out for handover verification.",
+            actorName: actor,
+          },
+        },
       },
     });
+    return NextResponse.json({ order: updated });
+  }
 
-    if (body.deliveryStaffId !== undefined || body.trackingNumber !== undefined || body.courierName !== undefined) {
-      await tx.delivery.upsert({
-        where: { orderId: order.id },
-        update: {
-          ...(body.deliveryStaffId !== undefined && {
-            assignedStaffId: body.deliveryStaffId || null,
-            status: body.deliveryStaffId ? DeliveryStatus.ASSIGNED : DeliveryStatus.PENDING,
-          }),
-          ...(body.courierName !== undefined && { courierName: body.courierName }),
-          ...(body.trackingNumber !== undefined && { trackingNumber: body.trackingNumber }),
+  if (data.action === "verify_handover") {
+    if (
+      order.status !== "COLLECTED" &&
+      order.status !== "HANDOVER_PENDING"
+    ) {
+      return NextResponse.json(
+        { error: "Order is not ready for handover verification" },
+        { status: 409 }
+      );
+    }
+    if (order.handoverOtpAttempts >= MAX_OTP_ATTEMPTS) {
+      return NextResponse.json(
+        {
+          error: "Maximum OTP attempts reached. Regenerate Handover OTP first.",
+          remainingAttempts: 0,
         },
-        create: {
+        { status: 429 }
+      );
+    }
+    if (
+      !order.handoverOtpEnc ||
+      !order.handoverOtpExpiresAt ||
+      new Date() > order.handoverOtpExpiresAt
+    ) {
+      return NextResponse.json(
+        { error: "Handover OTP has expired. Regenerate OTP to continue." },
+        { status: 410 }
+      );
+    }
+
+    const verifierName = data.verifierName || order.pickupPersonName || actor;
+    const isMatch = verifyOtpCode(data.otp, order.handoverOtpEnc);
+
+    if (!isMatch) {
+      const nextAttempts = order.handoverOtpAttempts + 1;
+      const remainingAttempts = Math.max(0, MAX_OTP_ATTEMPTS - nextAttempts);
+      await prisma.$transaction([
+        prisma.order.update({
+          where: { id: order.id },
+          data: { handoverOtpAttempts: nextAttempts },
+        }),
+        prisma.otpVerification.create({
+          data: {
+            orderId: order.id,
+            type: "HANDOVER",
+            success: false,
+            verifierId: auth.user.id,
+            verifierName,
+            ipAddress: ip,
+          },
+        }),
+        prisma.orderEvent.create({
+          data: {
+            orderId: order.id,
+            type: "HANDOVER_OTP_FAILED",
+            message: `Invalid handover OTP attempt (${nextAttempts}/${MAX_OTP_ATTEMPTS}).`,
+            actorName: verifierName,
+          },
+        }),
+      ]);
+
+      return NextResponse.json(
+        {
+          error: `Invalid handover OTP. ${remainingAttempts} attempt(s) remaining.`,
+          remainingAttempts,
+        },
+        { status: 400 }
+      );
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.otpVerification.create({
+        data: {
           orderId: order.id,
-          assignedStaffId: body.deliveryStaffId || null,
-          courierName: body.courierName || null,
-          trackingNumber: body.trackingNumber || null,
-          status: body.deliveryStaffId ? DeliveryStatus.ASSIGNED : DeliveryStatus.PENDING,
+          type: "HANDOVER",
+          success: true,
+          verifierId: auth.user.id,
+          verifierName,
+          ipAddress: ip,
         },
       });
-    }
-
-    if (nextStatus === OrderStatus.CANCELLED && order.status !== OrderStatus.CANCELLED) {
-      for (const item of order.items) {
-        if (item.inventoryUnitId) {
-          await tx.inventoryUnit.updateMany({
-            where: { id: item.inventoryUnitId },
-            data: {
-              status: InventoryStatus.AVAILABLE,
-              reservedUntil: null,
-              reservedBySession: null,
-              soldAt: null,
-            },
-          });
-          await tx.stockMovement.create({
-            data: {
-              unitId: item.inventoryUnitId,
-              productId: item.productId,
-              type: MovementType.RELEASED,
-              previousStatus: InventoryStatus.SOLD,
-              newStatus: InventoryStatus.AVAILABLE,
-              reason: `Order ${order.orderNumber} cancelled by staff`,
-              performedById: user.id,
-            },
-          });
-        }
+      if (order.productId) {
+        await tx.product.updateMany({
+          where: { id: order.productId, status: "RESERVED" },
+          data: { status: "SOLD" },
+        });
       }
-    }
-
-    return o;
-  });
-
-  if (nextStatus === OrderStatus.CANCELLED) {
-    for (const pid of Array.from(new Set(order.items.map((i) => i.productId)))) {
-      await syncProductStockStatus(pid);
-    }
-  }
-
-  // Optional WhatsApp notification if credentials configured and requested
-  let whatsappResult: { sent: boolean; reason?: string } | null = null;
-  if (body.notifyWhatsApp && nextStatus) {
-    whatsappResult = await sendWhatsAppMessage({
-      toPhone: order.shippingPhone,
-      message: `Hello ${order.shippingName}, your VeriCell order ${order.orderNumber} status is now: ${nextStatus.replaceAll("_", " ")}.`,
+      return tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: "COMPLETED",
+          handoverOtpAttempts: 0,
+          handoverVerifiedAt: new Date(),
+          handoverVerifiedBy: verifierName,
+          events: {
+            create: {
+              type: "ORDER_COMPLETED",
+              message: `Handover OTP verified by ${verifierName}. COD order completed.`,
+              actorName: verifierName,
+            },
+          },
+        },
+      });
     });
+
+    return NextResponse.json({ order: updated });
   }
 
-  await logActivity({
-    actorId: user.id,
-    actorName: user.name,
-    actorRole: user.roleDisplayName ?? user.accountType,
-    action: "ORDER_UPDATED",
-    entityType: "ORDER",
-    entityId: order.id,
-    summary: `Updated order ${order.orderNumber}${nextStatus ? ` (${order.status} → ${nextStatus})` : ""}`,
-    previousValue: { status: order.status },
-    newValue: { status: updated.status },
+  if (data.action === "regenerate_otp") {
+    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+      return NextResponse.json(
+        { error: "Cannot regenerate OTP for a closed order" },
+        { status: 409 }
+      );
+    }
+    const newOtp = generateOtpCode();
+    const enc = encryptOtp(newOtp);
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    if (data.type === "PICKUP") {
+      if (order.pickupVerifiedAt) {
+        return NextResponse.json(
+          { error: "Pickup OTP has already been verified" },
+          { status: 409 }
+        );
+      }
+      const updated = await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          pickupOtpEnc: enc,
+          pickupOtpExpiresAt: expiresAt,
+          pickupOtpAttempts: 0,
+          events: {
+            create: {
+              type: "PICKUP_OTP_REGENERATED",
+              message: "Pickup OTP regenerated by admin.",
+              actorName: actor,
+            },
+          },
+        },
+      });
+      return NextResponse.json({ order: updated });
+    }
+
+    if (order.handoverVerifiedAt) {
+      return NextResponse.json(
+        { error: "Handover OTP has already been verified" },
+        { status: 409 }
+      );
+    }
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        handoverOtpEnc: enc,
+        handoverOtpExpiresAt: expiresAt,
+        handoverOtpAttempts: 0,
+        events: {
+          create: {
+            type: "HANDOVER_OTP_REGENERATED",
+            message: "Handover OTP regenerated by admin.",
+            actorName: actor,
+          },
+        },
+      },
+    });
+    return NextResponse.json({ order: updated });
+  }
+
+  // cancel
+  if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+    return NextResponse.json(
+      { error: "Order is already closed" },
+      { status: 409 }
+    );
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (order.productId) {
+      await tx.product.updateMany({
+        where: { id: order.productId, status: "RESERVED" },
+        data: { status: "PUBLISHED" },
+      });
+    }
+    return tx.order.update({
+      where: { id: order.id },
+      data: {
+        status: "CANCELLED",
+        cancelReason: data.reason,
+        events: {
+          create: {
+            type: "ORDER_CANCELLED",
+            message: `Order cancelled: ${data.reason}`,
+            actorName: actor,
+          },
+        },
+      },
+    });
   });
 
-  return NextResponse.json({ order: updated, whatsappResult });
+  return NextResponse.json({ order: updated });
 }

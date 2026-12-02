@@ -1,45 +1,71 @@
-export const OWNER_DIRECTORY: Record<string, string> = {
-  "subhamhirani001@gmail.com": "9875027571",
-  "vishalchavda7781@gmail.com": "8155037781",
-};
+import crypto from "node:crypto";
 
-export const OWNER_ALLOWED_EMAILS = Object.keys(OWNER_DIRECTORY);
-
-export function isAllowedOwnerEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
-  return email.trim().toLowerCase() in OWNER_DIRECTORY;
+function getEncryptionKey(): Buffer {
+  const secret =
+    process.env.AUTH_SECRET ||
+    (process.env.NODE_ENV !== "production"
+      ? "trade-dev-fallback-secret-change-in-prod"
+      : "");
+  if (!secret) {
+    throw new Error("AUTH_SECRET environment variable is required.");
+  }
+  return crypto.createHash("sha256").update(secret).digest();
 }
 
-export function isMatchingOwnerPhone(
-  email: string | null | undefined,
-  phone: string | null | undefined
-): boolean {
-  if (!email || !phone) return false;
-  const expected = OWNER_DIRECTORY[email.trim().toLowerCase()];
-  return Boolean(expected && expected === phone.trim());
+export function generateOtpCode(): string {
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
-/**
- * Validates raw file magic bytes to prevent spoofed MIME/extension uploads.
- */
-export function hasValidImageMagicBytes(buffer: Buffer, mimeType: string): boolean {
-  if (buffer.length < 12) return false;
-  if (mimeType === "image/jpeg") {
-    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+export function encryptOtp(otp: string): string {
+  const key = getEncryptionKey();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(otp, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
+}
+
+export function decryptOtp(payload: string): string {
+  const parts = payload.split(".");
+  if (parts.length !== 3) {
+    throw new Error("Invalid encrypted OTP format.");
   }
-  if (mimeType === "image/png") {
-    return (
-      buffer[0] === 0x89 &&
-      buffer[1] === 0x50 &&
-      buffer[2] === 0x4e &&
-      buffer[3] === 0x47
-    );
+  const [ivB64, tagB64, dataB64] = parts;
+  const key = getEncryptionKey();
+  const iv = Buffer.from(ivB64, "base64url");
+  const tag = Buffer.from(tagB64, "base64url");
+  const data = Buffer.from(dataB64, "base64url");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(tag);
+  const decrypted = Buffer.concat([decipher.update(data), decipher.final()]);
+  return decrypted.toString("utf8");
+}
+
+export function verifyOtpCode(input: string, encryptedPayload: string): boolean {
+  try {
+    const expected = decryptOtp(encryptedPayload);
+    const a = Buffer.from(input.trim(), "utf8");
+    const b = Buffer.from(expected, "utf8");
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
   }
-  if (mimeType === "image/webp") {
-    return (
-      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
-      buffer.subarray(8, 12).toString("ascii") === "WEBP"
-    );
+}
+
+export function generateSecurePassword(length = 12): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$";
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars[crypto.randomInt(0, chars.length)];
   }
-  return false;
+  return result;
+}
+
+export function getClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.headers.get("x-real-ip") || "127.0.0.1";
 }
