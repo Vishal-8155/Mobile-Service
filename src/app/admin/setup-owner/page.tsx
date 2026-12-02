@@ -65,9 +65,11 @@ export default function SetupOwnerPage() {
       <div className="w-full max-w-lg rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 items-center justify-center rounded-2xl bg-black px-3.5 py-2">
-              <img src="/brand/trade-logo.jpg" alt="TRADe" className="h-6 w-auto object-contain" />
-            </div>
+            <img
+              src="/brand/trade-logo.jpg"
+              alt="TRADe"
+              className="h-8 w-auto object-contain mix-blend-multiply"
+            />
           </div>
           <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-700">
             Owners Registered: {ownerCount ?? "…"} / 2

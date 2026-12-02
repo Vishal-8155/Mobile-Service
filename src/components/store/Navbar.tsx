@@ -119,13 +119,11 @@ export function Navbar({
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
             <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="flex h-10 items-center justify-center rounded-xl bg-black px-2.5 py-1 shadow-xs ring-1 ring-zinc-900/10">
-                <img
-                  src="/brand/trade-logo.jpg"
-                  alt={businessName}
-                  className="h-7 w-auto object-contain"
-                />
-              </div>
+              <img
+                src="/brand/trade-logo.jpg"
+                alt={businessName}
+                className="h-8 w-auto object-contain mix-blend-multiply"
+              />
               <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-widest text-blue-700">
                 Certified Phones
               </span>

@@ -123,13 +123,11 @@ export function AdminShell({
       <div className="flex h-16 items-center justify-between px-4 border-b border-zinc-200">
         {!collapsed && (
           <Link href="/admin" className="flex items-center gap-2.5">
-            <div className="flex h-8 items-center justify-center rounded-lg bg-black px-2 py-1">
-              <img
-                src="/brand/trade-logo.jpg"
-                alt="TRADe"
-                className="h-5 w-auto object-contain"
-              />
-            </div>
+            <img
+              src="/brand/trade-logo.jpg"
+              alt="TRADe"
+              className="h-6 w-auto object-contain mix-blend-multiply"
+            />
             <div className="leading-none">
               <div className="text-xs font-extrabold text-zinc-950">Admin</div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">

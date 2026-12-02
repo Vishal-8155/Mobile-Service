@@ -52,9 +52,11 @@ function AdminLoginInner() {
     <div className="min-h-screen flex items-center justify-center bg-[#F4F4F5] px-4 py-12">
       <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm">
         <div className="flex items-center gap-3 mb-5">
-          <div className="flex h-11 items-center justify-center rounded-2xl bg-black px-3.5 py-2">
-            <img src="/brand/trade-logo.jpg" alt="TRADe" className="h-6 w-auto object-contain" />
-          </div>
+          <img
+            src="/brand/trade-logo.jpg"
+            alt="TRADe"
+            className="h-8 w-auto object-contain mix-blend-multiply"
+          />
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
             <ShieldCheck className="h-5 w-5" />
           </div>

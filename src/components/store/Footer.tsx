@@ -36,13 +36,11 @@ export function Footer({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-3">
-              <div className="flex h-10 items-center justify-center rounded-xl bg-black px-3 py-1.5">
-                <img
-                  src="/brand/trade-logo.jpg"
-                  alt={businessName}
-                  className="h-7 w-auto object-contain"
-                />
-              </div>
+              <img
+                src="/brand/trade-logo.jpg"
+                alt={businessName}
+                className="h-8 w-auto object-contain mix-blend-multiply"
+              />
               <div className="text-[11px] font-semibold text-blue-700">{tagline}</div>
             </Link>
             <p className="text-sm leading-relaxed text-zinc-500">
