@@ -6,12 +6,19 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { useStore } from "@/components/store/StoreProvider";
-import { Lock } from "lucide-react";
+import { Lock, Loader2 } from "lucide-react";
+import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
+
+const CUSTOMER_OAUTH_ERRORS: Record<string, string> = {
+  inactive_account: "This account has been deactivated. Contact support.",
+  oauth_failed: "Google sign-in could not be completed. Please try again.",
+};
 
 function LoginForm() {
   const router = useRouter();
   const sp = useSearchParams();
   const redirect = sp.get("redirect") || "/account";
+  const oauthError = sp.get("error");
   const { refreshAuth, refreshCart, showToast } = useStore();
 
   const [identifier, setIdentifier] = useState("");
@@ -101,7 +108,23 @@ function LoginForm() {
               Track orders, manage wishlist, and view warranty details
             </p>
 
-            <form onSubmit={handleLogin} className="mt-6 space-y-4">
+            {oauthError && CUSTOMER_OAUTH_ERRORS[oauthError] && (
+              <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+                {CUSTOMER_OAUTH_ERRORS[oauthError]}
+              </div>
+            )}
+
+            <div className="mt-6">
+              <GoogleLoginButton portal="customer" redirectTo={redirect} />
+            </div>
+
+            <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              <div className="h-px flex-1 bg-zinc-200" />
+              <span>or with email / mobile</span>
+              <div className="h-px flex-1 bg-zinc-200" />
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-zinc-700 mb-1">
                   Email or 10-digit Mobile
@@ -136,9 +159,10 @@ function LoginForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-zinc-950 py-3 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-50"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-950 py-3 text-sm font-bold text-white hover:bg-emerald-600 disabled:opacity-50 cursor-pointer transition-colors"
               >
-                {loading ? "Signing in..." : "Sign In"}
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>{loading ? "Signing in..." : "Sign In"}</span>
               </button>
             </form>
 

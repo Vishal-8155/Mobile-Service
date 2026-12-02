@@ -7,6 +7,7 @@ import { UserPlus } from "lucide-react";
 import { Navbar } from "@/components/store/Navbar";
 import { Footer } from "@/components/store/Footer";
 import { useStore } from "@/components/store/StoreProvider";
+import { GoogleLoginButton } from "@/components/auth/GoogleLoginButton";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -53,7 +54,17 @@ export default function RegisterPage() {
             Save addresses, manage your wishlist, and track deliveries
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div className="mt-6">
+            <GoogleLoginButton portal="customer" redirectTo="/account" />
+          </div>
+
+          <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            <div className="h-px flex-1 bg-zinc-200" />
+            <span>or create with email</span>
+            <div className="h-px flex-1 bg-zinc-200" />
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-700 mb-1">Full Name</label>
               <input

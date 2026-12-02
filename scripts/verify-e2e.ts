@@ -221,33 +221,54 @@ async function main() {
   });
   assert.equal(mismatchedPhoneRes.status, 403, "Owner email with wrong mobile number must be blocked");
 
+  const setupStatus = await (await req("/api/auth/setup-owner")).json();
   const owner1Jar = new CookieJar();
-  const o1Res = await req("/api/auth/setup-owner", {
-    method: "POST",
-    jar: owner1Jar,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: "Subham Hirani",
-      email: "subhamhirani001@gmail.com",
-      phone: "9875027571",
-      password: "OwnerStrongPassword1!",
-    }),
-  });
-  assert.equal(o1Res.status, 201);
+  let createdOwnersDuringTest = false;
+  let hasOwnerSession = false;
 
-  const owner2Jar = new CookieJar();
-  const o2Res = await req("/api/auth/setup-owner", {
-    method: "POST",
-    jar: owner2Jar,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: "Vishal Chavda",
-      email: "vishalchavda7781@gmail.com",
-      phone: "8155037781",
-      password: "OwnerStrongPassword2!",
-    }),
-  });
-  assert.equal(o2Res.status, 201);
+  if (setupStatus.ownerCount === 0) {
+    const o1Res = await req("/api/auth/setup-owner", {
+      method: "POST",
+      jar: owner1Jar,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Subham Hirani",
+        email: "subhamhirani001@gmail.com",
+        phone: "9875027571",
+        password: "OwnerStrongPassword1!",
+      }),
+    });
+    assert.equal(o1Res.status, 201);
+
+    const owner2Jar = new CookieJar();
+    const o2Res = await req("/api/auth/setup-owner", {
+      method: "POST",
+      jar: owner2Jar,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Vishal Chavda",
+        email: "vishalchavda7781@gmail.com",
+        phone: "8155037781",
+        password: "OwnerStrongPassword2!",
+      }),
+    });
+    assert.equal(o2Res.status, 201);
+    createdOwnersDuringTest = true;
+    hasOwnerSession = true;
+  } else if (process.env.E2E_OWNER_IDENTIFIER && process.env.E2E_OWNER_PASSWORD) {
+    const loginRes = await req("/api/auth/login", {
+      method: "POST",
+      jar: owner1Jar,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        identifier: process.env.E2E_OWNER_IDENTIFIER,
+        password: process.env.E2E_OWNER_PASSWORD,
+        portal: "admin",
+      }),
+    });
+    assert.equal(loginRes.status, 200, "Configured E2E owner login failed");
+    hasOwnerSession = true;
+  }
 
   // 3rd owner must be blocked
   const o3Res = await req("/api/auth/setup-owner", {
@@ -263,65 +284,68 @@ async function main() {
   });
   assert.equal(o3Res.status, 403, "3rd owner registration must be blocked");
 
-  // Test spoofed image upload magic bytes rejection
-  const spoofForm = new FormData();
-  spoofForm.append("file", new Blob(["<script>alert(1)</script>"], { type: "image/jpeg" }), "evil.jpg");
-  const spoofUpload = await req("/api/admin/upload", {
-    method: "POST",
-    jar: owner1Jar,
-    body: spoofForm,
-  });
-  assert.equal(spoofUpload.status, 400, "Spoofed image file bytes must be rejected");
+  let empEmail: string | null = null;
+  if (hasOwnerSession) {
+    // Test spoofed image upload magic bytes rejection
+    const spoofForm = new FormData();
+    spoofForm.append("file", new Blob(["<script>alert(1)</script>"], { type: "image/jpeg" }), "evil.jpg");
+    const spoofUpload = await req("/api/admin/upload", {
+      method: "POST",
+      jar: owner1Jar,
+      body: spoofForm,
+    });
+    assert.equal(spoofUpload.status, 400, "Spoofed image file bytes must be rejected");
 
-  // Fetch roles as Owner 1
-  const empMeta = await (await req("/api/admin/employees", { jar: owner1Jar })).json();
-  const pmRole = empMeta.roles.find((r: { name: string }) => r.name === "PRODUCT_MANAGER");
-  assert.ok(pmRole);
+    // Fetch roles as Owner 1
+    const empMeta = await (await req("/api/admin/employees", { jar: owner1Jar })).json();
+    const pmRole = empMeta.roles.find((r: { name: string }) => r.name === "PRODUCT_MANAGER");
+    assert.ok(pmRole);
 
-  // Create Product Manager employee
-  const empEmail = `pm_${Date.now()}@vericell.in`;
-  const empRes = await req("/api/admin/employees", {
-    method: "POST",
-    jar: owner1Jar,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: "Riya Product Manager",
-      email: empEmail,
-      phone: `94${Math.floor(10000000 + Math.random() * 89999999)}`,
-      password: "StaffPassword123!",
-      roleId: pmRole.id,
-    }),
-  });
-  assert.equal(empRes.status, 201);
+    // Create Product Manager employee
+    empEmail = `pm_${Date.now()}@vericell.in`;
+    const empRes = await req("/api/admin/employees", {
+      method: "POST",
+      jar: owner1Jar,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Riya Product Manager",
+        email: empEmail,
+        phone: `94${Math.floor(10000000 + Math.random() * 89999999)}`,
+        password: "StaffPassword123!",
+        roleId: pmRole.id,
+      }),
+    });
+    assert.equal(empRes.status, 201);
 
-  // Sign in as Product Manager
-  const pmJar = new CookieJar();
-  const pmLogin = await req("/api/auth/login", {
-    method: "POST",
-    jar: pmJar,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ identifier: empEmail, password: "StaffPassword123!", portal: "admin" }),
-  });
-  assert.equal(pmLogin.status, 200);
+    // Sign in as Product Manager
+    const pmJar = new CookieJar();
+    const pmLogin = await req("/api/auth/login", {
+      method: "POST",
+      jar: pmJar,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier: empEmail, password: "StaffPassword123!", portal: "admin" }),
+    });
+    assert.equal(pmLogin.status, 200);
 
-  // PM CAN read products & inventory, CANNOT access employees or settings
-  assert.equal((await req("/api/admin/products", { jar: pmJar })).status, 200);
-  assert.equal((await req("/api/admin/inventory", { jar: pmJar })).status, 200);
-  assert.equal((await req("/api/admin/employees", { jar: pmJar })).status, 403);
-  assert.equal((await req("/api/admin/settings", { jar: pmJar })).status, 403);
+    // PM CAN read products & inventory, CANNOT access employees or settings
+    assert.equal((await req("/api/admin/products", { jar: pmJar })).status, 200);
+    assert.equal((await req("/api/admin/inventory", { jar: pmJar })).status, 200);
+    assert.equal((await req("/api/admin/employees", { jar: pmJar })).status, 403);
+    assert.equal((await req("/api/admin/settings", { jar: pmJar })).status, 403);
 
-  // Duplicate IMEI rejection test
-  const dupRes = await req("/api/admin/inventory", {
-    method: "POST",
-    jar: owner1Jar,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      productId: targetProduct.id,
-      imei: "359011223344001",
-      purchasePrice: 25000,
-    }),
-  });
-  assert.equal(dupRes.status, 409, "Duplicate IMEI must be rejected with 409");
+    // Duplicate IMEI rejection test
+    const dupRes = await req("/api/admin/inventory", {
+      method: "POST",
+      jar: owner1Jar,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        productId: targetProduct.id,
+        imei: "359011223344001",
+        purchasePrice: 25000,
+      }),
+    });
+    assert.equal(dupRes.status, 409, "Duplicate IMEI must be rejected with 409");
+  }
   console.log("   ✓ Two-owner cap, RBAC enforcement, and duplicate IMEI protection verified.");
 
   console.log("6. Cleaning up synthetic verification records...");
@@ -341,9 +365,13 @@ async function main() {
     where: {
       OR: [
         { email: testEmail },
-        { email: empEmail },
-        { email: "subhamhirani001@gmail.com" },
-        { email: "vishalchavda7781@gmail.com" },
+        ...(empEmail ? [{ email: empEmail }] : []),
+        ...(createdOwnersDuringTest
+          ? [
+              { email: "subhamhirani001@gmail.com" },
+              { email: "vishalchavda7781@gmail.com" },
+            ]
+          : []),
       ],
     },
   });

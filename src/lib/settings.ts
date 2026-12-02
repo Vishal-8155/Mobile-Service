@@ -39,36 +39,42 @@ const DEFAULT_PRIVACY = `TRADe respects your privacy and complies with applicabl
 3. Device Privacy: Every pre-owned phone undergoes a certified multi-pass data wipe before inspection and sale.
 4. Contact: For data deletion or support requests, email subhamhirani001@gmail.com.`;
 
+async function fetchBusinessSettingsDirect() {
+  let settings = await prisma.businessSetting.findUnique({
+    where: { id: "default" },
+  });
+
+  if (!settings) {
+    settings = await prisma.businessSetting.create({
+      data: {
+        id: "default",
+        businessName: "TRADe",
+        tagline: "Certified Pre-Owned Smartphones",
+        logoUrl: "/brand/trade-logo.jpg",
+        contactPhone: "+91 98750 27571",
+        whatsappNumber: "919875027571",
+        supportEmail: "subhamhirani001@gmail.com",
+        returnPolicyText: DEFAULT_RETURN_POLICY,
+        warrantyPolicyText: DEFAULT_WARRANTY_POLICY,
+        termsText: DEFAULT_TERMS,
+        privacyPolicyText: DEFAULT_PRIVACY,
+      },
+    });
+  }
+
+  return settings;
+}
+
 export async function getBusinessSettings() {
-  return getCachedBusinessSettings();
+  try {
+    return await getCachedBusinessSettings();
+  } catch {
+    return fetchBusinessSettingsDirect();
+  }
 }
 
 const getCachedBusinessSettings = unstable_cache(
-  async () => {
-    let settings = await prisma.businessSetting.findUnique({
-      where: { id: "default" },
-    });
-
-    if (!settings) {
-      settings = await prisma.businessSetting.create({
-        data: {
-          id: "default",
-          businessName: "TRADe",
-          tagline: "Certified Pre-Owned Smartphones",
-          logoUrl: "/brand/trade-logo.jpg",
-          contactPhone: "+91 98750 27571",
-          whatsappNumber: "919875027571",
-          supportEmail: "subhamhirani001@gmail.com",
-          returnPolicyText: DEFAULT_RETURN_POLICY,
-          warrantyPolicyText: DEFAULT_WARRANTY_POLICY,
-          termsText: DEFAULT_TERMS,
-          privacyPolicyText: DEFAULT_PRIVACY,
-        },
-      });
-    }
-
-    return settings;
-  },
+  fetchBusinessSettingsDirect,
   ["business-settings-default"],
   { revalidate: 120, tags: ["settings"] }
 );
