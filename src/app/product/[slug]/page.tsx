@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Store } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireActivePageUser } from "@/lib/auth";
 import { CONDITION_LABELS, formatINR } from "@/lib/format";
-import { formatDateIST } from "@/lib/time";
 import { AppHeader } from "@/components/AppHeader";
 import { ImageCarousel } from "@/components/ImageCarousel";
 import { BuyButton } from "@/components/BuyButton";
+import { SimilarPhonesTabs } from "@/components/SimilarPhonesTabs";
 import { PRODUCT_STATUS_STYLES } from "@/components/status";
 
 export const metadata: Metadata = {
@@ -38,6 +38,28 @@ export default async function ProductDetailPage({
 
   const isOwner = product.sellerId === user.id;
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
+
+  const otherPhones = await prisma.product.findMany({
+    where: {
+      status: "PUBLISHED",
+      id: { not: product.id },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 24,
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      modelName: true,
+      ram: true,
+      storage: true,
+      price: true,
+      condition: true,
+      status: true,
+      brand: { select: { name: true, slug: true } },
+      images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
+    },
+  });
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -94,16 +116,6 @@ export default async function ProductDetailPage({
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center gap-3 rounded-xl border border-zinc-100 bg-zinc-50 px-3.5 py-2.5">
-                <Store className="h-4 w-4 text-emerald-600" />
-                <div className="text-xs">
-                  <p className="font-semibold text-zinc-900">{product.seller.shopName}</p>
-                  <p className="text-zinc-500">
-                    Listed on {formatDateIST(product.createdAt)} IST
-                  </p>
-                </div>
-              </div>
-
               <div className="mt-5">
                 {isOwner ? (
                   <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-xs font-medium text-zinc-700">
@@ -144,6 +156,13 @@ export default async function ProductDetailPage({
             </div>
           </div>
         </div>
+
+        <SimilarPhonesTabs
+          currentPrice={product.price}
+          currentBrandSlug={product.brand.slug}
+          currentBrandName={product.brand.name}
+          phones={otherPhones}
+        />
       </main>
     </div>
   );

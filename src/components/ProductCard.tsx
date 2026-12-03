@@ -15,7 +15,7 @@ export interface ProductCardItem {
   condition: ProductCondition;
   status: ProductStatus;
   brand: { name: string; slug: string };
-  seller: { shopName: string };
+  seller?: { shopName: string };
   images: { url: string }[];
 }
 
@@ -58,9 +58,6 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
         <div className="mt-3 flex items-baseline justify-between border-t border-zinc-100 pt-3">
           <span className="tabular-nums text-base font-semibold text-zinc-900">
             {formatINR(product.price)}
-          </span>
-          <span className="max-w-[120px] truncate text-[11px] text-zinc-500">
-            {product.seller.shopName}
           </span>
         </div>
       </div>
