@@ -241,17 +241,21 @@ export function SellForm({ brands }: { brands: BrandOption[] }) {
       </div>
 
       <div>
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
           <label className="text-xs font-medium text-zinc-700">
             Product Images ({images.length}/10)
           </label>
-          <span className="text-[11px] text-zinc-500">JPG, PNG, WebP up to 5MB</span>
+          <span className="text-[11px] text-zinc-500">
+            Up to 10 photos • JPG, PNG, WebP up to 5MB
+          </span>
         </div>
 
         <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 p-6 text-center transition hover:border-emerald-500 hover:bg-emerald-50/40">
           <Upload className="h-6 w-6 text-emerald-600" />
           <span className="mt-2 text-sm font-medium text-zinc-700">
-            {uploading ? "Uploading..." : "Click to upload device photos"}
+            {uploading
+              ? "Uploading..."
+              : "Click to upload device photos (up to 10 photos)"}
           </span>
           <input
             type="file"

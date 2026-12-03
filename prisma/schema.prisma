@@ -58,10 +58,15 @@ model User {
   phone        String?     @unique
   address      String?
   gstNumber    String?
-  idProof      String?
-  qcFrontPhoto String?
-  innerPhoto   String?
-  shopPhoto    String?
+  idProof         String?
+  idProofPhoto    String?
+  qcFrontPhoto    String?
+  shopBackPhoto   String?
+  innerPhoto      String?
+  shopPhoto       String?
+  cashAdminPhone  String?
+  cashVerifiedAt  DateTime?
+  acceptedTermsAt DateTime?
   passwordHash String
   passwordEnc  String?
   accountType  AccountType @default(USER)

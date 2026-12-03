@@ -3,30 +3,27 @@
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 
-function getRemaining(expiryIso: string) {
+function getRemainingDays(expiryIso: string): number {
   const diff = Math.max(0, new Date(expiryIso).getTime() - Date.now());
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-  const minutes = Math.floor((diff / (1000 * 60)) % 60);
-  const seconds = Math.floor((diff / 1000) % 60);
-  return { diff, days, hours, minutes, seconds };
+  if (diff <= 0) return 0;
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
 
 export function SubscriptionCountdown({ expiryIso }: { expiryIso: string }) {
-  const [rem, setRem] = useState<ReturnType<typeof getRemaining> | null>(null);
+  const [days, setDays] = useState<number | null>(null);
 
   useEffect(() => {
-    const initId = setTimeout(() => setRem(getRemaining(expiryIso)), 0);
+    const initId = setTimeout(() => setDays(getRemainingDays(expiryIso)), 0);
     const id = setInterval(() => {
-      setRem(getRemaining(expiryIso));
-    }, 1000);
+      setDays(getRemainingDays(expiryIso));
+    }, 60_000);
     return () => {
       clearTimeout(initId);
       clearInterval(id);
     };
   }, [expiryIso]);
 
-  if (rem && rem.diff <= 0) {
+  if (days !== null && days <= 0) {
     return (
       <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
         <Clock className="h-3.5 w-3.5" />
@@ -36,25 +33,14 @@ export function SubscriptionCountdown({ expiryIso }: { expiryIso: string }) {
   }
 
   return (
-    <div className="grid grid-cols-4 gap-2 text-center">
-      {[
-        { label: "Days", value: rem?.days },
-        { label: "Hours", value: rem?.hours },
-        { label: "Mins", value: rem?.minutes },
-        { label: "Secs", value: rem?.seconds },
-      ].map((item) => (
-        <div
-          key={item.label}
-          className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-2 py-2"
-        >
-          <p className="tabular-nums text-lg font-bold text-emerald-700">
-            {item.value !== undefined ? String(item.value).padStart(2, "0") : "--"}
-          </p>
-          <p className="text-[10px] font-medium uppercase tracking-wider text-emerald-800">
-            {item.label}
-          </p>
-        </div>
-      ))}
+    <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5">
+      <div className="flex items-center gap-2 text-xs font-medium text-emerald-800">
+        <Clock className="h-4 w-4 text-emerald-600" />
+        <span>Days Remaining</span>
+      </div>
+      <p className="tabular-nums text-lg font-bold text-emerald-700">
+        {days !== null ? `${days} ${days === 1 ? "Day" : "Days"}` : "-- Days"}
+      </p>
     </div>
   );
 }

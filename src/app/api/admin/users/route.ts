@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, requireAdminApi } from "@/lib/auth";
-import { encryptOtp, generateSecurePassword } from "@/lib/security";
+import { hashPassword, requireAdminApi, verifyPassword } from "@/lib/auth";
+import { encryptOtp, generatePersonalisedPassword } from "@/lib/security";
 import {
   SUBSCRIPTION_DAYS,
   SUBSCRIPTION_PRICE,
@@ -12,7 +12,7 @@ import {
 import { subscriptionExpiry } from "@/lib/time";
 
 const createUserSchema = z.object({
-  name: z.string().trim().min(2, "Name is required").max(80),
+  name: z.string().trim().min(2, "Shop owner name is required").max(80),
   shopName: z.string().trim().min(2, "Shop name is required").max(100),
   username: z
     .string()
@@ -20,34 +20,72 @@ const createUserSchema = z.object({
     .toLowerCase()
     .regex(
       /^$|^[a-z0-9_]{3,30}$/,
-      "Username must be 3-30 chars (lowercase letters, numbers, underscore)"
+      "User ID must be 3-30 chars (lowercase letters, numbers, underscore)"
     )
     .optional(),
   password: z.string().trim().optional(),
-  phone: z.string().trim().max(20).optional().nullable(),
+  phone: z.string().trim().min(8, "Mobile number is required").max(20),
   address: z.string().trim().max(300).optional().nullable(),
   gstNumber: z.string().trim().max(30).optional().nullable(),
   idProof: z.string().trim().max(50).optional().nullable(),
+  idProofPhoto: z.string().trim().optional().nullable(),
   qcFrontPhoto: z.string().trim().optional().nullable(),
+  shopBackPhoto: z.string().trim().optional().nullable(),
   innerPhoto: z.string().trim().optional().nullable(),
   shopPhoto: z.string().trim().optional().nullable(),
+  cashAdminPhone: z
+    .string()
+    .trim()
+    .min(8, "Collecting admin mobile number is required")
+    .max(20),
+  cashPin: z.string().trim().min(4, "Cash verification PIN is required").max(64),
   amount: z.coerce.number().int().min(0).optional(),
   startDate: z.string().optional(),
 });
 
-async function generateUniqueUsername(name: string): Promise<string> {
-  const base =
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, 12) || "shop";
+async function generatePersonalisedUsername(
+  ownerName: string,
+  shopName: string
+): Promise<string> {
+  const ownerParts = ownerName
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const shopParts = shopName
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  let base =
+    ownerParts.length >= 2
+      ? `${ownerParts[0]}_${ownerParts[ownerParts.length - 1]}`
+      : `${ownerParts[0] || "owner"}_${shopParts[0] || "shop"}`;
+
+  base = base.replace(/[^a-z0-9_]/g, "").slice(0, 24);
+  if (base.length < 3) base = "shop_owner";
+
+  const exactExists = await prisma.user.findUnique({ where: { username: base } });
+  if (!exactExists) return base;
+
   for (let i = 0; i < 10; i++) {
-    const digits = crypto.randomInt(1000, 10000);
-    const candidate = `${base}${digits}`;
+    const suffix = crypto.randomInt(10, 100);
+    const candidate = `${base.slice(0, 26)}_${suffix}`;
     const exists = await prisma.user.findUnique({ where: { username: candidate } });
     if (!exists) return candidate;
   }
-  return `${base}${Date.now().toString().slice(-5)}`;
+
+  return `${base.slice(0, 22)}_${Date.now().toString().slice(-4)}`;
+}
+
+function safePinEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 export async function GET() {
@@ -66,9 +104,14 @@ export async function GET() {
       address: true,
       gstNumber: true,
       idProof: true,
+      idProofPhoto: true,
       qcFrontPhoto: true,
+      shopBackPhoto: true,
       innerPhoto: true,
       shopPhoto: true,
+      cashAdminPhone: true,
+      cashVerifiedAt: true,
+      acceptedTermsAt: true,
       isActive: true,
       lastLoginAt: true,
       createdAt: true,
@@ -116,37 +159,52 @@ export async function POST(req: Request) {
   }
 
   const data = parsed.data;
-  const phone = data.phone && data.phone.length > 0 ? data.phone : null;
+  const adminRecord = await prisma.user.findUnique({
+    where: { id: auth.user.id },
+    select: { passwordHash: true },
+  });
+
+  const envPin = process.env.ADMIN_CASH_PIN?.trim();
+  const matchesEnvPin = envPin ? safePinEqual(data.cashPin, envPin) : false;
+  const matchesAdminPassword = adminRecord
+    ? await verifyPassword(data.cashPin, adminRecord.passwordHash)
+    : false;
+
+  if (!matchesEnvPin && !matchesAdminPassword) {
+    return NextResponse.json(
+      { error: "Invalid cash verification PIN or admin password" },
+      { status: 403 }
+    );
+  }
+
+  const phone = data.phone.trim();
+  const existingPhone = await prisma.user.findUnique({ where: { phone } });
+  if (existingPhone) {
+    return NextResponse.json(
+      { error: "Phone number is already registered" },
+      { status: 409 }
+    );
+  }
 
   const finalUsername =
     data.username && data.username.length > 0
       ? data.username
-      : await generateUniqueUsername(data.name);
+      : await generatePersonalisedUsername(data.name, data.shopName);
 
   const existingUsername = await prisma.user.findUnique({
     where: { username: finalUsername },
   });
   if (existingUsername) {
     return NextResponse.json(
-      { error: "Username is already taken" },
+      { error: "User ID is already taken" },
       { status: 409 }
     );
-  }
-
-  if (phone) {
-    const existingPhone = await prisma.user.findUnique({ where: { phone } });
-    if (existingPhone) {
-      return NextResponse.json(
-        { error: "Phone number is already registered" },
-        { status: 409 }
-      );
-    }
   }
 
   const generatedPassword =
     data.password && data.password.length > 0
       ? null
-      : generateSecurePassword(12);
+      : generatePersonalisedPassword(data.name, data.shopName);
   const rawPassword =
     data.password && data.password.length > 0
       ? data.password
@@ -164,6 +222,7 @@ export async function POST(req: Request) {
   const validStart = Number.isNaN(start.getTime()) ? new Date() : start;
   const expiry = subscriptionExpiry(validStart, SUBSCRIPTION_DAYS);
   const amount = data.amount ?? SUBSCRIPTION_PRICE;
+  const now = new Date();
 
   const created = await prisma.user.create({
     data: {
@@ -174,9 +233,14 @@ export async function POST(req: Request) {
       address: data.address || null,
       gstNumber: data.gstNumber || null,
       idProof: data.idProof || null,
+      idProofPhoto: data.idProofPhoto || null,
       qcFrontPhoto: data.qcFrontPhoto || null,
+      shopBackPhoto: data.shopBackPhoto || null,
       innerPhoto: data.innerPhoto || null,
       shopPhoto: data.shopPhoto || null,
+      cashAdminPhone: data.cashAdminPhone,
+      cashVerifiedAt: now,
+      acceptedTermsAt: null,
       passwordHash,
       passwordEnc: encryptOtp(rawPassword),
       accountType: "USER",
@@ -192,7 +256,7 @@ export async function POST(req: Request) {
               amount,
               startDate: validStart,
               expiryDate: expiry,
-              note: `Created by ${auth.user.username}`,
+              note: `Cash verified by ${auth.user.username} (${data.cashAdminPhone})`,
             },
           },
         },
@@ -212,7 +276,8 @@ export async function POST(req: Request) {
   return NextResponse.json(
     {
       user: created,
-      ...(generatedPassword ? { generatedPassword } : {}),
+      generatedUsername: finalUsername,
+      generatedPassword: rawPassword,
     },
     { status: 201 }
   );

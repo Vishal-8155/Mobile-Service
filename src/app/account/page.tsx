@@ -55,11 +55,18 @@ export default async function AccountPage({
     ? SUBSCRIPTION_STATUS_STYLES[user.subscription.effectiveStatus]
     : null;
 
+  const shopPhotos = [
+    { label: "Front photo", url: user.qcFrontPhoto },
+    { label: "Back photo", url: user.shopBackPhoto },
+    { label: "Inside shop photo", url: user.innerPhoto },
+    { label: "Shop photo", url: user.shopPhoto },
+  ].filter((photo): photo is { label: string; url: string } => Boolean(photo.url));
+
   return (
     <div className="min-h-screen bg-zinc-50">
       <AppHeader user={user} />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-4 px-4 py-5 sm:px-6">
         {showExpiredBanner && (
           <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
@@ -72,9 +79,9 @@ export default async function AccountPage({
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-            <div className="flex items-start justify-between gap-2">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h1 className="text-xl font-bold text-zinc-900">{user.shopName}</h1>
                 <p className="text-xs text-zinc-500">
@@ -89,22 +96,49 @@ export default async function AccountPage({
             </div>
 
             {user.address && (
-              <p className="mt-3 flex items-start gap-1.5 text-xs text-zinc-600">
+              <p className="mt-2.5 flex items-start gap-1.5 text-xs text-zinc-600">
                 <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
                 {user.address}
               </p>
             )}
             {user.gstNumber && (
-              <p className="mt-1.5 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-zinc-500">
                 GST: <span className="font-mono font-medium text-zinc-800">{user.gstNumber}</span>
               </p>
             )}
+
+            <div className="mt-3 border-t border-zinc-100 pt-3">
+              <p className="mb-2 text-xs font-semibold text-zinc-700">
+                Shop images
+              </p>
+              {shopPhotos.length > 0 ? (
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {shopPhotos.map((photo) => (
+                    <div key={photo.label} className="space-y-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.url}
+                        alt={photo.label}
+                        className="h-24 w-full rounded-xl border border-zinc-200 object-cover"
+                      />
+                      <p className="truncate text-[11px] font-medium text-zinc-600">
+                        {photo.label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500">
+                  No shop images uploaded yet.
+                </p>
+              )}
+            </div>
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-5">
+          <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-zinc-900">
-                Subscription Countdown
+                Subscription
               </h2>
               {isAdminRole(user.accountType) ? (
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
@@ -137,8 +171,8 @@ export default async function AccountPage({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
             <h2 className="mb-3 text-base font-bold text-zinc-900">
               Buy Orders ({purchases.length})
             </h2>
@@ -181,7 +215,7 @@ export default async function AccountPage({
             )}
           </section>
 
-          <section className="rounded-2xl border border-zinc-200 bg-white p-5">
+          <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
             <h2 className="mb-3 text-base font-bold text-zinc-900">
               Sell Orders ({sales.length})
             </h2>
@@ -225,8 +259,8 @@ export default async function AccountPage({
           </section>
         </div>
 
-        <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <div className="mb-4 flex items-center justify-between">
+        <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-zinc-900">
               My Listed Mobiles ({listings.length})
             </h2>
@@ -234,10 +268,10 @@ export default async function AccountPage({
               <Link
                 href="/sell"
                 prefetch
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
-                Sell Mobile (up to 10 photos)
+                Sell Mobile
               </Link>
             )}
           </div>

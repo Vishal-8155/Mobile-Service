@@ -154,16 +154,18 @@ export default async function AdminUserDetailPage({
 
         <SubscriptionActions userId={user.id} isActive={user.isActive} />
 
-        {(user.qcFrontPhoto || user.innerPhoto || user.shopPhoto) && (
+        {(user.qcFrontPhoto || user.shopBackPhoto || user.innerPhoto || user.shopPhoto || user.idProofPhoto) && (
           <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-            <h2 className="mb-3 text-sm font-bold text-zinc-900">
-              Shop KYC &amp; Verification Photos
+            <h2 className="mb-3 text-sm font-semibold text-zinc-900">
+              Shop KYC &amp; verification photos
             </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { label: "QC - Front Photo", url: user.qcFrontPhoto },
-                { label: "Inner Photo", url: user.innerPhoto },
-                { label: "Shop Photo", url: user.shopPhoto },
+                { label: "Front photo", url: user.qcFrontPhoto },
+                { label: "Back photo", url: user.shopBackPhoto },
+                { label: "Inside shop photo", url: user.innerPhoto },
+                { label: "Shop photo", url: user.shopPhoto },
+                { label: "ID document", url: user.idProofPhoto },
               ].map((photo) =>
                 photo.url ? (
                   <div key={photo.label} className="space-y-1.5">

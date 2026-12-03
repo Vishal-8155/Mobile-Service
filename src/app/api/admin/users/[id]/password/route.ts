@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, requireAdminApi } from "@/lib/auth";
-import { encryptOtp, generateSecurePassword } from "@/lib/security";
+import { encryptOtp, generatePersonalisedPassword } from "@/lib/security";
 
 const resetSchema = z.object({
   password: z.string().trim().optional(),
@@ -36,7 +36,7 @@ export async function POST(
   const rawPassword =
     parsed.data.password && parsed.data.password.length >= 6
       ? parsed.data.password
-      : generateSecurePassword(12);
+      : generatePersonalisedPassword(user.name, user.shopName);
 
   const passwordHash = await hashPassword(rawPassword);
   const passwordEnc = encryptOtp(rawPassword);

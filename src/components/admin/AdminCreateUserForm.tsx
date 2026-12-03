@@ -2,35 +2,50 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Upload, UserPlus } from "lucide-react";
+import {
+  Check,
+  Copy,
+  FileBadge,
+  KeyRound,
+  Lock,
+  Upload,
+  UserPlus,
+} from "lucide-react";
 import { compressImageFile } from "@/lib/image-compress";
+
+type PhotoField = "qcFrontPhoto" | "shopBackPhoto" | "innerPhoto" | "idProofPhoto";
 
 export function AdminCreateUserForm() {
   const router = useRouter();
-  const [name, setName] = useState("");
   const [shopName, setShopName] = useState("");
-  const [username, setUsername] = useState("");
+  const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [qcFrontPhoto, setQcFrontPhoto] = useState("");
+  const [shopBackPhoto, setShopBackPhoto] = useState("");
+  const [innerPhoto, setInnerPhoto] = useState("");
+  const [idProofPhoto, setIdProofPhoto] = useState("");
+  const [idProof, setIdProof] = useState("");
   const [address, setAddress] = useState("");
   const [gstNumber, setGstNumber] = useState("");
-  const [idProof, setIdProof] = useState("");
-  const [qcFrontPhoto, setQcFrontPhoto] = useState("");
-  const [innerPhoto, setInnerPhoto] = useState("");
-  const [shopPhoto, setShopPhoto] = useState("");
-  const [password, setPassword] = useState("");
   const [amount, setAmount] = useState("1999");
-  const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [cashAdminPhone, setCashAdminPhone] = useState("");
+  const [cashPin, setCashPin] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showCustomCreds, setShowCustomCreds] = useState(false);
+
+  const [uploadingField, setUploadingField] = useState<PhotoField | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"all" | "id" | "pw" | null>(null);
   const [createdInfo, setCreatedInfo] = useState<{
+    shopName: string;
+    ownerName: string;
     username: string;
-    generatedPassword?: string;
+    password: string;
   } | null>(null);
 
-  async function handlePhotoUpload(
-    field: "qcFrontPhoto" | "innerPhoto" | "shopPhoto",
-    file: File | undefined
-  ) {
+  async function handlePhotoUpload(field: PhotoField, file: File | undefined) {
     if (!file) return;
     setError(null);
     setUploadingField(field);
@@ -42,12 +57,23 @@ export function AdminCreateUserForm() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Upload failed");
       if (field === "qcFrontPhoto") setQcFrontPhoto(json.url);
+      if (field === "shopBackPhoto") setShopBackPhoto(json.url);
       if (field === "innerPhoto") setInnerPhoto(json.url);
-      if (field === "shopPhoto") setShopPhoto(json.url);
+      if (field === "idProofPhoto") setIdProofPhoto(json.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Photo upload failed");
     } finally {
       setUploadingField(null);
+    }
+  }
+
+  async function handleCopy(text: string, which: "all" | "id" | "pw") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+      setTimeout(() => setCopied(null), 1500);
+    } catch {
+      // ignore clipboard restrictions
     }
   }
 
@@ -63,237 +89,428 @@ export function AdminCreateUserForm() {
         body: JSON.stringify({
           name,
           shopName,
-          username: username.trim() || undefined,
-          phone: phone.trim() || undefined,
+          phone,
+          qcFrontPhoto: qcFrontPhoto || undefined,
+          shopBackPhoto: shopBackPhoto || undefined,
+          innerPhoto: innerPhoto || undefined,
+          idProofPhoto: idProofPhoto || undefined,
+          idProof: idProof.trim() || undefined,
           address: address.trim() || undefined,
           gstNumber: gstNumber.trim() || undefined,
-          idProof: idProof.trim() || undefined,
-          qcFrontPhoto: qcFrontPhoto || undefined,
-          innerPhoto: innerPhoto || undefined,
-          shopPhoto: shopPhoto || undefined,
-          password: password.trim() || undefined,
           amount: Number(amount) || 1999,
+          cashAdminPhone,
+          cashPin,
+          username: username.trim() || undefined,
+          password: password.trim() || undefined,
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to create user");
+        setError(json.error || "Failed to onboard shop owner");
         return;
       }
+
       setCreatedInfo({
-        username: json.user.username,
-        generatedPassword: json.generatedPassword,
+        shopName: json.user.shopName,
+        ownerName: json.user.name,
+        username: json.generatedUsername || json.user.username,
+        password: json.generatedPassword,
       });
-      setName("");
+
       setShopName("");
-      setUsername("");
+      setName("");
       setPhone("");
+      setQcFrontPhoto("");
+      setShopBackPhoto("");
+      setInnerPhoto("");
+      setIdProofPhoto("");
+      setIdProof("");
       setAddress("");
       setGstNumber("");
-      setIdProof("");
-      setQcFrontPhoto("");
-      setInnerPhoto("");
-      setShopPhoto("");
+      setCashAdminPhone("");
+      setCashPin("");
+      setUsername("");
       setPassword("");
+      setShowCustomCreds(false);
       router.refresh();
     } catch {
-      setError("Network error while creating user");
+      setError("Network error while onboarding shop owner");
     } finally {
       setLoading(false);
     }
   }
 
+  const shopPhotoSlots: { key: PhotoField; label: string; value: string }[] = [
+    { key: "qcFrontPhoto", label: "Front photo", value: qcFrontPhoto },
+    { key: "shopBackPhoto", label: "Back photo", value: shopBackPhoto },
+    { key: "innerPhoto", label: "Inside shop photo", value: innerPhoto },
+  ];
+
   return (
-    <details className="rounded-2xl border border-zinc-200 bg-white p-5">
+    <details className="rounded-2xl border border-zinc-200 bg-white p-5" open>
       <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-zinc-900">
         <span className="inline-flex items-center gap-2">
-          <UserPlus className="h-4 w-4 text-emerald-600" />
-          Add New Shop Owner (KYC + Subscription)
+          <UserPlus className="h-4 w-4 text-emerald-600" strokeWidth={1.75} />
+          Onboard new shop owner
         </span>
-        <span className="text-xs font-medium text-emerald-700">Click to expand</span>
+        <span className="text-xs font-medium text-zinc-500">Toggle form</span>
       </summary>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4 border-t border-zinc-100 pt-4">
+      {createdInfo && (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-zinc-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-emerald-700" strokeWidth={1.75} />
+              <p className="font-semibold text-zinc-900">
+                Special access issued for {createdInfo.shopName}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                handleCopy(
+                  `TRADe Special Access — ${createdInfo.shopName}\nOwner: ${createdInfo.ownerName}\nUser ID: ${createdInfo.username}\nPassword: ${createdInfo.password}`,
+                  "all"
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-50"
+            >
+              {copied === "all" ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copied === "all" ? "Copied pass" : "Copy access pass"}
+            </button>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-3 py-2">
+              <div>
+                <p className="text-[11px] text-zinc-500">User ID</p>
+                <p className="font-mono text-sm font-semibold text-zinc-900">
+                  {createdInfo.username}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(createdInfo.username, "id")}
+                className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                title="Copy User ID"
+              >
+                {copied === "id" ? (
+                  <Check className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-white px-3 py-2">
+              <div>
+                <p className="text-[11px] text-zinc-500">Password</p>
+                <p className="font-mono text-sm font-semibold text-zinc-900">
+                  {createdInfo.password}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(createdInfo.password, "pw")}
+                className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                title="Copy password"
+              >
+                {copied === "pw" ? (
+                  <Check className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="mt-4 space-y-6 border-t border-zinc-100 pt-5">
         {error && (
           <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
             {error}
           </div>
         )}
 
-        {createdInfo && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            <p className="font-semibold">
-              Shop owner created! User ID:{" "}
-              <code className="rounded bg-white px-2 py-0.5 font-mono font-bold text-zinc-900">
-                {createdInfo.username}
-              </code>
-            </p>
-            {createdInfo.generatedPassword && (
-              <p className="mt-1">
-                One-time password:{" "}
-                <code className="rounded bg-white px-2 py-0.5 font-mono font-bold text-zinc-900">
-                  {createdInfo.generatedPassword}
-                </code>
-              </p>
-            )}
+        {/* Step 1: Shop Name & Number */}
+        <section className="space-y-3">
+          <h3 className="text-xs font-semibold text-zinc-700">
+            1. Shop details
+          </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Shop name *
+              </label>
+              <input
+                type="text"
+                required
+                value={shopName}
+                onChange={(e) => setShopName(e.target.value)}
+                placeholder="Patel Telecom"
+                className="input"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Shop owner name *
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Vishal Kumar"
+                className="input"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Owner mobile number *
+              </label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="9810001003"
+                className="input tabular-nums"
+              />
+            </div>
           </div>
-        )}
+        </section>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Shop Owner Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Vishal Kumar"
-              className="input"
-            />
+        {/* Step 2: Shop Photos (Front, Back, Inside) */}
+        <section className="space-y-3 border-t border-zinc-100 pt-5">
+          <h3 className="text-xs font-semibold text-zinc-700">
+            2. Shop photos
+          </h3>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {shopPhotoSlots.map((item) => (
+              <label
+                key={item.key}
+                className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-3 text-center transition-colors hover:border-emerald-500"
+              >
+                {item.value ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={item.value}
+                    alt={item.label}
+                    className="mb-2 h-24 w-full rounded-lg object-cover"
+                  />
+                ) : (
+                  <Upload className="mb-1.5 h-4 w-4 text-zinc-500" strokeWidth={1.5} />
+                )}
+                <span className="text-xs font-medium text-zinc-700">
+                  {uploadingField === item.key ? "Uploading..." : item.label}
+                </span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => handlePhotoUpload(item.key, e.target.files?.[0])}
+                />
+              </label>
+            ))}
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Shop Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={shopName}
-              onChange={(e) => setShopName(e.target.value)}
-              placeholder="e.g. Patel Telecom"
-              className="input"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Phone (optional)
-            </label>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="98XXXXXXXX"
-              className="input"
-            />
-          </div>
-          <div className="sm:col-span-2 lg:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Location (Shop Address)
-            </label>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Full shop address, city, pincode"
-              className="input"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              GST Number
-            </label>
-            <input
-              type="text"
-              value={gstNumber}
-              onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
-              placeholder="27AABCU9603R1ZM"
-              className="input font-mono"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Owner Aadhar / PAN Card
-            </label>
-            <input
-              type="text"
-              value={idProof}
-              onChange={(e) => setIdProof(e.target.value.toUpperCase())}
-              placeholder="Aadhar or PAN number"
-              className="input font-mono"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              User ID (blank = auto like vishal6854)
-            </label>
-            <input
-              type="text"
-              pattern="^$|^[a-z0-9_]{3,30}$"
-              value={username}
-              onChange={(e) => setUsername(e.target.value.toLowerCase())}
-              placeholder="Auto-generated if blank"
-              className="input font-mono"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Password (blank = auto-generate)
-            </label>
-            <input
-              type="text"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Auto-generated if blank"
-              className="input"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Subscription Amount (₹)
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="input"
-            />
-          </div>
-        </div>
+        </section>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {(
-            [
-              { key: "qcFrontPhoto", label: "QC - Front Photo", value: qcFrontPhoto },
-              { key: "innerPhoto", label: "Inner Photo", value: innerPhoto },
-              { key: "shopPhoto", label: "Shop Photo", value: shopPhoto },
-            ] as const
-          ).map((item) => (
-            <label
-              key={item.key}
-              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-3 text-center hover:border-emerald-500"
-            >
-              {item.value ? (
+        {/* Step 3: ID Verification Upload */}
+        <section className="space-y-3 border-t border-zinc-100 pt-5">
+          <h3 className="text-xs font-semibold text-zinc-700">
+            3. ID verification
+          </h3>
+          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-3 transition-colors hover:border-emerald-500">
+              {idProofPhoto ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src={item.value}
-                  alt={item.label}
-                  className="mb-2 h-20 w-full rounded-lg object-cover"
+                  src={idProofPhoto}
+                  alt="Uploaded ID document"
+                  className="h-12 w-16 rounded-lg border border-zinc-200 object-cover"
                 />
               ) : (
-                <Upload className="mb-1.5 h-5 w-5 text-emerald-600" />
+                <FileBadge className="h-5 w-5 shrink-0 text-zinc-500" strokeWidth={1.5} />
               )}
-              <span className="text-xs font-semibold text-zinc-700">
-                {uploadingField === item.key ? "Compressing & Uploading..." : item.label}
-              </span>
+              <div className="text-left">
+                <p className="text-xs font-semibold text-zinc-800">
+                  {uploadingField === "idProofPhoto"
+                    ? "Uploading ID..."
+                    : idProofPhoto
+                      ? "Replace ID document"
+                      : "Upload ID document"}
+                </p>
+                <p className="text-[11px] text-zinc-500">
+                  Aadhar, PAN, or shop license photo
+                </p>
+              </div>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
-                onChange={(e) => handlePhotoUpload(item.key, e.target.files?.[0])}
+                onChange={(e) => handlePhotoUpload("idProofPhoto", e.target.files?.[0])}
               />
             </label>
-          ))}
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Aadhar / PAN number (optional)
+              </label>
+              <input
+                type="text"
+                value={idProof}
+                onChange={(e) => setIdProof(e.target.value.toUpperCase())}
+                placeholder="Aadhar or PAN number"
+                className="input font-mono"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Step 4: Shop Address */}
+        <section className="space-y-3 border-t border-zinc-100 pt-5">
+          <h3 className="text-xs font-semibold text-zinc-700">
+            4. Shop address
+          </h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Full shop address
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Shop no., market, city, pincode"
+                className="input"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                GST number (optional)
+              </label>
+              <input
+                type="text"
+                value={gstNumber}
+                onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                placeholder="27AABCU9603R1ZM"
+                className="input font-mono"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Step 5: Cash Payment & Admin PIN Verification */}
+        <section className="space-y-3 border-t border-zinc-100 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold text-zinc-700">
+              5. Cash payment verification
+            </h3>
+            <span className="text-[11px] text-zinc-500">
+              Cash collection mode (SMS OTP coming soon)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Collecting admin mobile *
+              </label>
+              <input
+                type="tel"
+                required
+                value={cashAdminPhone}
+                onChange={(e) => setCashAdminPhone(e.target.value)}
+                placeholder="Admin mobile number"
+                className="input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Cash amount (₹)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="input tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                Admin cash PIN / password *
+              </label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+                <input
+                  type="password"
+                  required
+                  value={cashPin}
+                  onChange={(e) => setCashPin(e.target.value)}
+                  placeholder="Enter cash PIN or admin password"
+                  className="input !pl-9"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="border-t border-zinc-100 pt-4">
+          <button
+            type="button"
+            onClick={() => setShowCustomCreds((v) => !v)}
+            className="text-xs font-medium text-zinc-600 hover:text-zinc-900"
+          >
+            {showCustomCreds
+              ? "Hide custom ID / password fields"
+              : "Customize special access ID / password (optional)"}
+          </button>
+
+          {showCustomCreds && (
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                  Custom User ID (blank = personalised around owner name)
+                </label>
+                <input
+                  type="text"
+                  pattern="^$|^[a-z0-9_]{3,30}$"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                  placeholder="e.g. harpreet_singh"
+                  className="input font-mono"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                  Custom password (blank = personalised around owner name)
+                </label>
+                <input
+                  type="text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Auto-personalised if blank"
+                  className="input"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <button
           type="submit"
           disabled={loading || uploadingField !== null}
-          className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
         >
-          {loading ? "Creating..." : "Create Shop Owner & Activate 30 Days"}
+          {loading
+            ? "Issuing special access..."
+            : "Verify cash & generate special access"}
         </button>
       </form>
     </details>

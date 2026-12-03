@@ -104,7 +104,7 @@ export async function POST(req: Request) {
   });
   await setSessionCookie(token);
 
-  const res = NextResponse.json({
+  return NextResponse.json({
     user: {
       id: user.id,
       name: user.name,
@@ -113,16 +113,6 @@ export async function POST(req: Request) {
       accountType: user.accountType,
     },
     isFirstLogin,
+    needsWelcome: user.accountType === "USER" && !user.acceptedTermsAt,
   });
-
-  if (isFirstLogin && user.accountType === "USER") {
-    res.cookies.set("trade_first_welcome", "1", {
-      httpOnly: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24,
-    });
-  }
-
-  return res;
 }

@@ -94,6 +94,6 @@ export async function POST(req: Request) {
   await fs.writeFile(path.join(dir, filename), buffer);
 
   return NextResponse.json({
-    url: `/uploads/${auth.user.id}/${filename}`,
+    url: `/api/upload/${auth.user.id}/${filename}`,
   });
 }

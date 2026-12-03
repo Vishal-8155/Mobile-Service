@@ -32,7 +32,13 @@ export function LoginForm({
         setError(json.error || "Sign in failed");
         return;
       }
-      router.push(portal === "admin" ? "/admin" : "/");
+      if (portal === "admin") {
+        router.push("/admin");
+      } else if (json.needsWelcome) {
+        router.push("/welcome");
+      } else {
+        router.push("/");
+      }
       router.refresh();
     } catch {
       setError("Network error. Please try again.");

@@ -26,14 +26,14 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
   return (
     <Link
       href={`/product/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:border-emerald-300 hover:shadow-md"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-emerald-400"
     >
       <div className="relative aspect-square w-full overflow-hidden bg-zinc-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}
           alt={product.title}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover"
         />
         <span
           className={`absolute left-3 top-3 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusStyle.badgeClass}`}
@@ -44,10 +44,10 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
 
       <div className="flex flex-1 flex-col justify-between p-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+          <p className="text-xs font-medium text-emerald-700">
             {product.brand.name}
           </p>
-          <h3 className="mt-1 line-clamp-1 text-sm font-semibold text-zinc-900">
+          <h3 className="mt-0.5 line-clamp-1 text-sm font-semibold text-zinc-900">
             {product.title}
           </h3>
           <p className="mt-0.5 text-xs text-zinc-500">
@@ -56,7 +56,7 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
         </div>
 
         <div className="mt-3 flex items-baseline justify-between border-t border-zinc-100 pt-3">
-          <span className="tabular-nums text-base font-bold text-zinc-900">
+          <span className="tabular-nums text-base font-semibold text-zinc-900">
             {formatINR(product.price)}
           </span>
           <span className="max-w-[120px] truncate text-[11px] text-zinc-500">
@@ -84,7 +84,7 @@ export function ProductGrid({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {products.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}

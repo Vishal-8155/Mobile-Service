@@ -62,6 +62,28 @@ export function generateSecurePassword(length = 12): string {
   return result;
 }
 
+export function generatePersonalisedPassword(
+  ownerName: string,
+  shopName: string
+): string {
+  const firstRaw = ownerName.trim().split(/\s+/)[0]?.replace(/[^a-zA-Z]/g, "") || "Trade";
+  const prefixBase = firstRaw.length >= 3 ? firstRaw.slice(0, 8) : "Trade";
+  const prefix = prefixBase.charAt(0).toUpperCase() + prefixBase.slice(1).toLowerCase();
+
+  const shopTokens = shopName
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/[^a-zA-Z]/g, ""))
+    .filter(Boolean);
+  const initials =
+    shopTokens.length >= 2
+      ? `${shopTokens[0][0]}${shopTokens[1][0]}`.toUpperCase()
+      : (shopTokens[0]?.slice(0, 2) || "TR").toUpperCase();
+
+  const digits = crypto.randomInt(10, 100);
+  return `${prefix}@${initials}${digits}#`;
+}
+
 export function getClientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {

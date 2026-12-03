@@ -1,4 +1,43 @@
 const SEED_PHONE_IMAGES: Record<string, string[]> = {
+  "xiaomi-redmi-12c-64gb-matte-black": [
+    "/products/redmi-12c-sample.jpg",
+  ],
+  "motorola-moto-g54-128gb-midnight-blue": [
+    "/products/motorola-edge-50-1.jpg",
+    "/products/motorola-edge-50-2.jpg",
+  ],
+  "realme-narzo-60-128gb-mars-orange": [
+    "/products/realme-gt-6-1.jpg",
+    "/products/realme-gt-6-2.jpg",
+  ],
+  "xiaomi-redmi-note-12-128gb-ice-blue": [
+    "/products/redmi-note-12-1.jpg",
+    "/products/redmi-note-12-2.jpg",
+  ],
+  "vivo-t2x-5g-128gb-marine-blue": [
+    "/products/vivo-x100-1.jpg",
+    "/products/vivo-x100-2.jpg",
+  ],
+  "oppo-a78-5g-128gb-glowing-blue": [
+    "/products/oppo-reno-11-1.jpg",
+    "/products/oppo-reno-11-2.jpg",
+  ],
+  "oneplus-nord-ce3-lite-128gb-pastel-lime": [
+    "/products/oneplus-12-3.jpg",
+    "/products/oneplus-12-2.jpg",
+  ],
+  "google-pixel-6a-128gb-chalk": [
+    "/products/pixel-6a-1.jpg",
+    "/products/pixel-6a-2.jpg",
+  ],
+  "samsung-galaxy-a54-5g-128gb-white": [
+    "/products/galaxy-a54-1.jpg",
+    "/products/galaxy-a54-2.jpg",
+  ],
+  "apple-iphone-11-128gb-product-red": [
+    "/products/iphone-11-1.jpg",
+  ],
+  // Legacy slug fallbacks in case pre-existing DB rows reference old slugs
   "apple-iphone-15-pro-256gb-natural-titanium": [
     "/products/iphone-15-pro-1.jpg",
     "/products/iphone-15-pro-2.jpg",

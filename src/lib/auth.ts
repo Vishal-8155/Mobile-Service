@@ -29,9 +29,14 @@ export interface CurrentUser {
   address: string | null;
   gstNumber: string | null;
   idProof: string | null;
+  idProofPhoto: string | null;
   qcFrontPhoto: string | null;
+  shopBackPhoto: string | null;
   innerPhoto: string | null;
   shopPhoto: string | null;
+  cashAdminPhone: string | null;
+  cashVerifiedAt: Date | null;
+  acceptedTermsAt: Date | null;
   accountType: AccountType;
   isActive: boolean;
   tokenVersion: number;
@@ -161,9 +166,14 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     address: user.address,
     gstNumber: user.gstNumber,
     idProof: user.idProof,
+    idProofPhoto: user.idProofPhoto,
     qcFrontPhoto: user.qcFrontPhoto,
+    shopBackPhoto: user.shopBackPhoto,
     innerPhoto: user.innerPhoto,
     shopPhoto: user.shopPhoto,
+    cashAdminPhone: user.cashAdminPhone,
+    cashVerifiedAt: user.cashVerifiedAt,
+    acceptedTermsAt: user.acceptedTermsAt,
     accountType: user.accountType,
     isActive: user.isActive,
     tokenVersion: user.tokenVersion,
@@ -263,6 +273,9 @@ export async function requireActivePageUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
+  }
+  if (!isAdminRole(user.accountType) && !user.acceptedTermsAt) {
+    redirect("/welcome");
   }
   if (!isAdminRole(user.accountType) && !user.subscriptionActive) {
     redirect("/account?expired=1");

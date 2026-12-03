@@ -19,9 +19,9 @@ export default async function LoginPage() {
         <div className="mb-6 flex flex-col items-center text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/trade-icon.jpg"
+            src="/brand/trade-icon.png"
             alt="TRADe"
-            className="h-12 w-12 rounded-2xl object-cover"
+            className="h-12 w-12 object-contain"
           />
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-zinc-900">
             TRAD<span className="text-[#0142FC]">e</span>
@@ -32,6 +32,10 @@ export default async function LoginPage() {
         </div>
 
         <LoginForm portal="user" />
+
+        <p className="mt-6 text-center text-xs text-zinc-500">
+          By signing in, you agree to our Privacy Policy and Terms of Service.
+        </p>
       </div>
     </div>
   );
