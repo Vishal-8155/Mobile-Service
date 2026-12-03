@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ProductCondition, ProductStatus } from "@prisma/client";
 import { CONDITION_LABELS, formatINR } from "@/lib/format";
+import { resolveProductImageUrl } from "@/lib/phone-images";
 import { PRODUCT_STATUS_STYLES } from "./status";
 
 export interface ProductCardItem {
@@ -19,7 +20,7 @@ export interface ProductCardItem {
 }
 
 export function ProductCard({ product }: { product: ProductCardItem }) {
-  const imageUrl = product.images[0]?.url || "/brand/trade-logo.jpg";
+  const imageUrl = resolveProductImageUrl(product.images[0]?.url, product.slug);
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
 
   return (

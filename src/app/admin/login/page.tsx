@@ -24,7 +24,7 @@ export default async function AdminLoginPage() {
             className="h-12 w-12 rounded-2xl object-cover"
           />
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-zinc-900">
-            TRAD<span className="text-emerald-600">e</span>{" "}
+            TRAD<span className="text-[#0142FC]">e</span>{" "}
             <span className="text-sm font-medium text-zinc-500">Admin</span>
           </h1>
           <p className="mt-1 text-xs text-zinc-500">

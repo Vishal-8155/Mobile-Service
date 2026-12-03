@@ -12,9 +12,11 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
     <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
       {isFirstWelcome && (
         <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-1.5 text-center text-xs font-medium text-emerald-800">
-          <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
-            Welcome to TRADe, <strong>{user.shopName}</strong>! Your 30-day shop subscription is active — you can now buy &amp; sell smartphones.
+          <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            <span>
+              Welcome to TRADe, <strong>{user.shopName}</strong>! Your 30-day shop subscription is active — you can now buy &amp; sell smartphones.
+            </span>
           </span>
         </div>
       )}
@@ -33,7 +35,7 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
               className="h-8 w-8 rounded-lg object-cover"
             />
             <span>
-              TRAD<span className="text-emerald-600">e</span>
+              TRAD<span className="text-[#0142FC]">e</span>
             </span>
           </Link>
 
@@ -84,18 +86,18 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
         </div>
       </div>
 
-      <div className="flex items-center justify-around border-t border-zinc-100 px-2 py-2 sm:hidden">
-        <Link href="/mobiles" prefetch className="text-xs font-medium text-zinc-700">
+      <div className="flex items-center justify-around border-t border-zinc-100 px-2 py-1.5 sm:hidden">
+        <Link href="/mobiles" prefetch className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
           Buy
         </Link>
-        <Link href="/sell" prefetch className="text-xs font-medium text-zinc-700">
+        <Link href="/sell" prefetch className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
           Sell
         </Link>
-        <Link href="/account" prefetch className="text-xs font-medium text-zinc-700">
+        <Link href="/account" prefetch className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
           Profile
         </Link>
         {isAdminRole(user.accountType) && (
-          <Link href="/admin" prefetch className="text-xs font-medium text-emerald-700">
+          <Link href="/admin" prefetch className="rounded-lg px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">
             Admin
           </Link>
         )}

@@ -51,7 +51,7 @@ export function AdminShell({
                 className="h-8 w-8 rounded-lg object-cover"
               />
               <span>
-                TRAD<span className="text-emerald-600">e</span>
+                TRAD<span className="text-[#0142FC]">e</span>
               </span>
               <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
                 {user.accountType === "OWNER" ? "Owner" : "Super Admin"}

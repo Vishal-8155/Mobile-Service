@@ -1,6 +1,7 @@
 import { PrismaClient, AccountType, ProductCondition, ProductStatus, SubscriptionStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { subscriptionExpiry } from "../src/lib/time";
+import { getSeedPhoneImages } from "../src/lib/phone-images";
 
 const prisma = new PrismaClient();
 
@@ -356,11 +357,12 @@ async function main() {
     });
 
     await prisma.productImage.deleteMany({ where: { productId: product.id } });
+    const phoneImages = getSeedPhoneImages(p.slug);
     await prisma.productImage.createMany({
-      data: [1, 2, 3].map((idx) => ({
+      data: phoneImages.map((url, idx) => ({
         productId: product.id,
-        url: `https://picsum.photos/seed/${p.slug}-${idx}/800/800`,
-        sortOrder: idx - 1,
+        url,
+        sortOrder: idx,
       })),
     });
   }

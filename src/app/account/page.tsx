@@ -4,6 +4,7 @@ import { AlertTriangle, MapPin, PlusCircle, ShieldCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { isAdminRole, requirePageUser } from "@/lib/auth";
 import { formatINR } from "@/lib/format";
+import { resolveProductImageUrl } from "@/lib/phone-images";
 import { formatDateIST, formatIST } from "@/lib/time";
 import { AppHeader } from "@/components/AppHeader";
 import { RemoveListingButton } from "@/components/RemoveListingButton";
@@ -255,7 +256,7 @@ export default async function AccountPage({
                     <div className="flex items-center gap-3">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={item.images[0]?.url || "/brand/trade-logo.jpg"}
+                        src={resolveProductImageUrl(item.images[0]?.url, item.slug)}
                         alt={item.title}
                         className="h-12 w-12 rounded-xl object-cover"
                       />

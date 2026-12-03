@@ -53,7 +53,7 @@ export default async function ProductDetailPage({
         </Link>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <ImageCarousel images={product.images} title={product.title} />
+          <ImageCarousel images={product.images} title={product.title} slug={product.slug} />
 
           <div className="space-y-6">
             <div className="rounded-2xl border border-zinc-200 bg-white p-6">

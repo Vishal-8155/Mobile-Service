@@ -24,8 +24,17 @@ const PRICE_BOXES = Array.from({ length: 11 }, (_, i) => {
   };
 });
 
+function getPortalGreeting(name: string, shopName: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return shopName;
+  const parts = trimmed.split(/\s+/);
+  const last = parts[parts.length - 1];
+  return /ji$/i.test(last) ? last : `${last} ji`;
+}
+
 export default async function HomePage() {
   const user = await requireActivePageUser();
+  const portalGreeting = getPortalGreeting(user.name, user.shopName);
 
   const [brands, products] = await Promise.all([
     prisma.brand.findMany({ orderBy: { sortOrder: "asc" } }),
@@ -51,15 +60,18 @@ export default async function HomePage() {
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6">
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="flex flex-col justify-between rounded-3xl border border-zinc-200 bg-white p-6 lg:col-span-2">
+          <div className="flex flex-col justify-between rounded-3xl border border-zinc-200 bg-white p-4 sm:p-6 lg:col-span-2">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Verified COD Marketplace
               </span>
               <h1 className="mt-3 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
-                {user.shopName}
+                Welcome, {portalGreeting}
               </h1>
+              <p className="mt-1 text-sm font-semibold text-emerald-700 sm:text-base">
+                Your Phone Portal
+              </p>
               <p className="mt-1 text-sm text-zinc-600">
                 Buy &amp; sell inspected smartphones with Cash on Delivery and 6-digit OTP verification.
               </p>
@@ -68,18 +80,18 @@ export default async function HomePage() {
                 <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-zinc-500">
                   Shop by Price Range
                 </p>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
                   {PRICE_BOXES.map((box) => (
                     <Link
                       key={box.base}
                       href={box.href}
                       prefetch
-                      className="group rounded-2xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-center transition hover:border-emerald-500 hover:bg-emerald-50"
+                      className="group rounded-2xl border border-zinc-200 bg-zinc-50 px-2.5 py-2.5 text-center transition hover:border-emerald-500 hover:bg-emerald-50 sm:px-3"
                     >
                       <p className="tabular-nums text-sm font-bold text-zinc-900 group-hover:text-emerald-700">
                         {box.label}
                       </p>
-                      <p className="text-[10px] text-zinc-500 group-hover:text-emerald-600">
+                      <p className="truncate text-[10px] text-zinc-500 group-hover:text-emerald-600">
                         {box.sublabel}
                       </p>
                     </Link>
@@ -88,11 +100,11 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 href="/mobiles"
                 prefetch
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 sm:w-auto"
               >
                 <ShoppingBag className="h-4 w-4" />
                 Browse All Mobiles
@@ -100,7 +112,7 @@ export default async function HomePage() {
               <Link
                 href="/sell"
                 prefetch
-                className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 py-2.5 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50 sm:w-auto"
               >
                 <PlusCircle className="h-4 w-4 text-emerald-600" />
                 Sell a Smartphone
@@ -108,7 +120,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-3xl border border-zinc-200 bg-white p-6">
+          <div className="flex flex-col justify-between rounded-3xl border border-zinc-200 bg-white p-4 sm:p-6">
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">

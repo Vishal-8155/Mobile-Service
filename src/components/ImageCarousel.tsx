@@ -2,17 +2,25 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { resolveProductImageUrl } from "@/lib/phone-images";
 
 export function ImageCarousel({
   images,
   title,
+  slug,
 }: {
   images: { id: string; url: string }[];
   title: string;
+  slug?: string;
 }) {
   const [index, setIndex] = useState(0);
   const safeImages =
-    images.length > 0 ? images : [{ id: "fallback", url: "/brand/trade-logo.jpg" }];
+    images.length > 0
+      ? images.map((img, i) => ({
+          ...img,
+          url: resolveProductImageUrl(img.url, slug, i),
+        }))
+      : [{ id: "fallback", url: resolveProductImageUrl(null, slug) }];
   const current = safeImages[index] ?? safeImages[0];
 
   return (

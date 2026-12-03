@@ -72,11 +72,11 @@ export default async function AdminOrdersPage({
             </p>
           </div>
 
-          <form method="GET" action="/admin/orders" className="flex flex-wrap gap-2">
+          <form method="GET" action="/admin/orders" className="flex w-full flex-wrap gap-2 sm:w-auto">
             <select
               name="status"
               defaultValue={status}
-              className="input !w-48"
+              className="input w-full sm:w-48"
             >
               {FILTER_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -89,11 +89,11 @@ export default async function AdminOrdersPage({
               name="q"
               defaultValue={q}
               placeholder="Order #, device, shop..."
-              className="input !w-56"
+              className="input min-w-0 flex-1 sm:w-56"
             />
             <button
               type="submit"
-              className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
+              className="shrink-0 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800"
             >
               Filter
             </button>
