@@ -72,7 +72,8 @@ export async function GET(
   }
   if (
     order.handoverVerifiedAt ||
-    !["COLLECTED", "HANDOVER_PENDING"].includes(order.status) ||
+    order.status === "CANCELLED" ||
+    order.status === "COMPLETED" ||
     !order.handoverOtpEnc ||
     !order.handoverOtpExpiresAt
   ) {

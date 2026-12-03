@@ -192,9 +192,11 @@ export async function POST(
       );
     }
 
-    const handoverOtp = generateOtpCode();
-    const handoverOtpEnc = encryptOtp(handoverOtp);
-    const handoverOtpExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const handoverOtpEnc =
+      order.handoverOtpEnc ?? encryptOtp(generateOtpCode());
+    const handoverOtpExpiresAt =
+      order.handoverOtpExpiresAt ??
+      new Date(Date.now() + 48 * 60 * 60 * 1000);
 
     const updated = await prisma.$transaction(async (tx) => {
       await tx.otpVerification.create({

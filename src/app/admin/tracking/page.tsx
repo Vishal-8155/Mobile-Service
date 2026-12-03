@@ -5,6 +5,7 @@ import { requireAdminPage } from "@/lib/auth";
 import { ORDER_STEPS, formatINR, getOrderStepIndex } from "@/lib/format";
 import { formatIST } from "@/lib/time";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { TrackingOtpBox } from "@/components/admin/TrackingOtpBox";
 import { ORDER_STATUS_STYLES } from "@/components/status";
 
 export const metadata: Metadata = {
@@ -105,6 +106,12 @@ export default async function AdminTrackingPage() {
                       );
                     })}
                   </div>
+
+                  {!ord.pickupVerifiedAt ? (
+                    <TrackingOtpBox orderId={ord.id} mode="PICKUP" />
+                  ) : !ord.handoverVerifiedAt ? (
+                    <TrackingOtpBox orderId={ord.id} mode="HANDOVER" />
+                  ) : null}
                 </div>
               );
             })}

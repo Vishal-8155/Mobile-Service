@@ -105,7 +105,10 @@ export async function POST(req: Request) {
 
       const pickupOtp = generateOtpCode();
       const pickupOtpEnc = encryptOtp(pickupOtp);
-      const pickupOtpExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const pickupOtpExpiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      const handoverOtp = generateOtpCode();
+      const handoverOtpEnc = encryptOtp(handoverOtp);
+      const handoverOtpExpiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
       const created = await tx.order.create({
         data: {
@@ -127,6 +130,8 @@ export async function POST(req: Request) {
           status: "RECEIVED",
           pickupOtpEnc,
           pickupOtpExpiresAt,
+          handoverOtpEnc,
+          handoverOtpExpiresAt,
           events: {
             create: {
               type: "ORDER_CREATED",

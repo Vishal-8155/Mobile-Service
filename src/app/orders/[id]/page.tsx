@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, KeyRound } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { isAdminRole, requireActivePageUser } from "@/lib/auth";
 import { formatINR } from "@/lib/format";
+import { decryptOtp } from "@/lib/security";
 import { formatIST } from "@/lib/time";
 import { AppHeader } from "@/components/AppHeader";
-import { RevealOtp } from "@/components/RevealOtp";
 import { ORDER_STATUS_STYLES } from "@/components/status";
 
 export const metadata: Metadata = {
@@ -44,16 +44,27 @@ export default async function OrderDetailPage({
   }
 
   const statusStyle = ORDER_STATUS_STYLES[order.status];
-  const canSellerRevealPickup =
+  const canSellerSeePickup =
     isSeller &&
     !order.pickupVerifiedAt &&
-    ["RECEIVED", "PICKUP_ASSIGNED", "PICKUP_VERIFICATION_PENDING"].includes(
-      order.status
-    );
-  const canBuyerRevealHandover =
+    order.status !== "CANCELLED" &&
+    order.status !== "COMPLETED" &&
+    Boolean(order.pickupOtpEnc);
+  const canBuyerSeeHandover =
     isBuyer &&
     !order.handoverVerifiedAt &&
-    ["COLLECTED", "HANDOVER_PENDING"].includes(order.status);
+    order.status !== "CANCELLED" &&
+    order.status !== "COMPLETED" &&
+    Boolean(order.handoverOtpEnc);
+
+  const pickupOtpCode =
+    canSellerSeePickup && order.pickupOtpEnc
+      ? decryptOtp(order.pickupOtpEnc)
+      : null;
+  const handoverOtpCode =
+    canBuyerSeeHandover && order.handoverOtpEnc
+      ? decryptOtp(order.handoverOtpEnc)
+      : null;
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -148,22 +159,48 @@ export default async function OrderDetailPage({
           )}
         </div>
 
-        {canSellerRevealPickup && (
-          <RevealOtp
-            orderId={order.id}
-            type="PICKUP"
-            label="Seller Pickup OTP"
-            hint="Share this 6-digit OTP only with the TRADe pickup agent when handing over the device."
-          />
+        {pickupOtpCode && (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+              <KeyRound className="h-4 w-4 text-emerald-700" />
+              Seller Pickup OTP
+            </div>
+            <p className="mt-1 text-xs text-emerald-800">
+              Share this 6-digit OTP with the TRADe pickup person so they can verify collection on their portal.
+            </p>
+            <div className="mt-3 rounded-xl border border-emerald-300 bg-white px-4 py-3">
+              <p className="font-mono text-2xl font-bold tracking-[0.35em] text-zinc-900">
+                {pickupOtpCode}
+              </p>
+              {order.pickupOtpExpiresAt && (
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Valid until {formatIST(order.pickupOtpExpiresAt)} IST
+                </p>
+              )}
+            </div>
+          </div>
         )}
 
-        {canBuyerRevealHandover && (
-          <RevealOtp
-            orderId={order.id}
-            type="HANDOVER"
-            label="Buyer Handover OTP"
-            hint="Share this 6-digit OTP with the delivery agent only after inspecting the phone and paying COD."
-          />
+        {handoverOtpCode && (
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+              <KeyRound className="h-4 w-4 text-emerald-700" />
+              Delivery / Handover OTP
+            </div>
+            <p className="mt-1 text-xs text-emerald-800">
+              Share this 6-digit OTP with the TRADe delivery person after inspecting the phone and paying COD so they can mark your order received.
+            </p>
+            <div className="mt-3 rounded-xl border border-emerald-300 bg-white px-4 py-3">
+              <p className="font-mono text-2xl font-bold tracking-[0.35em] text-zinc-900">
+                {handoverOtpCode}
+              </p>
+              {order.handoverOtpExpiresAt && (
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Valid until {formatIST(order.handoverOtpExpiresAt)} IST
+                </p>
+              )}
+            </div>
+          </div>
         )}
 
         {order.status === "COMPLETED" && (
