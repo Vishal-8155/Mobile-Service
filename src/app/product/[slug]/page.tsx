@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { requireActivePageUser } from "@/lib/auth";
+import { isAdminRole, requireActivePageUser } from "@/lib/auth";
 import { CONDITION_LABELS, formatINR } from "@/lib/format";
 import { AppHeader } from "@/components/AppHeader";
 import { ImageCarousel } from "@/components/ImageCarousel";
@@ -43,6 +43,7 @@ export default async function ProductDetailPage({
     where: {
       status: "PUBLISHED",
       id: { not: product.id },
+      ...(!isAdminRole(user.accountType) ? { sellerId: { not: user.id } } : {}),
     },
     orderBy: { createdAt: "desc" },
     take: 24,

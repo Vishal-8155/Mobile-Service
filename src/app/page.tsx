@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireActivePageUser } from "@/lib/auth";
+import { isAdminRole, requireActivePageUser } from "@/lib/auth";
 import { getCatalogData, type CatalogSearchParams } from "@/lib/catalog";
 import { AppHeader } from "@/components/AppHeader";
 import { PortalCatalog } from "@/components/PortalCatalog";
@@ -22,7 +22,10 @@ export default async function HomePage({
   searchParams: Promise<CatalogSearchParams>;
 }) {
   const [user, sp] = await Promise.all([requireActivePageUser(), searchParams]);
-  const catalog = await getCatalogData(sp);
+  const catalog = await getCatalogData(
+    sp,
+    isAdminRole(user.accountType) ? undefined : user.id
+  );
   const greeting = getPortalGreeting(user.name, user.shopName);
 
   return (

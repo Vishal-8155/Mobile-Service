@@ -80,7 +80,10 @@ function buildDynamicPriceBuckets(
     }));
 }
 
-export async function getCatalogData(sp: CatalogSearchParams) {
+export async function getCatalogData(
+  sp: CatalogSearchParams,
+  excludeSellerId?: string
+) {
   const brandSlug = sp.brand?.trim() || "";
   const minPriceNum =
     sp.minPrice !== undefined && sp.minPrice !== "" && Number.isFinite(Number(sp.minPrice))
@@ -93,8 +96,13 @@ export async function getCatalogData(sp: CatalogSearchParams) {
   const sort = sp.sort || "newest";
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const where: Prisma.ProductWhereInput = {
+  const baseWhere: Prisma.ProductWhereInput = {
     status: "PUBLISHED",
+    ...(excludeSellerId ? { sellerId: { not: excludeSellerId } } : {}),
+  };
+
+  const where: Prisma.ProductWhereInput = {
+    ...baseWhere,
     ...(brandSlug ? { brand: { slug: brandSlug } } : {}),
     ...(minPriceNum !== undefined || maxPriceNum !== undefined
       ? {
@@ -116,7 +124,7 @@ export async function getCatalogData(sp: CatalogSearchParams) {
   const [allBrands, stockSummary, total, products] = await Promise.all([
     prisma.brand.findMany({ orderBy: { sortOrder: "asc" } }),
     prisma.product.findMany({
-      where: { status: "PUBLISHED" },
+      where: baseWhere,
       select: { price: true, brandId: true },
     }),
     prisma.product.count({ where }),
