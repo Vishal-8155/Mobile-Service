@@ -17,17 +17,11 @@ export default async function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-12 text-zinc-900">
       <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm">
         <div className="mb-6 flex flex-col items-center text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/trade-icon.png"
-            alt="TRADe"
-            className="h-12 w-12 object-contain"
-          />
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-zinc-900">
+          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
             TRAD<span className="text-[#0142FC]">e</span>{" "}
             <span className="text-sm font-medium text-zinc-500">Admin</span>
           </h1>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1.5 text-xs text-zinc-500">
             Owner & Super Admin Control Portal
           </p>
         </div>

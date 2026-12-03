@@ -20,14 +20,8 @@ export default async function WelcomePage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-10">
       <div className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
-        <div className="mb-6 flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/trade-icon.png"
-            alt="TRADe"
-            className="h-9 w-9 object-contain"
-          />
-          <span className="text-xl font-semibold tracking-tight text-zinc-900">
+        <div className="mb-6">
+          <span className="text-2xl font-bold tracking-tight text-zinc-900">
             TRAD<span className="text-[#0142FC]">e</span>
           </span>
         </div>

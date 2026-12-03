@@ -11,17 +11,9 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
           <Link
             href="/"
             prefetch
-            className="flex items-center gap-2 text-lg font-semibold tracking-tight text-zinc-900"
+            className="text-xl font-bold tracking-tight text-zinc-900"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/trade-icon.jpg"
-              alt="TRADe"
-              className="h-8 w-8 rounded-lg object-cover"
-            />
-            <span>
-              TRAD<span className="text-[#0142FC]">e</span>
-            </span>
+            TRAD<span className="text-[#0142FC]">e</span>
           </Link>
 
           <nav className="hidden items-center gap-1 sm:flex">

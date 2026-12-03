@@ -42,14 +42,8 @@ export function AdminShell({
             <Link
               href="/admin"
               prefetch
-              className="flex items-center gap-2 text-lg font-bold tracking-tight text-zinc-900"
+              className="flex items-center gap-2 text-xl font-bold tracking-tight text-zinc-900"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/trade-icon.jpg"
-                alt="TRADe"
-                className="h-8 w-8 rounded-lg object-cover"
-              />
               <span>
                 TRAD<span className="text-[#0142FC]">e</span>
               </span>

@@ -1,6 +1,28 @@
 import { execSync } from "node:child_process";
 import { PrismaClient } from "@prisma/client";
 
+async function ensureBudgetCatalog() {
+  const prisma = new PrismaClient();
+  try {
+    const budgetSeeded = await prisma.product.findUnique({
+      where: { slug: "xiaomi-redmi-12c-64gb-matte-black" },
+      select: { id: true },
+    });
+    if (budgetSeeded) {
+      return;
+    }
+  } finally {
+    await prisma.$disconnect();
+  }
+
+  console.log("[ensure-db] Budget ₹4k–₹20k catalog missing; running prisma/seed.ts...");
+  execSync("npx tsx prisma/seed.ts", {
+    stdio: "inherit",
+    timeout: 60_000,
+  });
+  console.log("[ensure-db] Budget catalog seeded.");
+}
+
 async function main() {
   if (!process.env.VERCEL && !process.env.RUN_DB_SYNC) {
     return;
@@ -11,6 +33,7 @@ async function main() {
     return;
   }
 
+  let pushed = false;
   try {
     console.log("[ensure-db] Running prisma db push...");
     execSync("npx prisma db push --skip-generate", {
@@ -18,7 +41,7 @@ async function main() {
       timeout: 30_000,
     });
     console.log("[ensure-db] prisma db push completed.");
-    return;
+    pushed = true;
   } catch (err) {
     console.warn(
       "[ensure-db] prisma db push failed, applying additive column fallback via DATABASE_URL:",
@@ -26,22 +49,26 @@ async function main() {
     );
   }
 
-  const prisma = new PrismaClient();
-  try {
-    const statements = [
-      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "idProofPhoto" TEXT`,
-      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "shopBackPhoto" TEXT`,
-      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashAdminPhone" TEXT`,
-      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashVerifiedAt" TIMESTAMP(3)`,
-      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "acceptedTermsAt" TIMESTAMP(3)`,
-    ];
-    for (const sql of statements) {
-      await prisma.$executeRawUnsafe(sql);
+  if (!pushed) {
+    const prisma = new PrismaClient();
+    try {
+      const statements = [
+        `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "idProofPhoto" TEXT`,
+        `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "shopBackPhoto" TEXT`,
+        `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashAdminPhone" TEXT`,
+        `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashVerifiedAt" TIMESTAMP(3)`,
+        `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "acceptedTermsAt" TIMESTAMP(3)`,
+      ];
+      for (const sql of statements) {
+        await prisma.$executeRawUnsafe(sql);
+      }
+      console.log("[ensure-db] Additive User columns ensured.");
+    } finally {
+      await prisma.$disconnect();
     }
-    console.log("[ensure-db] Additive User columns ensured.");
-  } finally {
-    await prisma.$disconnect();
   }
+
+  await ensureBudgetCatalog();
 }
 
 main().catch((err) => {
