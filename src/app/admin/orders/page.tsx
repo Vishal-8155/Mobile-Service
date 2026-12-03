@@ -66,7 +66,16 @@ export default async function AdminOrdersPage({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-zinc-900">Order Management</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-zinc-900">Orders &amp; Tracking</h1>
+              <Link
+                href="/admin/tracking"
+                prefetch
+                className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              >
+                OTP Tracking View
+              </Link>
+            </div>
             <p className="text-xs text-zinc-500">
               Assign pickups and verify 6-digit COD OTPs
             </p>

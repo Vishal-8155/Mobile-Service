@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/security";
+import { isSubscriptionActive } from "@/lib/subscription";
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Username is required"),
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
   const { username, password, portal } = parsed.data;
   const user = await prisma.user.findUnique({
     where: { username: username.toLowerCase() },
+    include: { subscription: true },
   });
 
   if (!user) {
@@ -86,6 +88,19 @@ export async function POST(req: Request) {
   if (portal === "user" && isAdminRole(user.accountType)) {
     return NextResponse.json(
       { error: "Please use the Admin Portal to sign in." },
+      { status: 403 }
+    );
+  }
+
+  if (
+    user.accountType === "USER" &&
+    !isSubscriptionActive(user.subscription)
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          "Your 30-day shop subscription has expired or is inactive. Please contact TRADe admin to renew.",
+      },
       { status: 403 }
     );
   }

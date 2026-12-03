@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PlusCircle, ShoppingBag, User, Shield } from "lucide-react";
+import { Monitor, PlusCircle, ShoppingBag, User, Shield } from "lucide-react";
 import { isAdminRole, type CurrentUser } from "@/lib/auth";
 import { LogoutButton } from "./LogoutButton";
 
@@ -41,6 +41,14 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
               <User className="h-4 w-4 text-zinc-500" strokeWidth={1.5} />
               Profile
             </Link>
+            <Link
+              href="/display"
+              prefetch
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              <Monitor className="h-4 w-4 text-zinc-500" strokeWidth={1.5} />
+              Customer View
+            </Link>
             {isAdminRole(user.accountType) && (
               <Link
                 href="/admin"
@@ -72,6 +80,9 @@ export async function AppHeader({ user }: { user: CurrentUser }) {
         </Link>
         <Link href="/account" prefetch className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
           Profile
+        </Link>
+        <Link href="/display" prefetch className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100">
+          Display
         </Link>
         {isAdminRole(user.accountType) && (
           <Link href="/admin" prefetch className="rounded-lg px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50">

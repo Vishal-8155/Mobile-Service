@@ -2,9 +2,8 @@ import Link from "next/link";
 import {
   LayoutDashboard,
   Users,
+  Smartphone,
   Package,
-  Route,
-  ShieldCheck,
   ExternalLink,
 } from "lucide-react";
 import type { CurrentUser } from "@/lib/auth";
@@ -19,6 +18,7 @@ export function AdminShell({
   activePath:
     | "/admin"
     | "/admin/users"
+    | "/admin/listings"
     | "/admin/orders"
     | "/admin/tracking"
     | "/admin/super-admins";
@@ -26,12 +26,9 @@ export function AdminShell({
 }) {
   const navItems = [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/admin/users", label: "User Management", icon: Users },
-    { href: "/admin/orders", label: "Order Management", icon: Package },
-    { href: "/admin/tracking", label: "Order Tracking", icon: Route },
-    ...(user.accountType === "OWNER"
-      ? [{ href: "/admin/super-admins", label: "Super Admins", icon: ShieldCheck }]
-      : []),
+    { href: "/admin/users", label: "Shop Owners", icon: Users },
+    { href: "/admin/listings", label: "Listings", icon: Smartphone },
+    { href: "/admin/orders", label: "Orders & Tracking", icon: Package },
   ];
 
   return (
@@ -55,7 +52,12 @@ export function AdminShell({
             <nav className="hidden items-center gap-1 lg:flex">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = activePath === item.href;
+                const active =
+                  activePath === item.href ||
+                  (item.href === "/admin/orders" &&
+                    activePath === "/admin/tracking") ||
+                  (item.href === "/admin/users" &&
+                    activePath === "/admin/super-admins");
                 return (
                   <Link
                     key={item.href}

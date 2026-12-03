@@ -7,7 +7,8 @@ import type { ProductCardItem } from "./ProductCard";
 import { ProductGrid } from "./ProductCard";
 
 interface PortalCatalogProps {
-  basePath: "/" | "/mobiles";
+  basePath: "/" | "/mobiles" | "/display";
+  cardBasePath?: string;
   heading: string;
   subheading: string;
   products: ProductCardItem[];
@@ -27,6 +28,7 @@ interface PortalCatalogProps {
 
 export function PortalCatalog({
   basePath,
+  cardBasePath = "/product",
   heading,
   subheading,
   products,
@@ -450,6 +452,7 @@ export function PortalCatalog({
           <ProductGrid
             products={products}
             emptyMessage="No smartphones match the selected price range and brand."
+            cardBasePath={cardBasePath}
           />
 
           {totalPages > 1 && (

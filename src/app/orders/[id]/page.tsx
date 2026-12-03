@@ -95,24 +95,46 @@ export default async function OrderDetailPage({
           <div className="mt-5 grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-2">
             <div className="rounded-xl bg-zinc-50 p-3.5 text-xs">
               <p className="font-semibold uppercase tracking-wider text-zinc-500">
-                Seller
+                Source Shop
               </p>
-              <p className="mt-1 font-semibold text-zinc-900">
-                {order.seller.shopName}
-              </p>
-              <p className="text-zinc-600">{order.seller.name}</p>
+              {isAdmin || isSeller ? (
+                <>
+                  <p className="mt-1 font-semibold text-zinc-900">
+                    {order.seller.shopName}
+                  </p>
+                  <p className="text-zinc-600">{order.seller.name}</p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 font-semibold text-zinc-900">
+                    TRADe Verified Stock
+                  </p>
+                  <p className="text-zinc-600">Company-managed pickup</p>
+                </>
+              )}
             </div>
             <div className="rounded-xl bg-zinc-50 p-3.5 text-xs">
               <p className="font-semibold uppercase tracking-wider text-zinc-500">
-                Buyer
+                Receiving Shop
               </p>
-              <p className="mt-1 font-semibold text-zinc-900">
-                {order.buyer.shopName}
-              </p>
-              <p className="text-zinc-600">
-                {order.buyer.name}
-                {order.buyerPhone ? ` • ${order.buyerPhone}` : ""}
-              </p>
+              {isAdmin || isBuyer ? (
+                <>
+                  <p className="mt-1 font-semibold text-zinc-900">
+                    {order.buyer.shopName}
+                  </p>
+                  <p className="text-zinc-600">
+                    {order.buyer.name}
+                    {order.buyerPhone ? ` • ${order.buyerPhone}` : ""}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 font-semibold text-zinc-900">
+                    TRADe Fulfillment
+                  </p>
+                  <p className="text-zinc-600">Company-managed handover</p>
+                </>
+              )}
             </div>
           </div>
 
@@ -164,7 +186,7 @@ export default async function OrderDetailPage({
               >
                 <div>
                   <p className="text-xs font-medium text-zinc-900">{ev.message}</p>
-                  {ev.actorName && (
+                  {isAdmin && ev.actorName && (
                     <p className="text-[11px] text-zinc-500">By {ev.actorName}</p>
                   )}
                 </div>

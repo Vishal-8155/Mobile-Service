@@ -2,6 +2,7 @@ import { PrismaClient, AccountType, ProductCondition, ProductStatus, Subscriptio
 import bcrypt from "bcryptjs";
 import { subscriptionExpiry } from "../src/lib/time";
 import { getSeedPhoneImages } from "../src/lib/phone-images";
+import { MOBILE_SPECS } from "../src/lib/mobile-specs";
 
 const prisma = new PrismaClient();
 
@@ -406,6 +407,23 @@ async function main() {
         url,
         sortOrder: idx,
       })),
+    });
+  }
+
+  for (const spec of MOBILE_SPECS) {
+    await prisma.mobileSpec.upsert({
+      where: {
+        brandSlug_modelName: {
+          brandSlug: spec.brandSlug,
+          modelName: spec.modelName,
+        },
+      },
+      update: {
+        ramOptions: spec.ramOptions,
+        storageOptions: spec.storageOptions,
+        specifications: spec.specifications,
+      },
+      create: spec,
     });
   }
 

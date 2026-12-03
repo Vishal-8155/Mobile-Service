@@ -135,7 +135,6 @@ export async function getCatalogData(
       take: PAGE_SIZE,
       include: {
         brand: { select: { name: true, slug: true } },
-        seller: { select: { shopName: true } },
         images: { orderBy: { sortOrder: "asc" }, take: 1 },
       },
     }),

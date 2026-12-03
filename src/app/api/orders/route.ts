@@ -25,7 +25,6 @@ export async function GET() {
       id: true,
       orderNumber: true,
       buyerId: true,
-      sellerId: true,
       productTitle: true,
       brandName: true,
       productImage: true,
@@ -33,15 +32,20 @@ export async function GET() {
       storage: true,
       condition: true,
       price: true,
+      paymentMethod: true,
+      paymentStatus: true,
       status: true,
       createdAt: true,
       updatedAt: true,
-      buyer: { select: { id: true, name: true, shopName: true } },
-      seller: { select: { id: true, name: true, shopName: true } },
     },
   });
 
-  return NextResponse.json({ orders });
+  const sanitized = orders.map(({ buyerId, ...rest }) => ({
+    ...rest,
+    role: buyerId === auth.user.id ? "BUYER" : "SELLER",
+  }));
+
+  return NextResponse.json({ orders: sanitized });
 }
 
 export async function POST(req: Request) {
@@ -116,6 +120,8 @@ export async function POST(req: Request) {
           storage: product.storage,
           condition: CONDITION_LABELS[product.condition],
           price: product.price,
+          paymentMethod: "COD",
+          paymentStatus: "PENDING",
           buyerPhone: phone || auth.user.phone || null,
           notes: notes || null,
           status: "RECEIVED",
@@ -124,7 +130,7 @@ export async function POST(req: Request) {
           events: {
             create: {
               type: "ORDER_CREATED",
-              message: `COD order placed by ${auth.user.shopName}. Pickup OTP generated.`,
+              message: "COD order placed. Pickup OTP generated.",
               actorName: auth.user.shopName,
             },
           },

@@ -49,7 +49,18 @@ export default async function AdminUsersPage({
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-zinc-900">User Management</h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-zinc-900">Shop Owners</h1>
+              {admin.accountType === "OWNER" && (
+                <Link
+                  href="/admin/super-admins"
+                  prefetch
+                  className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                >
+                  Super Admins
+                </Link>
+              )}
+            </div>
             <p className="text-xs text-zinc-500">
               Create shop-owner accounts and manage ₹1,999 / 30-day subscriptions
             </p>

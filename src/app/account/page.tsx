@@ -42,12 +42,10 @@ export default async function AccountPage({
     prisma.order.findMany({
       where: { buyerId: user.id },
       orderBy: { createdAt: "desc" },
-      include: { seller: { select: { shopName: true } } },
     }),
     prisma.order.findMany({
       where: { sellerId: user.id },
       orderBy: { createdAt: "desc" },
-      include: { buyer: { select: { shopName: true } } },
     }),
   ]);
 
@@ -194,7 +192,7 @@ export default async function AccountPage({
                           {ord.productTitle}
                         </p>
                         <p className="text-xs text-zinc-500">
-                          {ord.orderNumber} • From {ord.seller.shopName} •{" "}
+                          {ord.orderNumber} • TRADe Verified •{" "}
                           {formatIST(ord.createdAt)}
                         </p>
                       </div>
@@ -237,7 +235,7 @@ export default async function AccountPage({
                           {ord.productTitle}
                         </p>
                         <p className="text-xs text-zinc-500">
-                          {ord.orderNumber} • Buyer {ord.buyer.shopName} •{" "}
+                          {ord.orderNumber} • TRADe Fulfillment •{" "}
                           {formatIST(ord.createdAt)}
                         </p>
                       </div>
@@ -317,6 +315,16 @@ export default async function AccountPage({
                       >
                         {pStyle.label}
                       </span>
+                      {item.status === "PUBLISHED" &&
+                        user.subscriptionActive && (
+                          <Link
+                            href={`/sell/${item.id}/edit`}
+                            prefetch
+                            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                          >
+                            Edit
+                          </Link>
+                        )}
                       {item.status !== "RESERVED" &&
                         item.status !== "SOLD" &&
                         user.subscriptionActive && (

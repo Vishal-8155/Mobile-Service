@@ -8,6 +8,7 @@ interface SimilarPhonesTabsProps {
   currentBrandSlug: string;
   currentBrandName: string;
   phones: ProductCardItem[];
+  cardBasePath?: string;
 }
 
 export function SimilarPhonesTabs({
@@ -15,6 +16,7 @@ export function SimilarPhonesTabs({
   currentBrandSlug,
   currentBrandName,
   phones,
+  cardBasePath = "/product",
 }: SimilarPhonesTabsProps) {
   const tabs = useMemo(() => {
     const similarPrice = [...phones]
@@ -95,7 +97,7 @@ export function SimilarPhonesTabs({
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {activeTab.items.map((item) => (
-          <ProductCard key={item.id} product={item} />
+          <ProductCard key={item.id} product={item} basePath={cardBasePath} />
         ))}
       </div>
     </section>

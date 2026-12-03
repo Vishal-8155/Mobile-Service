@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { requireActiveUserApi } from "@/lib/auth";
+import { stripImageMetadata } from "@/lib/image-metadata";
 import {
   isSupabaseStorageConfigured,
   uploadToSupabaseStorage,
@@ -61,8 +62,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const detected = detectImageType(buffer);
+  const rawBuffer = Buffer.from(await file.arrayBuffer());
+  const detected = detectImageType(rawBuffer);
   if (!detected) {
     return NextResponse.json(
       { error: "Only valid JPG, PNG, or WebP images are allowed" },
@@ -70,13 +71,15 @@ export async function POST(req: Request) {
     );
   }
 
+  const buffer = stripImageMetadata(rawBuffer, detected.ext);
   const filename = `${crypto.randomUUID()}.${detected.ext}`;
+  const opaqueFolder = "catalog";
 
   if (isSupabaseStorageConfigured()) {
     try {
       const uploaded = await uploadToSupabaseStorage({
         buffer,
-        objectPath: `${auth.user.id}/${filename}`,
+        objectPath: `${opaqueFolder}/${filename}`,
         contentType: detected.mime,
       });
       return NextResponse.json({ url: uploaded.url });
@@ -89,11 +92,11 @@ export async function POST(req: Request) {
     }
   }
 
-  const dir = path.join(process.cwd(), "public", "uploads", auth.user.id);
+  const dir = path.join(process.cwd(), "public", "uploads", opaqueFolder);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, filename), buffer);
 
   return NextResponse.json({
-    url: `/api/upload/${auth.user.id}/${filename}`,
+    url: `/api/upload/${opaqueFolder}/${filename}`,
   });
 }

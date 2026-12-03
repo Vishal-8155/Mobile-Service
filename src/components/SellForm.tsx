@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Upload, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Sparkles, Upload, X } from "lucide-react";
 import { compressImageFile } from "@/lib/image-compress";
 
 interface BrandOption {
@@ -10,21 +10,98 @@ interface BrandOption {
   name: string;
 }
 
-export function SellForm({ brands }: { brands: BrandOption[] }) {
+interface SpecSuggestion {
+  modelName: string;
+  ramOptions: string[];
+  storageOptions: string[];
+  specifications: string;
+}
+
+export interface InitialListingData {
+  id: string;
+  brandId: string;
+  title: string;
+  modelName: string;
+  ram: string;
+  storage: string;
+  price: number;
+  condition: string;
+  description: string;
+  specifications: string;
+  images: string[];
+}
+
+export function SellForm({
+  brands,
+  initialListing,
+}: {
+  brands: BrandOption[];
+  initialListing?: InitialListingData;
+}) {
   const router = useRouter();
-  const [brandId, setBrandId] = useState(brands[0]?.id || "");
-  const [title, setTitle] = useState("");
-  const [modelName, setModelName] = useState("");
-  const [ram, setRam] = useState("");
-  const [storage, setStorage] = useState("");
-  const [price, setPrice] = useState("");
-  const [condition, setCondition] = useState("EXCELLENT");
-  const [description, setDescription] = useState("");
-  const [specifications, setSpecifications] = useState("");
-  const [images, setImages] = useState<string[]>([]);
+  const isEdit = Boolean(initialListing);
+  const [brandId, setBrandId] = useState(
+    initialListing?.brandId || brands[0]?.id || ""
+  );
+  const [title, setTitle] = useState(initialListing?.title || "");
+  const [modelName, setModelName] = useState(initialListing?.modelName || "");
+  const [ram, setRam] = useState(initialListing?.ram || "");
+  const [storage, setStorage] = useState(initialListing?.storage || "");
+  const [price, setPrice] = useState(
+    initialListing ? String(initialListing.price) : ""
+  );
+  const [condition, setCondition] = useState(
+    initialListing?.condition || "EXCELLENT"
+  );
+  const [description, setDescription] = useState(
+    initialListing?.description || ""
+  );
+  const [specifications, setSpecifications] = useState(
+    initialListing?.specifications || ""
+  );
+  const [specsEditedManually, setSpecsEditedManually] = useState(
+    Boolean(initialListing?.specifications)
+  );
+  const [matchedSpec, setMatchedSpec] = useState<SpecSuggestion | null>(null);
+  const [images, setImages] = useState<string[]>(initialListing?.images || []);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const lookupQuery = (title || modelName).trim();
+  const activeSpec = lookupQuery.length >= 2 ? matchedSpec : null;
+
+  useEffect(() => {
+    if (lookupQuery.length < 2) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (brandId) params.set("brandId", brandId);
+        params.set("q", lookupQuery);
+        const res = await fetch(`/api/specs?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as { specs?: SpecSuggestion[] };
+        const best = json.specs?.[0] ?? null;
+        setMatchedSpec(best);
+        if (best && !specsEditedManually) {
+          setSpecifications(best.specifications);
+        }
+      } catch {
+        // Ignore aborted or transient lookup errors
+      }
+    }, 280);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [brandId, lookupQuery, specsEditedManually]);
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
@@ -66,8 +143,13 @@ export function SellForm({ brands }: { brands: BrandOption[] }) {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/seller/listings", {
-        method: "POST",
+      const endpoint = initialListing
+        ? `/api/seller/listings/${initialListing.id}`
+        : "/api/seller/listings";
+      const method = initialListing ? "PATCH" : "POST";
+
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           brandId,
@@ -84,13 +166,20 @@ export function SellForm({ brands }: { brands: BrandOption[] }) {
       });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error || "Failed to publish listing");
+        setError(
+          json.error ||
+            (isEdit ? "Failed to update listing" : "Failed to publish listing")
+        );
         return;
       }
       router.push(`/product/${json.product.slug}`);
       router.refresh();
     } catch {
-      setError("Network error while publishing listing");
+      setError(
+        isEdit
+          ? "Network error while updating listing"
+          : "Network error while publishing listing"
+      );
     } finally {
       setSubmitting(false);
     }
@@ -180,6 +269,24 @@ export function SellForm({ brands }: { brands: BrandOption[] }) {
             placeholder="e.g. 8GB"
             className="input"
           />
+          {activeSpec && activeSpec.ramOptions.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {activeSpec.ramOptions.map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setRam(opt)}
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                    ram === opt
+                      ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                      : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100"
+                  }`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div>
@@ -194,6 +301,24 @@ export function SellForm({ brands }: { brands: BrandOption[] }) {
             placeholder="e.g. 256GB"
             className="input"
           />
+          {activeSpec && activeSpec.storageOptions.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {activeSpec.storageOptions.map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setStorage(opt)}
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                    storage === opt
+                      ? "border-emerald-600 bg-emerald-50 text-emerald-700"
+                      : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:bg-zinc-100"
+                  }`}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="sm:col-span-2">
@@ -228,13 +353,31 @@ export function SellForm({ brands }: { brands: BrandOption[] }) {
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-          Technical Specifications (manual entry, optional)
-        </label>
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <label className="text-xs font-medium text-zinc-700">
+            Technical Specifications (auto-filled when available, editable)
+          </label>
+          {activeSpec && (
+            <button
+              type="button"
+              onClick={() => {
+                setSpecifications(activeSpec.specifications);
+                setSpecsEditedManually(false);
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
+            >
+              <Sparkles className="h-3 w-3" />
+              Fill {activeSpec.modelName} specs
+            </button>
+          )}
+        </div>
         <textarea
           rows={4}
           value={specifications}
-          onChange={(e) => setSpecifications(e.target.value)}
+          onChange={(e) => {
+            setSpecifications(e.target.value);
+            setSpecsEditedManually(true);
+          }}
           placeholder={"Display: 6.1\" OLED\nProcessor: ...\nBattery: ..."}
           className="input font-mono text-xs"
         />
@@ -296,7 +439,13 @@ export function SellForm({ brands }: { brands: BrandOption[] }) {
         disabled={submitting || uploading}
         className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
       >
-        {submitting ? "Publishing Listing..." : "Publish Smartphone"}
+        {submitting
+          ? isEdit
+            ? "Saving Changes..."
+            : "Publishing Listing..."
+          : isEdit
+            ? "Save Listing Changes"
+            : "Publish Smartphone"}
       </button>
     </form>
   );

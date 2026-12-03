@@ -1,0 +1,129 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { prisma } from "@/lib/prisma";
+import { requireAdminPage } from "@/lib/auth";
+import { CONDITION_LABELS, formatINR } from "@/lib/format";
+import { resolveProductImageUrl } from "@/lib/phone-images";
+import { formatDateIST } from "@/lib/time";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminListingStatusButton } from "@/components/admin/AdminListingStatusButton";
+import { PRODUCT_STATUS_STYLES } from "@/components/status";
+
+export const metadata: Metadata = {
+  title: "Marketplace Listings",
+};
+
+export default async function AdminListingsPage() {
+  const admin = await requireAdminPage();
+
+  const listings = await prisma.product.findMany({
+    orderBy: { createdAt: "desc" },
+    include: {
+      brand: { select: { name: true } },
+      seller: { select: { id: true, name: true, shopName: true, username: true } },
+      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+    },
+  });
+
+  return (
+    <AdminShell user={admin} activePath="/admin/listings">
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+            Marketplace Listings
+          </h1>
+          <p className="text-sm text-zinc-500">
+            Central catalog devices with private original listing shop attribution.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+          <table className="w-full min-w-[780px] text-left text-xs">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-500">
+              <tr>
+                <th className="px-4 py-3 font-semibold">Mobile</th>
+                <th className="px-4 py-3 font-semibold">Original Listing Shop</th>
+                <th className="px-4 py-3 font-semibold">Specs &amp; Condition</th>
+                <th className="px-4 py-3 font-semibold">Price</th>
+                <th className="px-4 py-3 font-semibold">Status</th>
+                <th className="px-4 py-3 font-semibold">Listed</th>
+                <th className="px-4 py-3 text-right font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {listings.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                    No listings in the central catalog yet.
+                  </td>
+                </tr>
+              ) : (
+                listings.map((item) => {
+                  const style = PRODUCT_STATUS_STYLES[item.status];
+                  return (
+                    <tr key={item.id} className="hover:bg-zinc-50/60">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={resolveProductImageUrl(item.images[0]?.url, item.slug)}
+                            alt={item.title}
+                            className="h-10 w-10 rounded-lg object-cover"
+                          />
+                          <div>
+                            <p className="font-semibold text-zinc-900">{item.title}</p>
+                            <p className="text-[11px] text-zinc-500">
+                              {item.brand.name} • {item.modelName}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/admin/users/${item.seller.id}`}
+                          prefetch
+                          className="font-semibold text-zinc-900 hover:text-emerald-700 hover:underline"
+                        >
+                          {item.seller.shopName}
+                        </Link>
+                        <p className="text-[11px] text-zinc-500">
+                          {item.seller.name} (@{item.seller.username})
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-zinc-700">
+                        {item.ram} / {item.storage} •{" "}
+                        {CONDITION_LABELS[item.condition]}
+                      </td>
+                      <td className="tabular-nums px-4 py-3 font-semibold text-zinc-900">
+                        {formatINR(item.price)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${style.badgeClass}`}
+                        >
+                          {style.label}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-zinc-500">
+                        {formatDateIST(item.createdAt)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {(item.status === "PUBLISHED" ||
+                          item.status === "ARCHIVED") && (
+                          <AdminListingStatusButton
+                            productId={item.id}
+                            currentStatus={item.status}
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </AdminShell>
+  );
+}

@@ -58,6 +58,21 @@ async function main() {
         `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashAdminPhone" TEXT`,
         `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashVerifiedAt" TIMESTAMP(3)`,
         `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "acceptedTermsAt" TIMESTAMP(3)`,
+        `ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "paymentMethod" TEXT NOT NULL DEFAULT 'COD'`,
+        `ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "paymentStatus" TEXT NOT NULL DEFAULT 'PENDING'`,
+        `CREATE TABLE IF NOT EXISTS "MobileSpec" (
+          "id" TEXT NOT NULL,
+          "brandSlug" TEXT NOT NULL,
+          "modelName" TEXT NOT NULL,
+          "ramOptions" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+          "storageOptions" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+          "specifications" TEXT NOT NULL,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          CONSTRAINT "MobileSpec_pkey" PRIMARY KEY ("id")
+        )`,
+        `CREATE UNIQUE INDEX IF NOT EXISTS "MobileSpec_brandSlug_modelName_key" ON "MobileSpec"("brandSlug", "modelName")`,
+        `CREATE INDEX IF NOT EXISTS "MobileSpec_brandSlug_idx" ON "MobileSpec"("brandSlug")`,
       ];
       for (const sql of statements) {
         await prisma.$executeRawUnsafe(sql);

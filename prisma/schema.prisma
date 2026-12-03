@@ -177,6 +177,8 @@ model Order {
   storage                String
   condition              String
   price                  Int
+  paymentMethod          String      @default("COD")
+  paymentStatus          String      @default("PENDING")
   buyerPhone             String?
   notes                  String?     @db.Text
   status                 OrderStatus @default(RECEIVED)
@@ -228,4 +230,18 @@ model OtpVerification {
   createdAt    DateTime @default(now())
 
   @@index([orderId, createdAt])
+}
+
+model MobileSpec {
+  id             String   @id @default(cuid())
+  brandSlug      String
+  modelName      String
+  ramOptions     String[]
+  storageOptions String[]
+  specifications String   @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([brandSlug, modelName])
+  @@index([brandSlug])
 }

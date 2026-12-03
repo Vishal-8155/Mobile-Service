@@ -19,13 +19,19 @@ export interface ProductCardItem {
   images: { url: string }[];
 }
 
-export function ProductCard({ product }: { product: ProductCardItem }) {
+export function ProductCard({
+  product,
+  basePath = "/product",
+}: {
+  product: ProductCardItem;
+  basePath?: string;
+}) {
   const imageUrl = resolveProductImageUrl(product.images[0]?.url, product.slug);
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
 
   return (
     <Link
-      href={`/product/${product.slug}`}
+      href={`${basePath}/${product.slug}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-emerald-400"
     >
       <div className="relative aspect-square w-full overflow-hidden bg-zinc-100">
@@ -68,9 +74,11 @@ export function ProductCard({ product }: { product: ProductCardItem }) {
 export function ProductGrid({
   products,
   emptyMessage = "No smartphones match your filters.",
+  cardBasePath = "/product",
 }: {
   products: ProductCardItem[];
   emptyMessage?: string;
+  cardBasePath?: string;
 }) {
   if (products.length === 0) {
     return (
@@ -83,7 +91,7 @@ export function ProductGrid({
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product.id} product={product} basePath={cardBasePath} />
       ))}
     </div>
   );

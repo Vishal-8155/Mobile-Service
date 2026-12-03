@@ -345,6 +345,7 @@ export async function POST(
         where: { id: order.id },
         data: {
           status: "COMPLETED",
+          paymentStatus: "COLLECTED",
           handoverOtpAttempts: 0,
           handoverVerifiedAt: new Date(),
           handoverVerifiedBy: verifierName,

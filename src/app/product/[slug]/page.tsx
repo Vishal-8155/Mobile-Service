@@ -27,7 +27,6 @@ export default async function ProductDetailPage({
     where: { slug },
     include: {
       brand: true,
-      seller: { select: { id: true, name: true, shopName: true } },
       images: { orderBy: { sortOrder: "asc" } },
     },
   });
