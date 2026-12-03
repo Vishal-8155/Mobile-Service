@@ -1,0 +1,50 @@
+import { execSync } from "node:child_process";
+import { PrismaClient } from "@prisma/client";
+
+async function main() {
+  if (!process.env.VERCEL && !process.env.RUN_DB_SYNC) {
+    return;
+  }
+
+  if (!process.env.DATABASE_URL && !process.env.DIRECT_URL) {
+    console.log("[ensure-db] No database URL configured, skipping schema sync.");
+    return;
+  }
+
+  try {
+    console.log("[ensure-db] Running prisma db push...");
+    execSync("npx prisma db push --skip-generate", {
+      stdio: "inherit",
+      timeout: 30_000,
+    });
+    console.log("[ensure-db] prisma db push completed.");
+    return;
+  } catch (err) {
+    console.warn(
+      "[ensure-db] prisma db push failed, applying additive column fallback via DATABASE_URL:",
+      err instanceof Error ? err.message : String(err)
+    );
+  }
+
+  const prisma = new PrismaClient();
+  try {
+    const statements = [
+      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "idProofPhoto" TEXT`,
+      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "shopBackPhoto" TEXT`,
+      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashAdminPhone" TEXT`,
+      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "cashVerifiedAt" TIMESTAMP(3)`,
+      `ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "acceptedTermsAt" TIMESTAMP(3)`,
+    ];
+    for (const sql of statements) {
+      await prisma.$executeRawUnsafe(sql);
+    }
+    console.log("[ensure-db] Additive User columns ensured.");
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((err) => {
+  console.error("[ensure-db] Fatal error:", err);
+  process.exit(1);
+});
