@@ -10,11 +10,13 @@ import {
 import { checkRateLimit } from "@/backend/lib/rate-limit";
 import { getClientIp } from "@/backend/lib/security";
 import { isSubscriptionActive } from "@/backend/lib/subscription";
+import { verifyTurnstileToken } from "@/backend/lib/turnstile";
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
   portal: z.enum(["user", "admin", "delivery"]).optional().default("user"),
+  turnstileToken: z.string().trim().optional(),
 });
 
 export async function POST(req: Request) {
@@ -50,7 +52,14 @@ export async function POST(req: Request) {
     );
   }
 
-  const { username, password, portal } = parsed.data;
+  const { username, password, portal, turnstileToken } = parsed.data;
+  const turnstile = await verifyTurnstileToken(turnstileToken, ip);
+  if (!turnstile.ok) {
+    return NextResponse.json(
+      { error: turnstile.error || "Bot verification failed" },
+      { status: 400 }
+    );
+  }
   const user = await prisma.user.findUnique({
     where: { username: username.toLowerCase() },
     include: { subscription: true },

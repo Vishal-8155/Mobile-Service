@@ -11,6 +11,7 @@ const createOrderSchema = z.object({
   phone: z.string().trim().max(20).optional().nullable(),
   notes: z.string().trim().max(500).optional().nullable(),
   portalPin: z.string().trim().optional(),
+  idempotencyKey: z.string().trim().min(8).max(128).optional(),
 });
 
 export async function GET() {
@@ -69,6 +70,24 @@ export async function POST(req: Request) {
   }
 
   const { productId, phone, notes, portalPin } = parsed.data;
+  const rawHeaderKey = req.headers.get("idempotency-key")?.trim();
+  const idempotencyKey =
+    (rawHeaderKey && rawHeaderKey.length >= 8 && rawHeaderKey.length <= 128
+      ? rawHeaderKey
+      : parsed.data.idempotencyKey) || null;
+
+  if (idempotencyKey) {
+    const existing = await prisma.order.findFirst({
+      where: { idempotencyKey, buyerId: auth.user.id },
+      select: { id: true, orderNumber: true },
+    });
+    if (existing) {
+      return NextResponse.json(
+        { order: { id: existing.id, orderNumber: existing.orderNumber } },
+        { status: 200 }
+      );
+    }
+  }
 
   // Verify Portal PIN if set
   const dbBuyer = await prisma.user.findUnique({
@@ -130,6 +149,7 @@ export async function POST(req: Request) {
       const created = await tx.order.create({
         data: {
           orderNumber,
+          idempotencyKey,
           buyerId: auth.user.id,
           sellerId: product.sellerId,
           productId: product.id,
@@ -159,6 +179,36 @@ export async function POST(req: Request) {
               message: "COD order placed. Pickup OTP generated.",
               actorName: auth.user.shopName,
             },
+          },
+          ledgerEntries: {
+            create: [
+              {
+                userId: auth.user.id,
+                entryType: "BUYER_ORDER_TOTAL",
+                direction: "DEBIT",
+                amountPaise: fees.buyerTotal * 100,
+                note: `Order ${orderNumber} total (price + delivery + platform fee)`,
+              },
+              {
+                userId: product.sellerId,
+                entryType: "SELLER_PAYOUT_ACCRUAL",
+                direction: "CREDIT",
+                amountPaise: fees.sellerPayout * 100,
+                note: `Order ${orderNumber} net seller payout`,
+              },
+              {
+                entryType: "DELIVERY_FEE",
+                direction: "CREDIT",
+                amountPaise: fees.deliveryFee * 100,
+                note: `Order ${orderNumber} delivery fee`,
+              },
+              {
+                entryType: "PLATFORM_FEE",
+                direction: "CREDIT",
+                amountPaise: fees.platformFee * 100,
+                note: `Order ${orderNumber} platform fee`,
+              },
+            ],
           },
         },
         select: { id: true, orderNumber: true, sellerId: true, productTitle: true },

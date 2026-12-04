@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/backend/lib/prisma";
-import { requireAdminPage } from "@/backend/lib/auth";
+import { getVerifiedSession, isAdminRole, requireAdminPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
 import { formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
@@ -10,27 +10,42 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminReportsPage() {
-  const admin = await requireAdminPage();
+  const session = await getVerifiedSession();
+  const canQuery = Boolean(session && isAdminRole(session.accountType));
 
-  const [renewals, orders] = await Promise.all([
-    prisma.subscriptionRenewal.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        subscription: {
-          include: {
-            user: { select: { name: true, shopName: true, username: true } },
+  const [admin, renewals, orders] = await Promise.all([
+    requireAdminPage(),
+    canQuery
+      ? prisma.subscriptionRenewal.findMany({
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            amount: true,
+            createdAt: true,
+            subscription: {
+              select: {
+                user: { select: { name: true, shopName: true } },
+              },
+            },
           },
-        },
-      },
-    }),
-    prisma.order.findMany({
-      where: { status: { not: "CANCELLED" } },
-      orderBy: { createdAt: "desc" },
-      include: {
-        buyer: { select: { shopName: true } },
-        seller: { select: { shopName: true } },
-      },
-    }),
+        })
+      : Promise.resolve([]),
+    canQuery
+      ? prisma.order.findMany({
+          where: { status: { not: "CANCELLED" } },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            orderNumber: true,
+            productTitle: true,
+            price: true,
+            deliveryFee: true,
+            platformFee: true,
+            buyer: { select: { shopName: true } },
+            seller: { select: { shopName: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const subscriptionRevenue = renewals.reduce((sum, r) => sum + r.amount, 0);

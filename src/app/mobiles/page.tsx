@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import {
+  getVerifiedSession,
+  isAdminRole,
+  requireActivePageUser,
+} from "@/backend/lib/auth";
 import { getCatalogData, type CatalogSearchParams } from "@/backend/lib/catalog";
 import { AppHeader } from "@/frontend/components/AppHeader";
 import { PortalCatalog } from "@/frontend/components/PortalCatalog";
@@ -13,11 +17,18 @@ export default async function MobilesPage({
 }: {
   searchParams: Promise<CatalogSearchParams>;
 }) {
-  const [user, sp] = await Promise.all([requireActivePageUser(), searchParams]);
-  const catalog = await getCatalogData(
-    sp,
-    isAdminRole(user.accountType) ? undefined : user.id
-  );
+  const [session, sp] = await Promise.all([getVerifiedSession(), searchParams]);
+  const excludeSellerId =
+    session && !isAdminRole(session.accountType) ? session.sub : undefined;
+
+  const [user, catalog] = await Promise.all([
+    requireActivePageUser(),
+    session ? getCatalogData(sp, excludeSellerId) : Promise.resolve(null),
+  ]);
+
+  const resolvedCatalog =
+    catalog ??
+    (await getCatalogData(sp, isAdminRole(user.accountType) ? undefined : user.id));
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -26,7 +37,7 @@ export default async function MobilesPage({
         basePath="/mobiles"
         heading="Buy Mobiles"
         subheading="Inspected smartphones ready for Cash on Delivery"
-        {...catalog}
+        {...resolvedCatalog}
       />
     </div>
   );

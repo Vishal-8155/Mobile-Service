@@ -67,10 +67,21 @@ export function NotificationBell() {
     }
 
     fetchNotifications();
-    const timer = setInterval(fetchNotifications, 8000);
+    const timer = setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) {
+        fetchNotifications();
+      }
+    }, 8000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchNotifications();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
 

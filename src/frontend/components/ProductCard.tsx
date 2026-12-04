@@ -43,6 +43,10 @@ export function ProductCard({
         <img
           src={imageUrl}
           alt={product.title}
+          width={400}
+          height={400}
+          loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
         <span

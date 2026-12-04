@@ -109,7 +109,7 @@ export function PortalCatalog({
           {hasPriceFilter && (
             <Link
               href={buildHref({ minPrice: "", maxPrice: "", page: 1 })}
-              prefetch
+              prefetch={false}
               className="text-xs font-medium text-emerald-700 hover:underline"
             >
               Reset
@@ -120,7 +120,7 @@ export function PortalCatalog({
         <div className="space-y-1">
           <Link
             href={buildHref({ minPrice: "", maxPrice: "", page: 1 })}
-            prefetch
+            prefetch={false}
             className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
               !hasPriceFilter
                 ? "bg-emerald-600 text-white"
@@ -145,7 +145,7 @@ export function PortalCatalog({
               <Link
                 key={bucket.id}
                 href={buildHref({ minPrice: minStr, maxPrice: maxStr, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                   active
                     ? "bg-emerald-600 text-white"
@@ -174,7 +174,7 @@ export function PortalCatalog({
           {filters.network && (
             <Link
               href={buildHref({ network: "", page: 1 })}
-              prefetch
+              prefetch={false}
               className="text-xs font-medium text-emerald-700 hover:underline"
             >
               Reset
@@ -188,7 +188,7 @@ export function PortalCatalog({
               <Link
                 key={net || "all"}
                 href={buildHref({ network: net, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`flex-1 rounded-xl px-2.5 py-1.5 text-center text-xs font-semibold transition-colors ${
                   active
                     ? "bg-emerald-600 text-white"
@@ -209,7 +209,7 @@ export function PortalCatalog({
             {filters.storage && (
               <Link
                 href={buildHref({ storage: "", page: 1 })}
-                prefetch
+                prefetch={false}
                 className="text-xs font-medium text-emerald-700 hover:underline"
               >
                 Reset
@@ -223,7 +223,7 @@ export function PortalCatalog({
                 <Link
                   key={st}
                   href={buildHref({ storage: active ? "" : st, page: 1 })}
-                  prefetch
+                  prefetch={false}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                     active
                       ? "bg-emerald-600 text-white"
@@ -245,7 +245,7 @@ export function PortalCatalog({
           {filters.brandSlug && (
             <Link
               href={buildHref({ brand: "", page: 1 })}
-              prefetch
+              prefetch={false}
               className="text-xs font-medium text-emerald-700 hover:underline"
             >
               Reset
@@ -256,7 +256,7 @@ export function PortalCatalog({
         <div className="space-y-1">
           <Link
             href={buildHref({ brand: "", page: 1 })}
-            prefetch
+            prefetch={false}
             className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
               !filters.brandSlug
                 ? "bg-emerald-600 text-white"
@@ -279,7 +279,7 @@ export function PortalCatalog({
               <Link
                 key={brand.id}
                 href={buildHref({ brand: brand.slug, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                   active
                     ? "bg-emerald-600 text-white"
@@ -345,7 +345,7 @@ export function PortalCatalog({
               <Link
                 key={opt.value}
                 href={buildHref({ sort: opt.value, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`block rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? "bg-zinc-900 text-white"
@@ -384,7 +384,7 @@ export function PortalCatalog({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           <Link
             href={buildHref({ minPrice: "", maxPrice: "", page: 1 })}
-            prefetch
+            prefetch={false}
             className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
               !hasPriceFilter
                 ? "border-emerald-600 bg-emerald-600 text-white"
@@ -401,7 +401,7 @@ export function PortalCatalog({
               <Link
                 key={bucket.id}
                 href={buildHref({ minPrice: minStr, maxPrice: maxStr, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? "border-emerald-600 bg-emerald-600 text-white"
@@ -422,7 +422,7 @@ export function PortalCatalog({
               <Link
                 key={net || "all-net"}
                 href={buildHref({ network: net, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? "border-emerald-600 bg-emerald-600 text-white"
@@ -439,7 +439,7 @@ export function PortalCatalog({
               <Link
                 key={st}
                 href={buildHref({ storage: active ? "" : st, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? "border-emerald-600 bg-emerald-600 text-white"
@@ -455,7 +455,7 @@ export function PortalCatalog({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           <Link
             href={buildHref({ brand: "", page: 1 })}
-            prefetch
+            prefetch={false}
             className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
               !filters.brandSlug
                 ? "border-zinc-900 bg-zinc-900 text-white"
@@ -470,7 +470,7 @@ export function PortalCatalog({
               <Link
                 key={brand.id}
                 href={buildHref({ brand: brand.slug, page: 1 })}
-                prefetch
+                prefetch={false}
                 className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? "border-zinc-900 bg-zinc-900 text-white"
@@ -527,7 +527,7 @@ export function PortalCatalog({
                   <Link
                     key={opt.value}
                     href={buildHref({ sort: opt.value, page: 1 })}
-                    prefetch
+                    prefetch={false}
                     className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                       active
                         ? "border-zinc-900 bg-zinc-900 text-white"
@@ -577,7 +577,7 @@ export function PortalCatalog({
               </div>
               <Link
                 href={basePath}
-                prefetch
+                prefetch={false}
                 className="font-medium text-emerald-700 hover:underline"
               >
                 Clear all
@@ -597,7 +597,7 @@ export function PortalCatalog({
               {page > 1 && (
                 <Link
                   href={buildHref({ page: page - 1 })}
-                  prefetch
+                  prefetch={false}
                   className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                 >
                   Previous
@@ -609,7 +609,7 @@ export function PortalCatalog({
               {page < totalPages && (
                 <Link
                   href={buildHref({ page: page + 1 })}
-                  prefetch
+                  prefetch={false}
                   className="rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                 >
                   Next

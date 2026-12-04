@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ShoppingBag, Loader2 } from "lucide-react";
 import {
   DELIVERY_FEE,
@@ -26,6 +26,7 @@ export function BuyButton({
   const [portalPin, setPortalPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   const buyerTotal = productPrice + DELIVERY_FEE + PLATFORM_FEE;
 
@@ -33,10 +34,19 @@ export function BuyButton({
     e.preventDefault();
     setError(null);
     setLoading(true);
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
           productId,
           phone: phone.trim() || undefined,
@@ -46,9 +56,13 @@ export function BuyButton({
       });
       const json = await res.json();
       if (!res.ok) {
+        if (res.status >= 400 && res.status < 500) {
+          idempotencyKeyRef.current = null;
+        }
         setError(json.error || "Could not place order");
         return;
       }
+      idempotencyKeyRef.current = null;
       router.push(`/orders/${json.order.id}`);
       router.refresh();
     } catch {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, MapPin, PlusCircle, ShieldCheck } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
-import { isAdminRole, requirePageUser } from "@/backend/lib/auth";
+import { getVerifiedSession, isAdminRole, requirePageUser } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
 import { resolveProductImageUrl } from "@/backend/lib/phone-images";
 import { formatDateIST, formatIST } from "@/backend/lib/time";
@@ -25,30 +25,56 @@ export default async function AccountPage({
 }: {
   searchParams: Promise<{ expired?: string }>;
 }) {
-  const user = await requirePageUser();
-  const sp = await searchParams;
+  const [session, sp] = await Promise.all([getVerifiedSession(), searchParams]);
+  const userId = session?.sub;
+
+  const orderSelect = {
+    id: true,
+    orderNumber: true,
+    productId: true,
+    productTitle: true,
+    price: true,
+    status: true,
+    createdAt: true,
+  } as const;
+
+  const [user, listings, purchases, sales] = await Promise.all([
+    requirePageUser(),
+    userId
+      ? prisma.product.findMany({
+          where: { sellerId: userId, status: { not: "ARCHIVED" } },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            ram: true,
+            storage: true,
+            price: true,
+            status: true,
+            brand: { select: { name: true } },
+            images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
+          },
+        })
+      : Promise.resolve([]),
+    userId
+      ? prisma.order.findMany({
+          where: { buyerId: userId },
+          orderBy: { createdAt: "desc" },
+          select: orderSelect,
+        })
+      : Promise.resolve([]),
+    userId
+      ? prisma.order.findMany({
+          where: { sellerId: userId },
+          orderBy: { createdAt: "desc" },
+          select: orderSelect,
+        })
+      : Promise.resolve([]),
+  ]);
   const showExpiredBanner =
     sp.expired === "1" ||
     (!isAdminRole(user.accountType) && !user.subscriptionActive);
-
-  const [listings, purchases, sales] = await Promise.all([
-    prisma.product.findMany({
-      where: { sellerId: user.id, status: { not: "ARCHIVED" } },
-      orderBy: { createdAt: "desc" },
-      include: {
-        brand: { select: { name: true } },
-        images: { orderBy: { sortOrder: "asc" }, take: 1 },
-      },
-    }),
-    prisma.order.findMany({
-      where: { buyerId: user.id },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.order.findMany({
-      where: { sellerId: user.id },
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
 
   const subStyle = user.subscription
     ? SUBSCRIPTION_STATUS_STYLES[user.subscription.effectiveStatus]

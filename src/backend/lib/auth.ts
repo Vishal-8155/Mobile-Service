@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
@@ -143,25 +144,68 @@ export async function clearSessionCookie() {
   });
 }
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
+export const getVerifiedSession = cache(
+  async (): Promise<SessionPayload | null> => {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    if (!token) return null;
+    return verifySessionToken(token);
+  }
+);
 
-  const payload = await verifySessionToken(token);
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const payload = await getVerifiedSession();
   if (!payload) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: payload.sub },
-    include: { subscription: true },
-  });
+  const [user, subscription] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        name: true,
+        shopName: true,
+        username: true,
+        email: true,
+        phone: true,
+        address: true,
+        googleMapsUrl: true,
+        latitude: true,
+        longitude: true,
+        gstNumber: true,
+        idProof: true,
+        idProofPhoto: true,
+        qcFrontPhoto: true,
+        shopBackPhoto: true,
+        innerPhoto: true,
+        shopPhoto: true,
+        cashAdminPhone: true,
+        cashVerifiedAt: true,
+        acceptedTermsAt: true,
+        portalPinHash: true,
+        accountType: true,
+        isActive: true,
+        tokenVersion: true,
+        lastLoginAt: true,
+      },
+    }),
+    prisma.subscription.findUnique({
+      where: { userId: payload.sub },
+      select: {
+        id: true,
+        amount: true,
+        startDate: true,
+        expiryDate: true,
+        status: true,
+      },
+    }),
+  ]);
 
   if (!user || !user.isActive) return null;
   if (user.tokenVersion !== payload.tokenVersion) return null;
   if (user.accountType !== payload.accountType) return null;
 
   const subscriptionActive =
-    isAdminRole(user.accountType) || isSubscriptionActive(user.subscription);
+    isAdminRole(user.accountType) || isSubscriptionActive(subscription);
 
   return {
     id: user.id,
@@ -190,18 +234,18 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     tokenVersion: user.tokenVersion,
     lastLoginAt: user.lastLoginAt,
     subscriptionActive,
-    subscription: user.subscription
+    subscription: subscription
       ? {
-          id: user.subscription.id,
-          amount: user.subscription.amount,
-          startDate: user.subscription.startDate,
-          expiryDate: user.subscription.expiryDate,
-          status: user.subscription.status,
-          effectiveStatus: effectiveSubscriptionStatus(user.subscription),
+          id: subscription.id,
+          amount: subscription.amount,
+          startDate: subscription.startDate,
+          expiryDate: subscription.expiryDate,
+          status: subscription.status,
+          effectiveStatus: effectiveSubscriptionStatus(subscription),
         }
       : null,
   };
-}
+});
 
 export async function requireUserApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }

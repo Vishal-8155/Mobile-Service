@@ -1,6 +1,13 @@
+import { unstable_cache } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import type { ProductCardItem } from "@/frontend/components/ProductCard";
+
+const getCachedBrands = unstable_cache(
+  () => prisma.brand.findMany({ orderBy: { sortOrder: "asc" } }),
+  ["catalog-brands"],
+  { revalidate: 300 }
+);
 
 export interface CatalogSearchParams {
   brand?: string;
@@ -127,8 +134,8 @@ export async function getCatalogData(
         ? { price: "desc" }
         : { createdAt: "desc" };
 
-  const [allBrands, stockSummary, total, products] = await Promise.all([
-    prisma.brand.findMany({ orderBy: { sortOrder: "asc" } }),
+  const [allBrands, stockSummary, total, rawProducts] = await Promise.all([
+    getCachedBrands(),
     prisma.product.findMany({
       where: baseWhere,
       select: { price: true, brandId: true, storage: true, networkType: true },
@@ -139,12 +146,31 @@ export async function getCatalogData(
       orderBy,
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: {
-        brand: { select: { name: true, slug: true } },
-        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        modelName: true,
+        ram: true,
+        storage: true,
+        networkType: true,
+        price: true,
+        condition: true,
+        status: true,
+        brandId: true,
+        images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
       },
     }),
   ]);
+
+  const brandById = new Map(allBrands.map((b) => [b.id, b]));
+  const products: ProductCardItem[] = rawProducts.map(({ brandId, ...rest }) => {
+    const b = brandById.get(brandId);
+    return {
+      ...rest,
+      brand: { name: b?.name ?? "", slug: b?.slug ?? "" },
+    };
+  });
 
   const priceBuckets = buildDynamicPriceBuckets(stockSummary);
 

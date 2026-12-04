@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
-import { requireActivePageUser } from "@/backend/lib/auth";
+import { getVerifiedSession, requireActivePageUser } from "@/backend/lib/auth";
 import { CONDITION_LABELS } from "@/backend/lib/format";
 import { formatDateIST } from "@/backend/lib/time";
 import { ImageCarousel } from "@/frontend/components/ImageCarousel";
@@ -21,45 +21,48 @@ export default async function CustomerDisplayProductPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const user = await requireActivePageUser();
-  const { slug } = await params;
+  const [session, { slug }] = await Promise.all([getVerifiedSession(), params]);
 
-  const product = await prisma.product.findUnique({
-    where: { slug },
-    include: {
-      brand: true,
-      images: { orderBy: { sortOrder: "asc" } },
-    },
-  });
+  const [user, product, otherPhones] = await Promise.all([
+    requireActivePageUser(),
+    prisma.product.findUnique({
+      where: { slug },
+      include: {
+        brand: true,
+        images: { orderBy: { sortOrder: "asc" } },
+      },
+    }),
+    session
+      ? prisma.product.findMany({
+          where: {
+            status: "PUBLISHED",
+            slug: { not: slug },
+          },
+          orderBy: { createdAt: "desc" },
+          take: 24,
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            modelName: true,
+            ram: true,
+            storage: true,
+            networkType: true,
+            price: true,
+            condition: true,
+            status: true,
+            brand: { select: { name: true, slug: true } },
+            images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
+          },
+        })
+      : Promise.resolve([]),
+  ]);
 
   if (!product || product.status === "ARCHIVED") {
     notFound();
   }
 
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
-
-  const otherPhones = await prisma.product.findMany({
-    where: {
-      status: "PUBLISHED",
-      id: { not: product.id },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 24,
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      modelName: true,
-      ram: true,
-      storage: true,
-      networkType: true,
-      price: true,
-      condition: true,
-      status: true,
-      brand: { select: { name: true, slug: true } },
-      images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
-    },
-  });
 
   return (
     <div className="min-h-screen bg-zinc-50">

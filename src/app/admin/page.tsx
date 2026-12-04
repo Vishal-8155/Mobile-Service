@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/backend/lib/prisma";
-import { requireAdminPage } from "@/backend/lib/auth";
+import { getVerifiedSession, isAdminRole, requireAdminPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
 import { effectiveSubscriptionStatus } from "@/backend/lib/subscription";
 import { formatDateIST, formatIST } from "@/backend/lib/time";
@@ -13,11 +13,13 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminDashboardPage() {
-  const admin = await requireAdminPage();
+  const session = await getVerifiedSession();
+  const canQuery = Boolean(session && isAdminRole(session.accountType));
   const now = new Date();
   const soon = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
 
   const [
+    admin,
     totalUsers,
     subscriptions,
     publishedListings,
@@ -27,28 +29,51 @@ export default async function AdminDashboardPage() {
     recentUsers,
     recentOrders,
   ] = await Promise.all([
-    prisma.user.count({ where: { accountType: "USER" } }),
-    prisma.subscription.findMany({ select: { status: true, expiryDate: true } }),
-    prisma.product.count({ where: { status: "PUBLISHED" } }),
-    prisma.product.count({ where: { status: "RESERVED" } }),
-    prisma.order.count({
-      where: { status: { notIn: ["COMPLETED", "CANCELLED"] } },
-    }),
-    prisma.order.count({ where: { status: "COMPLETED" } }),
-    prisma.user.findMany({
-      where: { accountType: "USER" },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      include: { subscription: true },
-    }),
-    prisma.order.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 5,
-      include: {
-        buyer: { select: { shopName: true } },
-        seller: { select: { shopName: true } },
-      },
-    }),
+    requireAdminPage(),
+    canQuery ? prisma.user.count({ where: { accountType: "USER" } }) : Promise.resolve(0),
+    canQuery
+      ? prisma.subscription.findMany({ select: { status: true, expiryDate: true } })
+      : Promise.resolve([]),
+    canQuery ? prisma.product.count({ where: { status: "PUBLISHED" } }) : Promise.resolve(0),
+    canQuery ? prisma.product.count({ where: { status: "RESERVED" } }) : Promise.resolve(0),
+    canQuery
+      ? prisma.order.count({
+          where: { status: { notIn: ["COMPLETED", "CANCELLED"] } },
+        })
+      : Promise.resolve(0),
+    canQuery ? prisma.order.count({ where: { status: "COMPLETED" } }) : Promise.resolve(0),
+    canQuery
+      ? prisma.user.findMany({
+          where: { accountType: "USER" },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            name: true,
+            shopName: true,
+            username: true,
+            subscription: {
+              select: { status: true, expiryDate: true },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    canQuery
+      ? prisma.order.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: {
+            id: true,
+            orderNumber: true,
+            productTitle: true,
+            price: true,
+            status: true,
+            createdAt: true,
+            buyer: { select: { shopName: true } },
+            seller: { select: { shopName: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   let activeSubs = 0;

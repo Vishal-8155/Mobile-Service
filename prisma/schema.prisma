@@ -91,6 +91,7 @@ model User {
   assignedDeliveries Order[]         @relation("DeliveryPartnerOrders")
   otpVerifications OtpVerification[]
   notifications    Notification[]
+  ledgerEntries    LedgerEntry[]
 
   @@index([accountType, isActive])
 }
@@ -176,11 +177,14 @@ model ProductImage {
   url       String
   sortOrder Int      @default(0)
   createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
 }
 
 model Order {
   id                     String      @id @default(cuid())
   orderNumber            String      @unique
+  idempotencyKey         String?     @unique
   buyerId                String
   buyer                  User        @relation("BuyerOrders", fields: [buyerId], references: [id])
   sellerId               String
@@ -220,11 +224,13 @@ model Order {
   createdAt              DateTime    @default(now())
   updatedAt              DateTime    @updatedAt
 
-  events    OrderEvent[]
-  otpEvents OtpVerification[]
+  events        OrderEvent[]
+  otpEvents     OtpVerification[]
+  ledgerEntries LedgerEntry[]
 
   @@index([buyerId])
   @@index([sellerId])
+  @@index([productId])
   @@index([deliveryPartnerId])
   @@index([status, createdAt])
 }
@@ -254,6 +260,7 @@ model OtpVerification {
   createdAt    DateTime @default(now())
 
   @@index([orderId, createdAt])
+  @@index([verifierId])
 }
 
 model MobileSpec {
@@ -281,4 +288,23 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
+}
+
+model LedgerEntry {
+  id          String   @id @default(cuid())
+  orderId     String?
+  order       Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  entryType   String
+  direction   String
+  amountPaise Int
+  currency    String   @default("INR")
+  note        String?
+  createdAt   DateTime @default(now())
+
+  @@index([orderId, createdAt])
+  @@index([userId, createdAt])
+  @@index([entryType, createdAt])
 }

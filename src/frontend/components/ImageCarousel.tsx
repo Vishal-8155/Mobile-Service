@@ -231,6 +231,10 @@ export function ImageCarousel({
         <img
           src={current.url}
           alt={title}
+          width={600}
+          height={600}
+          fetchPriority="high"
+          decoding="async"
           onClick={() => {
             resetZoom();
             setLightboxOpen(true);

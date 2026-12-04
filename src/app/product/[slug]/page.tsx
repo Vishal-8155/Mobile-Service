@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
-import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import {
+  getVerifiedSession,
+  isAdminRole,
+  requireActivePageUser,
+} from "@/backend/lib/auth";
 import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
 import { formatDateIST } from "@/backend/lib/time";
 import { AppHeader } from "@/frontend/components/AppHeader";
@@ -22,16 +26,47 @@ export default async function ProductDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const user = await requireActivePageUser();
-  const { slug } = await params;
+  const [session, { slug }] = await Promise.all([getVerifiedSession(), params]);
+  const excludeSellerFilter =
+    session && !isAdminRole(session.accountType)
+      ? { sellerId: { not: session.sub } }
+      : {};
 
-  const product = await prisma.product.findUnique({
-    where: { slug },
-    include: {
-      brand: true,
-      images: { orderBy: { sortOrder: "asc" } },
-    },
-  });
+  const [user, product, otherPhones] = await Promise.all([
+    requireActivePageUser(),
+    prisma.product.findUnique({
+      where: { slug },
+      include: {
+        brand: true,
+        images: { orderBy: { sortOrder: "asc" } },
+      },
+    }),
+    session
+      ? prisma.product.findMany({
+          where: {
+            status: "PUBLISHED",
+            slug: { not: slug },
+            ...excludeSellerFilter,
+          },
+          orderBy: { createdAt: "desc" },
+          take: 24,
+          select: {
+            id: true,
+            slug: true,
+            title: true,
+            modelName: true,
+            ram: true,
+            storage: true,
+            networkType: true,
+            price: true,
+            condition: true,
+            status: true,
+            brand: { select: { name: true, slug: true } },
+            images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
+          },
+        })
+      : Promise.resolve([]),
+  ]);
 
   if (!product || product.status === "ARCHIVED") {
     notFound();
@@ -39,29 +74,6 @@ export default async function ProductDetailPage({
 
   const isOwner = product.sellerId === user.id;
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
-
-  const otherPhones = await prisma.product.findMany({
-    where: {
-      status: "PUBLISHED",
-      id: { not: product.id },
-      ...(!isAdminRole(user.accountType) ? { sellerId: { not: user.id } } : {}),
-    },
-    orderBy: { createdAt: "desc" },
-    take: 24,
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      modelName: true,
-      ram: true,
-      storage: true,
-      price: true,
-      condition: true,
-      status: true,
-      brand: { select: { name: true, slug: true } },
-      images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
-    },
-  });
 
   return (
     <div className="min-h-screen bg-zinc-50">

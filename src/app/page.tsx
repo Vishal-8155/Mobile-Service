@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import {
+  getVerifiedSession,
+  isAdminRole,
+  requireActivePageUser,
+} from "@/backend/lib/auth";
 import { getCatalogData, type CatalogSearchParams } from "@/backend/lib/catalog";
 import { PortalCatalog } from "@/frontend/components/PortalCatalog";
 import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
@@ -14,8 +18,12 @@ export default async function HomePage({
 }: {
   searchParams: Promise<CatalogSearchParams>;
 }) {
-  const [user, sp] = await Promise.all([requireActivePageUser(), searchParams]);
-  const catalog = await getCatalogData(sp);
+  const [session, sp] = await Promise.all([getVerifiedSession(), searchParams]);
+  const [user, catalog] = await Promise.all([
+    requireActivePageUser(),
+    session ? getCatalogData(sp) : Promise.resolve(null),
+  ]);
+  const resolvedCatalog = catalog ?? (await getCatalogData(sp));
   const showPinSpotlight = !isAdminRole(user.accountType) && !user.hasPortalPin;
 
   return (
@@ -29,7 +37,6 @@ export default async function HomePage({
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              prefetch
               className="text-xl font-bold tracking-tight text-zinc-900"
             >
               TRAD<span className="text-[#0142FC]">e</span>
@@ -52,7 +59,7 @@ export default async function HomePage({
         hidePrice
         heading="Available Smartphones"
         subheading="Inspect specifications, 4G/5G support, storage, and condition"
-        {...catalog}
+        {...resolvedCatalog}
       />
     </div>
   );
