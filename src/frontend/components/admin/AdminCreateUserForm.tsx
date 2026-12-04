@@ -9,10 +9,12 @@ import {
   KeyRound,
   Lock,
   MapPin,
+  Search,
   Upload,
   UserPlus,
 } from "lucide-react";
 import { compressImageFile } from "@/frontend/lib/image-compress";
+import { LocationPickerModal } from "@/frontend/components/admin/LocationPickerModal";
 
 type PhotoField = "qcFrontPhoto" | "shopBackPhoto" | "innerPhoto" | "idProofPhoto";
 
@@ -26,6 +28,7 @@ export function AdminCreateUserForm() {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [qcFrontPhoto, setQcFrontPhoto] = useState("");
   const [shopBackPhoto, setShopBackPhoto] = useState("");
   const [innerPhoto, setInnerPhoto] = useState("");
@@ -305,21 +308,30 @@ export function AdminCreateUserForm() {
               />
             </div>
             <div className="sm:col-span-2">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-medium text-zinc-700">
                   Real-Time Shop Location (Google Maps)
                 </label>
-                <button
-                  type="button"
-                  disabled={locating}
-                  onClick={() => {
-                    if (!navigator.geolocation) {
-                      setError("Geolocation is not supported by your browser");
-                      return;
-                    }
-                    setLocating(true);
-                    navigator.geolocation.getCurrentPosition(
-                      (pos) => {
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={locating}
+                    onClick={() => {
+                      setError(null);
+                      if (typeof window !== "undefined" && !window.isSecureContext) {
+                        setError(
+                          "GPS capture requires HTTPS or localhost. Use 'Search Location' or paste a Google Maps link below."
+                        );
+                        return;
+                      }
+                      if (!navigator.geolocation) {
+                        setError(
+                          "Geolocation is not supported by your browser. Use 'Search Location' instead."
+                        );
+                        return;
+                      }
+                      setLocating(true);
+                      const onSuccess = (pos: GeolocationPosition) => {
                         const lat = Number(pos.coords.latitude.toFixed(6));
                         const lng = Number(pos.coords.longitude.toFixed(6));
                         setLatitude(lat);
@@ -328,32 +340,83 @@ export function AdminCreateUserForm() {
                           `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
                         );
                         setLocating(false);
-                      },
-                      () => {
-                        setError("Could not capture GPS location. Check browser permission.");
+                      };
+                      const onFinalError = (err: GeolocationPositionError) => {
                         setLocating(false);
-                      },
-                      { enableHighAccuracy: true, timeout: 10000 }
-                    );
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
-                >
-                  <MapPin className="h-3 w-3" />
-                  {locating ? "Capturing GPS..." : "Capture Current GPS Location"}
-                </button>
+                        if (err.code === 1) {
+                          setError(
+                            "Location permission blocked. Tap Allow in your browser's site settings or enable device GPS, or use 'Search Location'."
+                          );
+                        } else if (err.code === 2) {
+                          setError(
+                            "Device location is turned off or unavailable. Turn on Location Services or use 'Search Location'."
+                          );
+                        } else {
+                          setError(
+                            "GPS signal timed out. Try 'Search Location' or paste a Google Maps link."
+                          );
+                        }
+                      };
+
+                      navigator.geolocation.getCurrentPosition(
+                        onSuccess,
+                        (err) => {
+                          if (err.code === 2 || err.code === 3) {
+                            navigator.geolocation.getCurrentPosition(
+                              onSuccess,
+                              onFinalError,
+                              {
+                                enableHighAccuracy: false,
+                                timeout: 12000,
+                                maximumAge: 60000,
+                              }
+                            );
+                          } else {
+                            onFinalError(err);
+                          }
+                        },
+                        { enableHighAccuracy: true, timeout: 8000 }
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                  >
+                    <MapPin className="h-3 w-3" />
+                    {locating ? "Capturing GPS..." : "Capture Current GPS"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocationPickerOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <Search className="h-3 w-3" />
+                    Search Location
+                  </button>
+                </div>
               </div>
               <input
                 type="url"
                 value={googleMapsUrl}
                 onChange={(e) => setGoogleMapsUrl(e.target.value)}
-                placeholder="https://www.google.com/maps/dir/?api=1&destination=lat,lng"
+                placeholder="Paste Google Maps link or use Capture GPS / Search Location"
                 className="input"
               />
               {latitude !== null && longitude !== null && (
                 <p className="mt-1 text-[11px] text-emerald-700">
-                  GPS Locked: {latitude}, {longitude}
+                  Location Locked: {latitude}, {longitude}
                 </p>
               )}
+              <LocationPickerModal
+                open={locationPickerOpen}
+                onClose={() => setLocationPickerOpen(false)}
+                onSelect={(loc) => {
+                  setLatitude(loc.lat);
+                  setLongitude(loc.lng);
+                  setGoogleMapsUrl(loc.mapsUrl);
+                  if (!address.trim()) {
+                    setAddress(loc.label);
+                  }
+                }}
+              />
             </div>
           </div>
         </section>

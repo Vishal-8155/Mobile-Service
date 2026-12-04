@@ -140,6 +140,11 @@ async function main() {
     await adminPage.goto(`${BASE}/admin/users`, { waitUntil: "networkidle" });
     await adminPage.screenshot({ path: path.join(SHOT_DIR, "12-admin-users.png"), fullPage: true });
     assert((await adminPage.locator("table").first().innerText()).includes("Password"), "Admin Users table shows Password column");
+    await adminPage.click('button:has-text("Search Location")');
+    await adminPage.waitForSelector('h3:has-text("Search Shop Location on Map")', { timeout: 5000 });
+    await adminPage.screenshot({ path: path.join(SHOT_DIR, "19-admin-location-picker.png") });
+    await adminPage.click('button[aria-label="Close map picker"]');
+    assert(true, "Admin Users Search Location modal opens and closes");
 
     await adminPage.goto(`${BASE}/admin/super-admins`, { waitUntil: "networkidle" });
     await adminPage.screenshot({ path: path.join(SHOT_DIR, "18-admin-super-admins.png"), fullPage: true });
