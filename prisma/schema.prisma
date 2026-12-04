@@ -11,6 +11,7 @@ datasource db {
 enum AccountType {
   OWNER
   SUPER_ADMIN
+  DELIVERY
   USER
 }
 
@@ -22,10 +23,12 @@ enum SubscriptionStatus {
 
 enum ProductStatus {
   DRAFT
+  PENDING_VERIFICATION
   PUBLISHED
   RESERVED
   SOLD
   ARCHIVED
+  REJECTED
 }
 
 enum ProductCondition {
@@ -55,8 +58,12 @@ model User {
   name         String
   shopName     String
   username     String      @unique
+  email        String?     @unique
   phone        String?     @unique
   address      String?
+  googleMapsUrl String?
+  latitude     Float?
+  longitude    Float?
   gstNumber    String?
   idProof         String?
   idProofPhoto    String?
@@ -67,6 +74,7 @@ model User {
   cashAdminPhone  String?
   cashVerifiedAt  DateTime?
   acceptedTermsAt DateTime?
+  portalPinHash   String?
   passwordHash String
   passwordEnc  String?
   accountType  AccountType @default(USER)
@@ -80,7 +88,9 @@ model User {
   products         Product[]
   purchases        Order[]           @relation("BuyerOrders")
   sales            Order[]           @relation("SellerOrders")
+  assignedDeliveries Order[]         @relation("DeliveryPartnerOrders")
   otpVerifications OtpVerification[]
+  notifications    Notification[]
 
   @@index([accountType, isActive])
 }
@@ -135,11 +145,18 @@ model Product {
   modelName      String
   ram            String
   storage        String
+  networkType    String           @default("5G")
+  usageDuration  String?
+  buyingDate     DateTime?
+  manufacturingDate DateTime?
+  hasBilling     Boolean          @default(false)
+  billingPhoto   String?
+  verificationNote String?
   price          Int
   condition      ProductCondition
   description    String           @db.Text
   specifications String?          @db.Text
-  status         ProductStatus    @default(PUBLISHED)
+  status         ProductStatus    @default(PENDING_VERIFICATION)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 
@@ -177,11 +194,17 @@ model Order {
   storage                String
   condition              String
   price                  Int
+  deliveryFee            Int         @default(199)
+  platformFee            Int         @default(250)
+  buyerTotal             Int         @default(0)
+  sellerPayout           Int         @default(0)
   paymentMethod          String      @default("COD")
   paymentStatus          String      @default("PENDING")
   buyerPhone             String?
   notes                  String?     @db.Text
   status                 OrderStatus @default(RECEIVED)
+  deliveryPartnerId      String?
+  deliveryPartner        User?       @relation("DeliveryPartnerOrders", fields: [deliveryPartnerId], references: [id], onDelete: SetNull)
   pickupPersonName       String?
   pickupOtpEnc           String?
   pickupOtpExpiresAt     DateTime?
@@ -202,6 +225,7 @@ model Order {
 
   @@index([buyerId])
   @@index([sellerId])
+  @@index([deliveryPartnerId])
   @@index([status, createdAt])
 }
 
@@ -244,4 +268,17 @@ model MobileSpec {
 
   @@unique([brandSlug, modelName])
   @@index([brandSlug])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead, createdAt])
 }

@@ -1,8 +1,9 @@
 import { PrismaClient, AccountType, ProductCondition, ProductStatus, SubscriptionStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { subscriptionExpiry } from "../src/lib/time";
-import { getSeedPhoneImages } from "../src/lib/phone-images";
-import { MOBILE_SPECS } from "../src/lib/mobile-specs";
+import { subscriptionExpiry } from "../src/backend/lib/time";
+import { getSeedPhoneImages } from "../src/backend/lib/phone-images";
+import { MOBILE_SPECS } from "../src/backend/lib/mobile-specs";
+import { encryptOtp } from "../src/backend/lib/security";
 
 const prisma = new PrismaClient();
 
@@ -225,12 +226,14 @@ async function main() {
       name: "Subham",
       shopName: "TRADe Owner",
       passwordHash: subhamHash,
+      passwordEnc: encryptOtp("Subham@83019"),
     },
     {
       username: "vishal8155",
       name: "Vishal",
       shopName: "TRADe Owner",
       passwordHash: vishalHash,
+      passwordEnc: encryptOtp("Vishal@83019"),
     },
   ];
 
@@ -243,6 +246,7 @@ async function main() {
         accountType: AccountType.OWNER,
         isActive: true,
         passwordHash: owner.passwordHash,
+        passwordEnc: owner.passwordEnc,
       },
       create: {
         username: owner.username,
@@ -251,26 +255,52 @@ async function main() {
         accountType: AccountType.OWNER,
         isActive: true,
         passwordHash: owner.passwordHash,
+        passwordEnc: owner.passwordEnc,
       },
     });
   }
 
+  const harishHash = await bcrypt.hash("Harish@5657", 12);
+  const harishEnc = encryptOtp("Harish@5657");
+  await prisma.user.upsert({
+    where: { username: "harish" },
+    update: {
+      name: "Harish",
+      shopName: "TRADe Operations",
+      accountType: AccountType.SUPER_ADMIN,
+      isActive: true,
+      passwordHash: harishHash,
+      passwordEnc: harishEnc,
+    },
+    create: {
+      username: "harish",
+      name: "Harish",
+      shopName: "TRADe Operations",
+      accountType: AccountType.SUPER_ADMIN,
+      isActive: true,
+      passwordHash: harishHash,
+      passwordEnc: harishEnc,
+    },
+  });
+
   await prisma.user.upsert({
     where: { username: "superadmin" },
     update: {
-      name: "Operations Super Admin",
+      name: "Operations Admin",
       shopName: "TRADe Operations",
       accountType: AccountType.SUPER_ADMIN,
       isActive: true,
       passwordHash: adminHash,
+      passwordEnc: encryptOtp("Admin@12345"),
     },
     create: {
       username: "superadmin",
-      name: "Operations Super Admin",
+      name: "Operations Admin",
       shopName: "TRADe Operations",
       accountType: AccountType.SUPER_ADMIN,
       isActive: true,
       passwordHash: adminHash,
+      passwordEnc: encryptOtp("Admin@12345"),
     },
   });
 

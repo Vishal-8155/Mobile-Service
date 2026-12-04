@@ -1,20 +1,25 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireAdminApi } from "@/lib/auth";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminApi } from "@/backend/lib/auth";
 import {
   encryptOtp,
   generateOtpCode,
   getClientIp,
   verifyOtpCode,
-} from "@/lib/security";
+} from "@/backend/lib/security";
 
 const MAX_OTP_ATTEMPTS = 5;
 
 const orderActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("assign_pickup"),
-    pickupPersonName: z.string().trim().min(2, "Pickup person name is required").max(80),
+    pickupPersonName: z.string().trim().max(80).optional(),
+    deliveryPartnerId: z.string().trim().optional(),
+  }),
+  z.object({
+    action: z.literal("reassign_delivery"),
+    deliveryPartnerId: z.string().min(1, "Select a delivery partner"),
   }),
   z.object({
     action: z.literal("begin_pickup_verification"),
@@ -82,15 +87,105 @@ export async function POST(
         { status: 409 }
       );
     }
+
+    let partnerName = data.pickupPersonName?.trim() || "";
+    let partnerId: string | null = null;
+
+    if (data.deliveryPartnerId) {
+      const partner = await prisma.user.findUnique({
+        where: { id: data.deliveryPartnerId },
+        select: { id: true, name: true, accountType: true, isActive: true },
+      });
+      if (!partner || partner.accountType !== "DELIVERY" || !partner.isActive) {
+        return NextResponse.json(
+          { error: "Selected delivery partner is not active" },
+          { status: 400 }
+        );
+      }
+      partnerId = partner.id;
+      partnerName = partner.name;
+    }
+
+    if (partnerName.length < 2) {
+      return NextResponse.json(
+        { error: "Select a delivery partner or enter a pickup person name" },
+        { status: 400 }
+      );
+    }
+
     const updated = await prisma.order.update({
       where: { id: order.id },
       data: {
         status: "PICKUP_ASSIGNED",
-        pickupPersonName: data.pickupPersonName,
+        deliveryPartnerId: partnerId,
+        pickupPersonName: partnerName,
         events: {
           create: {
             type: "PICKUP_ASSIGNED",
-            message: `Pickup assigned to ${data.pickupPersonName}.`,
+            message: `Pickup assigned to ${partnerName}.`,
+            actorName: actor,
+          },
+        },
+      },
+    });
+
+    await prisma.notification.createMany({
+      data: [
+        {
+          userId: order.sellerId,
+          title: "Pickup Assigned — Keep OTP Ready",
+          message: `${partnerName} is assigned to pick up ${order.productTitle} (${order.orderNumber}). Open the order to view your Pickup OTP.`,
+          link: `/orders/${order.id}`,
+        },
+        {
+          userId: order.buyerId,
+          title: "Pickup Partner Assigned",
+          message: `${partnerName} has been assigned to collect ${order.productTitle} (${order.orderNumber}) from the seller.`,
+          link: `/orders/${order.id}`,
+        },
+        ...(partnerId
+          ? [
+              {
+                userId: partnerId,
+                title: "New Delivery Assigned",
+                message: `Order ${order.orderNumber} (${order.productTitle}) has been assigned to you. Tap to accept & confirm pickup.`,
+                link: `/delivery/orders/${order.id}`,
+              },
+            ]
+          : []),
+      ],
+    });
+
+    return NextResponse.json({ order: updated });
+  }
+
+  if (data.action === "reassign_delivery") {
+    if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+      return NextResponse.json(
+        { error: "Cannot reassign a closed order" },
+        { status: 409 }
+      );
+    }
+    const partner = await prisma.user.findUnique({
+      where: { id: data.deliveryPartnerId },
+      select: { id: true, name: true, accountType: true, isActive: true },
+    });
+    if (!partner || partner.accountType !== "DELIVERY" || !partner.isActive) {
+      return NextResponse.json(
+        { error: "Selected delivery partner is not active" },
+        { status: 400 }
+      );
+    }
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: {
+        deliveryPartnerId: partner.id,
+        pickupPersonName: partner.name,
+        ...(order.status === "RECEIVED" ? { status: "PICKUP_ASSIGNED" } : {}),
+        events: {
+          create: {
+            type: "DELIVERY_REASSIGNED",
+            message: `Delivery assigned to ${partner.name}.`,
             actorName: actor,
           },
         },

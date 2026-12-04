@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, MapPin, PlusCircle, ShieldCheck } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { isAdminRole, requirePageUser } from "@/lib/auth";
-import { formatINR } from "@/lib/format";
-import { resolveProductImageUrl } from "@/lib/phone-images";
-import { formatDateIST, formatIST } from "@/lib/time";
-import { AppHeader } from "@/components/AppHeader";
-import { RemoveListingButton } from "@/components/RemoveListingButton";
-import { SubscriptionCountdown } from "@/components/SubscriptionCountdown";
+import { prisma } from "@/backend/lib/prisma";
+import { isAdminRole, requirePageUser } from "@/backend/lib/auth";
+import { formatINR } from "@/backend/lib/format";
+import { resolveProductImageUrl } from "@/backend/lib/phone-images";
+import { formatDateIST, formatIST } from "@/backend/lib/time";
+import { AppHeader } from "@/frontend/components/AppHeader";
+import { PortalPinSetupCard } from "@/frontend/components/PortalPinSetupCard";
+import { RemoveListingButton } from "@/frontend/components/RemoveListingButton";
+import { SubscriptionCountdown } from "@/frontend/components/SubscriptionCountdown";
 import {
   ORDER_STATUS_STYLES,
   PRODUCT_STATUS_STYLES,
   SUBSCRIPTION_STATUS_STYLES,
-} from "@/components/status";
+} from "@/frontend/components/status";
 
 export const metadata: Metadata = {
   title: "Shop Owner Profile",
@@ -52,13 +53,6 @@ export default async function AccountPage({
   const subStyle = user.subscription
     ? SUBSCRIPTION_STATUS_STYLES[user.subscription.effectiveStatus]
     : null;
-
-  const shopPhotos = [
-    { label: "Front photo", url: user.qcFrontPhoto },
-    { label: "Back photo", url: user.shopBackPhoto },
-    { label: "Inside shop photo", url: user.innerPhoto },
-    { label: "Shop photo", url: user.shopPhoto },
-  ].filter((photo): photo is { label: string; url: string } => Boolean(photo.url));
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -104,33 +98,6 @@ export default async function AccountPage({
                 GST: <span className="font-mono font-medium text-zinc-800">{user.gstNumber}</span>
               </p>
             )}
-
-            <div className="mt-3 border-t border-zinc-100 pt-3">
-              <p className="mb-2 text-xs font-semibold text-zinc-700">
-                Shop images
-              </p>
-              {shopPhotos.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {shopPhotos.map((photo) => (
-                    <div key={photo.label} className="space-y-1">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={photo.url}
-                        alt={photo.label}
-                        className="h-24 w-full rounded-xl border border-zinc-200 object-cover"
-                      />
-                      <p className="truncate text-[11px] font-medium text-zinc-600">
-                        {photo.label}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-zinc-500">
-                  No shop images uploaded yet.
-                </p>
-              )}
-            </div>
           </div>
 
           <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
@@ -169,6 +136,8 @@ export default async function AccountPage({
           </div>
         </div>
 
+        <PortalPinSetupCard hasPortalPin={user.hasPortalPin} />
+
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
             <h2 className="mb-3 text-base font-bold text-zinc-900">
@@ -180,6 +149,11 @@ export default async function AccountPage({
               <div className="divide-y divide-zinc-100">
                 {purchases.map((ord) => {
                   const oStyle = ORDER_STATUS_STYLES[ord.status];
+                  const isBlinking =
+                    ord.status === "PICKUP_ASSIGNED" ||
+                    ord.status === "PICKUP_VERIFICATION_PENDING" ||
+                    ord.status === "COLLECTED" ||
+                    ord.status === "HANDOVER_PENDING";
                   return (
                     <Link
                       key={ord.id}
@@ -195,14 +169,26 @@ export default async function AccountPage({
                           {ord.orderNumber} • TRADe Verified •{" "}
                           {formatIST(ord.createdAt)}
                         </p>
+                        {isBlinking && (
+                          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
+                            Tap to view Handover OTP &amp; track order →
+                          </p>
+                        )}
                       </div>
                       <div className="text-right">
                         <p className="tabular-nums text-xs font-bold text-zinc-900">
                           {formatINR(ord.price)}
                         </p>
                         <span
-                          className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium ${oStyle.badgeClass}`}
+                          className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            isBlinking
+                              ? "animate-pulse border-rose-600 bg-rose-600 text-white"
+                              : oStyle.badgeClass
+                          }`}
                         >
+                          {isBlinking && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                          )}
                           {oStyle.label}
                         </span>
                       </div>
@@ -223,6 +209,15 @@ export default async function AccountPage({
               <div className="divide-y divide-zinc-100">
                 {sales.map((ord) => {
                   const oStyle = ORDER_STATUS_STYLES[ord.status];
+                  const isBlinking =
+                    ord.status === "PICKUP_ASSIGNED" ||
+                    ord.status === "PICKUP_VERIFICATION_PENDING" ||
+                    ord.status === "COLLECTED" ||
+                    ord.status === "HANDOVER_PENDING";
+                  const needsPickupOtp =
+                    ord.status === "RECEIVED" ||
+                    ord.status === "PICKUP_ASSIGNED" ||
+                    ord.status === "PICKUP_VERIFICATION_PENDING";
                   return (
                     <Link
                       key={ord.id}
@@ -238,14 +233,26 @@ export default async function AccountPage({
                           {ord.orderNumber} • TRADe Fulfillment •{" "}
                           {formatIST(ord.createdAt)}
                         </p>
+                        {needsPickupOtp && (
+                          <p className="mt-0.5 text-[11px] font-semibold text-emerald-700">
+                            Tap to view Pickup OTP for Delivery Partner →
+                          </p>
+                        )}
                       </div>
                       <div className="text-right">
                         <p className="tabular-nums text-xs font-bold text-zinc-900">
                           {formatINR(ord.price)}
                         </p>
                         <span
-                          className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium ${oStyle.badgeClass}`}
+                          className={`mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            isBlinking
+                              ? "animate-pulse border-rose-600 bg-rose-600 text-white"
+                              : oStyle.badgeClass
+                          }`}
                         >
+                          {isBlinking && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                          )}
                           {oStyle.label}
                         </span>
                       </div>
@@ -280,6 +287,17 @@ export default async function AccountPage({
             <div className="divide-y divide-zinc-100">
               {listings.map((item) => {
                 const pStyle = PRODUCT_STATUS_STYLES[item.status];
+                const activeSale = sales.find(
+                  (s) =>
+                    s.productId === item.id &&
+                    (s.status === "PICKUP_ASSIGNED" ||
+                      s.status === "PICKUP_VERIFICATION_PENDING" ||
+                      s.status === "COLLECTED" ||
+                      s.status === "HANDOVER_PENDING")
+                );
+                const activeOrderStyle = activeSale
+                  ? ORDER_STATUS_STYLES[activeSale.status]
+                  : null;
                 return (
                   <div
                     key={item.id}
@@ -310,11 +328,22 @@ export default async function AccountPage({
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span
-                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${pStyle.badgeClass}`}
-                      >
-                        {pStyle.label}
-                      </span>
+                      {activeSale && activeOrderStyle ? (
+                        <Link
+                          href={`/orders/${activeSale.id}`}
+                          prefetch
+                          className="inline-flex animate-pulse items-center gap-1 rounded-full border border-rose-600 bg-rose-600 px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                        >
+                          <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                          {activeOrderStyle.label}
+                        </Link>
+                      ) : (
+                        <span
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${pStyle.badgeClass}`}
+                        >
+                          {pStyle.label}
+                        </span>
+                      )}
                       {item.status === "PUBLISHED" &&
                         user.subscriptionActive && (
                           <Link

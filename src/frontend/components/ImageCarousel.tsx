@@ -1,0 +1,373 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
+import { resolveProductImageUrl } from "@/backend/lib/phone-images";
+
+function getTouchDistance(touches: React.TouchList): number {
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.hypot(dx, dy);
+}
+
+export function ImageCarousel({
+  images,
+  title,
+  slug,
+}: {
+  images: { id: string; url: string }[];
+  title: string;
+  slug?: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+
+  const swipeStartX = useRef<number | null>(null);
+  const pinchStartDist = useRef<number | null>(null);
+  const pinchStartScale = useRef<number>(1);
+  const panStart = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
+  const lastTapRef = useRef<number>(0);
+  const lightboxBackdropRef = useRef<HTMLDivElement | null>(null);
+  const lightboxViewportRef = useRef<HTMLDivElement | null>(null);
+  const scaleRef = useRef<number>(1);
+
+  useEffect(() => {
+    scaleRef.current = scale;
+  }, [scale]);
+
+  const safeImages =
+    images.length > 0
+      ? images.map((img, i) => ({
+          ...img,
+          url: resolveProductImageUrl(img.url, slug, i),
+        }))
+      : [{ id: "fallback", url: resolveProductImageUrl(null, slug) }];
+  const current = safeImages[index] ?? safeImages[0];
+
+  function goNext() {
+    if (safeImages.length <= 1) return;
+    setIndex((i) => (i + 1) % safeImages.length);
+  }
+
+  function goPrev() {
+    if (safeImages.length <= 1) return;
+    setIndex((i) => (i - 1 + safeImages.length) % safeImages.length);
+  }
+
+  function resetZoom() {
+    setScale(1);
+    setPan({ x: 0, y: 0 });
+  }
+
+  function handleDoubleToggle() {
+    if (scale > 1.1) {
+      resetZoom();
+    } else {
+      setScale(2.4);
+      setPan({ x: 0, y: 0 });
+    }
+  }
+
+  function handleInlineTouchStart(e: React.TouchEvent) {
+    if (e.touches.length === 1) {
+      swipeStartX.current = e.touches[0].clientX;
+    }
+  }
+
+  function handleInlineTouchEnd(e: React.TouchEvent) {
+    if (swipeStartX.current === null || e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX.current;
+    swipeStartX.current = null;
+    if (Math.abs(dx) > 40) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
+  }
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    const prevTouchAction = document.documentElement.style.touchAction;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.touchAction = "none";
+
+    const handleNativeWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const viewport = lightboxViewportRef.current;
+      if (!viewport || !viewport.contains(e.target as Node)) return;
+
+      const sensitivity = e.ctrlKey ? 0.012 : 0.004;
+      const delta = -e.deltaY * sensitivity;
+      setScale((prev) => {
+        const next = Math.min(4, Math.max(1, Number((prev + delta).toFixed(2))));
+        if (next <= 1) setPan({ x: 0, y: 0 });
+        return next;
+      });
+    };
+
+    const handleNativeTouchMove = (e: TouchEvent) => {
+      if (e.touches.length >= 2 || scaleRef.current > 1.05) {
+        e.preventDefault();
+      }
+    };
+
+    const handleNativeGesture = (e: Event) => {
+      e.preventDefault();
+    };
+
+    const backdrop = lightboxBackdropRef.current;
+    window.addEventListener("wheel", handleNativeWheel, { passive: false });
+    window.addEventListener("touchmove", handleNativeTouchMove, { passive: false });
+    window.addEventListener("gesturestart", handleNativeGesture, { passive: false });
+    window.addEventListener("gesturechange", handleNativeGesture, { passive: false });
+    window.addEventListener("gestureend", handleNativeGesture, { passive: false });
+    if (backdrop) {
+      backdrop.addEventListener("touchmove", handleNativeTouchMove, { passive: false });
+    }
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.touchAction = prevTouchAction;
+      window.removeEventListener("wheel", handleNativeWheel);
+      window.removeEventListener("touchmove", handleNativeTouchMove);
+      window.removeEventListener("gesturestart", handleNativeGesture);
+      window.removeEventListener("gesturechange", handleNativeGesture);
+      window.removeEventListener("gestureend", handleNativeGesture);
+      if (backdrop) {
+        backdrop.removeEventListener("touchmove", handleNativeTouchMove);
+      }
+    };
+  }, [lightboxOpen]);
+
+  function handleMouseDown(e: React.MouseEvent) {
+    if (scale <= 1.05) return;
+    e.preventDefault();
+    panStart.current = {
+      x: e.clientX,
+      y: e.clientY,
+      originX: pan.x,
+      originY: pan.y,
+    };
+  }
+
+  function handleMouseMove(e: React.MouseEvent) {
+    if (!panStart.current || scale <= 1.05) return;
+    const dx = e.clientX - panStart.current.x;
+    const dy = e.clientY - panStart.current.y;
+    setPan({ x: panStart.current.originX + dx, y: panStart.current.originY + dy });
+  }
+
+  function handleMouseUp() {
+    panStart.current = null;
+  }
+
+  function handleLightboxTouchStart(e: React.TouchEvent) {
+    if (e.touches.length === 2) {
+      pinchStartDist.current = getTouchDistance(e.touches);
+      pinchStartScale.current = scale;
+      swipeStartX.current = null;
+    } else if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 280) {
+        handleDoubleToggle();
+      }
+      lastTapRef.current = now;
+
+      if (scale > 1.05) {
+        panStart.current = {
+          x: e.touches[0].clientX,
+          y: e.touches[0].clientY,
+          originX: pan.x,
+          originY: pan.y,
+        };
+      } else {
+        swipeStartX.current = e.touches[0].clientX;
+      }
+    }
+  }
+
+  function handleLightboxTouchMove(e: React.TouchEvent) {
+    if (e.touches.length === 2 && pinchStartDist.current) {
+      const dist = getTouchDistance(e.touches);
+      const next = Math.min(
+        4,
+        Math.max(1, Number((pinchStartScale.current * (dist / pinchStartDist.current)).toFixed(2)))
+      );
+      setScale(next);
+      if (next <= 1) setPan({ x: 0, y: 0 });
+    } else if (e.touches.length === 1 && scale > 1.05 && panStart.current) {
+      const dx = e.touches[0].clientX - panStart.current.x;
+      const dy = e.touches[0].clientY - panStart.current.y;
+      setPan({ x: panStart.current.originX + dx, y: panStart.current.originY + dy });
+    }
+  }
+
+  function handleLightboxTouchEnd(e: React.TouchEvent) {
+    pinchStartDist.current = null;
+    panStart.current = null;
+    if (scale <= 1.05 && swipeStartX.current !== null && e.changedTouches.length > 0) {
+      const dx = e.changedTouches[0].clientX - swipeStartX.current;
+      swipeStartX.current = null;
+      if (Math.abs(dx) > 45) {
+        if (dx < 0) goNext();
+        else goPrev();
+      }
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div
+        className="group relative aspect-square w-full touch-pan-y overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 select-none"
+        onTouchStart={handleInlineTouchStart}
+        onTouchEnd={handleInlineTouchEnd}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={current.url}
+          alt={title}
+          onClick={() => {
+            resetZoom();
+            setLightboxOpen(true);
+          }}
+          className="h-full w-full cursor-zoom-in object-cover transition duration-300 group-hover:scale-105"
+        />
+
+        <button
+          type="button"
+          onClick={() => {
+            resetZoom();
+            setLightboxOpen(true);
+          }}
+          aria-label="Zoom image"
+          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow hover:bg-white"
+        >
+          <ZoomIn className="h-3.5 w-3.5 text-emerald-600" />
+          Zoom
+        </button>
+
+        {safeImages.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous image"
+              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-zinc-800 shadow hover:bg-white"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Next image"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 text-zinc-800 shadow hover:bg-white"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {safeImages.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {safeImages.map((img, i) => (
+            <button
+              key={img.id}
+              type="button"
+              onClick={() => setIndex(i)}
+              className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                i === index
+                  ? "border-emerald-600"
+                  : "border-zinc-200 opacity-75 hover:opacity-100"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={img.url}
+                alt={`${title} ${i + 1}`}
+                className="h-full w-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {lightboxOpen && (
+        <div
+          ref={lightboxBackdropRef}
+          className="fixed inset-0 z-50 flex touch-none overscroll-contain items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <div
+            className="relative flex max-h-[92vh] w-full max-w-4xl flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex w-full items-center justify-between text-white">
+              <span className="text-xs font-medium text-zinc-300">
+                {title} ({index + 1}/{safeImages.length}) • Pinch, scroll, or double-tap to zoom ({Math.round(scale * 100)}%)
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                aria-label="Close zoom"
+                className="rounded-full bg-white/15 p-1.5 text-white hover:bg-white/25"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div
+              ref={lightboxViewportRef}
+              className="relative flex h-[78vh] w-full touch-none items-center justify-center overflow-hidden rounded-2xl bg-zinc-900"
+              onTouchStart={handleLightboxTouchStart}
+              onTouchMove={handleLightboxTouchMove}
+              onTouchEnd={handleLightboxTouchEnd}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              onDoubleClick={handleDoubleToggle}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={current.url}
+                alt={title}
+                draggable={false}
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
+                }}
+                className="max-h-full max-w-full select-none object-contain transition-transform duration-75"
+              />
+
+              {safeImages.length > 1 && scale <= 1.05 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    aria-label="Previous image"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-2 text-white hover:bg-white/30"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    aria-label="Next image"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/20 p-2 text-white hover:bg-white/30"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

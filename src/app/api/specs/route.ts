@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireActiveUserApi } from "@/lib/auth";
-import { MOBILE_SPECS } from "@/lib/mobile-specs";
+import { prisma } from "@/backend/lib/prisma";
+import { requireActiveUserApi } from "@/backend/lib/auth";
+import { MOBILE_SPECS } from "@/backend/lib/mobile-specs";
 
 export async function GET(req: Request) {
   const auth = await requireActiveUserApi();

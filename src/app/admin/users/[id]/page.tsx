@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { requireAdminPage } from "@/lib/auth";
-import { decryptOtp } from "@/lib/security";
-import { formatINR } from "@/lib/format";
-import { effectiveSubscriptionStatus } from "@/lib/subscription";
-import { formatDateIST, formatIST } from "@/lib/time";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { SubscriptionActions } from "@/components/admin/SubscriptionActions";
-import { UserCredentialsCard } from "@/components/admin/UserCredentialsCard";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminPage } from "@/backend/lib/auth";
+import { decryptOtp } from "@/backend/lib/security";
+import { buildGoogleMapsDirectionsUrl } from "@/backend/lib/maps";
+import { formatINR } from "@/backend/lib/format";
+import { effectiveSubscriptionStatus } from "@/backend/lib/subscription";
+import { formatDateIST, formatIST } from "@/backend/lib/time";
+import { AdminShell } from "@/frontend/components/admin/AdminShell";
+import { SubscriptionActions } from "@/frontend/components/admin/SubscriptionActions";
+import { UserCredentialsCard } from "@/frontend/components/admin/UserCredentialsCard";
 import {
   ORDER_STATUS_STYLES,
   PRODUCT_STATUS_STYLES,
   SUBSCRIPTION_STATUS_STYLES,
-} from "@/components/status";
+} from "@/frontend/components/status";
 
 export const metadata: Metadata = {
   title: "User Details",
@@ -65,6 +66,12 @@ export default async function AdminUserDetailPage({
       decryptedPassword = null;
     }
   }
+  const directionsUrl = buildGoogleMapsDirectionsUrl({
+    googleMapsUrl: user.googleMapsUrl,
+    latitude: user.latitude,
+    longitude: user.longitude,
+    address: user.address,
+  });
   const recentOrders = [...user.purchases, ...user.sales]
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .slice(0, 10);
@@ -86,9 +93,22 @@ export default async function AdminUserDetailPage({
             <p className="mt-1 text-xs text-zinc-500">
               Owner: {user.name} • @{user.username}
               {user.phone ? ` • ${user.phone}` : ""}
+              {user.email ? ` • ${user.email}` : ""}
             </p>
             {user.address && (
               <p className="mt-1 text-xs text-zinc-600">Address: {user.address}</p>
+            )}
+            {directionsUrl && (
+              <p className="mt-1 text-xs">
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-emerald-700 underline"
+                >
+                  Get Shop Directions in Google Maps →
+                </a>
+              </p>
             )}
             {(user.gstNumber || user.idProof) && (
               <p className="mt-1 text-xs text-zinc-600">

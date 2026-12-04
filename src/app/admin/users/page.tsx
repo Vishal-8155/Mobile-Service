@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { requireAdminPage } from "@/lib/auth";
-import { effectiveSubscriptionStatus } from "@/lib/subscription";
-import { formatDateIST } from "@/lib/time";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { AdminCreateUserForm } from "@/components/admin/AdminCreateUserForm";
-import { SUBSCRIPTION_STATUS_STYLES } from "@/components/status";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminPage } from "@/backend/lib/auth";
+import { effectiveSubscriptionStatus } from "@/backend/lib/subscription";
+import { safeDecryptOtp } from "@/backend/lib/security";
+import { formatDateIST } from "@/backend/lib/time";
+import { AdminShell } from "@/frontend/components/admin/AdminShell";
+import { AdminCreateUserForm } from "@/frontend/components/admin/AdminCreateUserForm";
+import { PasswordRevealCell } from "@/frontend/components/admin/PasswordRevealCell";
+import { SUBSCRIPTION_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
   title: "User Management",
@@ -91,6 +93,7 @@ export default async function AdminUsersPage({
               <tr>
                 <th className="px-4 py-3 font-semibold">Shop / Owner</th>
                 <th className="px-4 py-3 font-semibold">Username</th>
+                <th className="px-4 py-3 font-semibold">Password</th>
                 <th className="px-4 py-3 font-semibold">Account</th>
                 <th className="px-4 py-3 font-semibold">Subscription</th>
                 <th className="px-4 py-3 font-semibold">Expiry</th>
@@ -110,6 +113,9 @@ export default async function AdminUsersPage({
                     </td>
                     <td className="px-4 py-3 font-mono text-zinc-700">
                       @{u.username}
+                    </td>
+                    <td className="px-4 py-3">
+                      <PasswordRevealCell password={safeDecryptOtp(u.passwordEnc)} />
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -151,7 +157,7 @@ export default async function AdminUsersPage({
               })}
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-zinc-500">
+                  <td colSpan={8} className="px-4 py-8 text-center text-zinc-500">
                     No shop owners found.
                   </td>
                 </tr>

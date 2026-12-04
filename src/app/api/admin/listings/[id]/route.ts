@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireAdminApi } from "@/lib/auth";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminApi } from "@/backend/lib/auth";
 
 const statusSchema = z.object({
-  status: z.enum(["PUBLISHED", "ARCHIVED"]),
+  status: z.enum(["PUBLISHED", "ARCHIVED", "REJECTED"]),
+  note: z.string().trim().max(300).optional(),
 });
 
 export async function PATCH(
@@ -41,8 +42,35 @@ export async function PATCH(
 
   const updated = await prisma.product.update({
     where: { id: product.id },
-    data: { status: parsed.data.status },
+    data: {
+      status: parsed.data.status,
+      ...(parsed.data.note !== undefined
+        ? { verificationNote: parsed.data.note }
+        : {}),
+    },
     select: { id: true, status: true },
+  });
+
+  const notifTitle =
+    parsed.data.status === "PUBLISHED"
+      ? "Listing Verified & Live"
+      : parsed.data.status === "REJECTED"
+        ? "Listing Rejected"
+        : "Listing Archived";
+  const notifMessage =
+    parsed.data.status === "PUBLISHED"
+      ? `Your listing "${product.title}" (${product.modelName}) has been verified and is now live.`
+      : parsed.data.status === "REJECTED"
+        ? `Your listing "${product.title}" was rejected.${parsed.data.note ? ` Reason: ${parsed.data.note}` : ""}`
+        : `Your listing "${product.title}" was archived by admin.`;
+
+  await prisma.notification.create({
+    data: {
+      userId: product.sellerId,
+      title: notifTitle,
+      message: notifMessage,
+      link: "/account",
+    },
   });
 
   return NextResponse.json({ product: updated });

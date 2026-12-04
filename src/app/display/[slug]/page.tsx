@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { requireActivePageUser } from "@/lib/auth";
-import { CONDITION_LABELS, formatINR } from "@/lib/format";
-import { ImageCarousel } from "@/components/ImageCarousel";
-import { SimilarPhonesTabs } from "@/components/SimilarPhonesTabs";
-import { PRODUCT_STATUS_STYLES } from "@/components/status";
+import { prisma } from "@/backend/lib/prisma";
+import { requireActivePageUser } from "@/backend/lib/auth";
+import { CONDITION_LABELS } from "@/backend/lib/format";
+import { formatDateIST } from "@/backend/lib/time";
+import { ImageCarousel } from "@/frontend/components/ImageCarousel";
+import { NetworkTitle } from "@/frontend/components/NetworkTitle";
+import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
+import { SimilarPhonesTabs } from "@/frontend/components/SimilarPhonesTabs";
+import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
-  title: "Smartphone Details",
+  title: "Smartphone Specifications",
 };
 
 export default async function CustomerDisplayProductPage({
@@ -18,7 +21,7 @@ export default async function CustomerDisplayProductPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  await requireActivePageUser();
+  const user = await requireActivePageUser();
   const { slug } = await params;
 
   const product = await prisma.product.findUnique({
@@ -49,6 +52,7 @@ export default async function CustomerDisplayProductPage({
       modelName: true,
       ram: true,
       storage: true,
+      networkType: true,
       price: true,
       condition: true,
       status: true,
@@ -63,7 +67,7 @@ export default async function CustomerDisplayProductPage({
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
-              href="/display"
+              href="/"
               prefetch
               className="text-xl font-bold tracking-tight text-zinc-900"
             >
@@ -74,24 +78,17 @@ export default async function CustomerDisplayProductPage({
             </span>
           </div>
 
-          <Link
-            href="/"
-            prefetch
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Portal
-          </Link>
+          <PortalSwitchButton hasPortalPin={user.hasPortalPin} />
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
         <Link
-          href="/display"
+          href="/"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Display Catalog
+          Back to Customer View
         </Link>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
@@ -107,39 +104,69 @@ export default async function CustomerDisplayProductPage({
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                   {product.brand.name}
                 </span>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
-                >
-                  {statusStyle.label}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-xs font-bold text-white">
+                    {product.networkType}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
+                  >
+                    {statusStyle.label}
+                  </span>
+                </div>
               </div>
 
               <h1 className="mt-2 text-2xl font-bold text-zinc-900">
-                {product.title}
+                <NetworkTitle title={product.title} networkType={product.networkType} />
               </h1>
-              <p className="mt-1 text-sm text-zinc-500">{product.modelName}</p>
-
-              <p className="tabular-nums mt-4 text-3xl font-bold text-zinc-900">
-                {formatINR(product.price)}
+              <p className="mt-1 font-mono text-xs text-zinc-500">
+                Model: {product.modelName}
               </p>
 
-              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-zinc-50 p-3 text-center">
+              <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-zinc-50 p-4 sm:grid-cols-4">
                 <div>
-                  <p className="text-[11px] text-zinc-500">RAM</p>
-                  <p className="text-xs font-semibold text-zinc-900">
-                    {product.ram}
+                  <p className="text-[11px] text-zinc-500">Network</p>
+                  <p className="text-sm font-bold text-zinc-900">
+                    {product.networkType}
                   </p>
                 </div>
                 <div>
                   <p className="text-[11px] text-zinc-500">Storage</p>
-                  <p className="text-xs font-semibold text-zinc-900">
+                  <p className="text-sm font-bold text-emerald-700">
                     {product.storage}
                   </p>
                 </div>
                 <div>
+                  <p className="text-[11px] text-zinc-500">RAM</p>
+                  <p className="text-sm font-semibold text-zinc-900">
+                    {product.ram}
+                  </p>
+                </div>
+                <div>
                   <p className="text-[11px] text-zinc-500">Condition</p>
-                  <p className="text-xs font-semibold text-zinc-900">
+                  <p className="text-sm font-semibold text-zinc-900">
                     {CONDITION_LABELS[product.condition]}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-zinc-100 bg-zinc-50/70 p-3.5 text-xs sm:grid-cols-3">
+                <div>
+                  <p className="text-zinc-500">Phone Used</p>
+                  <p className="font-semibold text-zinc-900">
+                    {product.usageDuration || "Not specified"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-zinc-500">Buying Date</p>
+                  <p className="font-semibold text-zinc-900">
+                    {product.buyingDate ? formatDateIST(product.buyingDate) : "—"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-zinc-500">Billing / Invoice</p>
+                  <p className="font-semibold text-zinc-900">
+                    {product.hasBilling ? "Available" : "Not Available"}
                   </p>
                 </div>
               </div>
@@ -148,7 +175,7 @@ export default async function CustomerDisplayProductPage({
             <div className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900">
-                  Description
+                  Condition &amp; Overview
                 </h2>
                 <p className="mt-1.5 whitespace-pre-line text-sm text-zinc-600">
                   {product.description}
@@ -158,7 +185,7 @@ export default async function CustomerDisplayProductPage({
               {product.specifications && (
                 <div className="border-t border-zinc-100 pt-4">
                   <h2 className="text-sm font-semibold text-zinc-900">
-                    Technical Specifications
+                    Product Specifications
                   </h2>
                   <pre className="mt-1.5 whitespace-pre-wrap font-mono text-xs text-zinc-600">
                     {product.specifications}
@@ -175,6 +202,7 @@ export default async function CustomerDisplayProductPage({
           currentBrandName={product.brand.name}
           phones={otherPhones}
           cardBasePath="/display"
+          hidePrice
         />
       </main>
     </div>

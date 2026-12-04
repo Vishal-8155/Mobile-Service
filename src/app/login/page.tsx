@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentUser, isAdminRole } from "@/lib/auth";
-import { LoginForm } from "@/components/LoginForm";
+import { getCurrentUser, isAdminRole } from "@/backend/lib/auth";
+import { LoginForm } from "@/frontend/components/LoginForm";
 
 export const metadata: Metadata = {
   title: "Sign In",

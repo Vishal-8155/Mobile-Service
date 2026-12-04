@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUserApi } from "@/lib/auth";
+import { prisma } from "@/backend/lib/prisma";
+import { requireUserApi } from "@/backend/lib/auth";
 
 export async function POST(req: Request) {
   const auth = await requireUserApi();

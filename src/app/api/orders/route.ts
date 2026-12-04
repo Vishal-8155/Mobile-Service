@@ -1,15 +1,16 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireActiveUserApi } from "@/lib/auth";
-import { encryptOtp, generateOtpCode } from "@/lib/security";
-import { CONDITION_LABELS } from "@/lib/format";
+import { prisma } from "@/backend/lib/prisma";
+import { requireActiveUserApi, verifyPassword } from "@/backend/lib/auth";
+import { encryptOtp, generateOtpCode } from "@/backend/lib/security";
+import { CONDITION_LABELS, calculateOrderFees } from "@/backend/lib/format";
 
 const createOrderSchema = z.object({
   productId: z.string().min(1, "Product ID is required"),
   phone: z.string().trim().max(20).optional().nullable(),
   notes: z.string().trim().max(500).optional().nullable(),
+  portalPin: z.string().trim().optional(),
 });
 
 export async function GET() {
@@ -67,7 +68,21 @@ export async function POST(req: Request) {
     );
   }
 
-  const { productId, phone, notes } = parsed.data;
+  const { productId, phone, notes, portalPin } = parsed.data;
+
+  // Verify Portal PIN if set
+  const dbBuyer = await prisma.user.findUnique({
+    where: { id: auth.user.id },
+    select: { portalPinHash: true },
+  });
+  if (dbBuyer?.portalPinHash) {
+    if (!portalPin || !(await verifyPassword(portalPin, dbBuyer.portalPinHash))) {
+      return NextResponse.json(
+        { error: "Valid Portal PIN is required to place an order" },
+        { status: 403 }
+      );
+    }
+  }
 
   try {
     const order = await prisma.$transaction(async (tx) => {
@@ -110,6 +125,8 @@ export async function POST(req: Request) {
       const handoverOtpEnc = encryptOtp(handoverOtp);
       const handoverOtpExpiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
+      const fees = calculateOrderFees(product.price);
+
       const created = await tx.order.create({
         data: {
           orderNumber,
@@ -123,6 +140,10 @@ export async function POST(req: Request) {
           storage: product.storage,
           condition: CONDITION_LABELS[product.condition],
           price: product.price,
+          deliveryFee: fees.deliveryFee,
+          platformFee: fees.platformFee,
+          buyerTotal: fees.buyerTotal,
+          sellerPayout: fees.sellerPayout,
           paymentMethod: "COD",
           paymentStatus: "PENDING",
           buyerPhone: phone || auth.user.phone || null,
@@ -140,13 +161,30 @@ export async function POST(req: Request) {
             },
           },
         },
-        select: { id: true, orderNumber: true },
+        select: { id: true, orderNumber: true, sellerId: true, productTitle: true },
       });
 
       return created;
     });
 
-    return NextResponse.json({ order }, { status: 201 });
+    await prisma.notification.createMany({
+      data: [
+        {
+          userId: order.sellerId,
+          title: "New Mobile Sale Order!",
+          message: `Order ${order.orderNumber} (${order.productTitle}) placed. Keep your Pickup OTP ready once a delivery partner is assigned.`,
+          link: `/orders/${order.id}`,
+        },
+        {
+          userId: auth.user.id,
+          title: "Order Placed Successfully",
+          message: `Your order ${order.orderNumber} (${order.productTitle}) is confirmed. We will notify you when a delivery partner is assigned.`,
+          link: `/orders/${order.id}`,
+        },
+      ],
+    });
+
+    return NextResponse.json({ order: { id: order.id, orderNumber: order.orderNumber } }, { status: 201 });
   } catch (err) {
     const code = err instanceof Error ? err.message : "";
     if (code === "NOT_FOUND") {

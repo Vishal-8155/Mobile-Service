@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { isAdminRole, requireActivePageUser } from "@/lib/auth";
-import { getCatalogData, type CatalogSearchParams } from "@/lib/catalog";
-import { AppHeader } from "@/components/AppHeader";
-import { PortalCatalog } from "@/components/PortalCatalog";
+import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import { getCatalogData, type CatalogSearchParams } from "@/backend/lib/catalog";
+import { AppHeader } from "@/frontend/components/AppHeader";
+import { PortalCatalog } from "@/frontend/components/PortalCatalog";
 
 export const metadata: Metadata = {
   title: "Buy Mobiles",

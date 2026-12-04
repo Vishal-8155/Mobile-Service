@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { isAdminRole, requireActivePageUser } from "@/lib/auth";
-import { AppHeader } from "@/components/AppHeader";
-import { SellForm } from "@/components/SellForm";
+import { prisma } from "@/backend/lib/prisma";
+import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import { AppHeader } from "@/frontend/components/AppHeader";
+import { SellForm } from "@/frontend/components/SellForm";
 
 export const metadata: Metadata = {
   title: "Edit Listing",

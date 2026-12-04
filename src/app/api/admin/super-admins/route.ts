@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { hashPassword, requireOwnerApi } from "@/lib/auth";
-import { generateSecurePassword } from "@/lib/security";
+import { prisma } from "@/backend/lib/prisma";
+import { hashPassword, requireOwnerApi } from "@/backend/lib/auth";
+import { encryptOtp, generateSecurePassword, safeDecryptOtp } from "@/backend/lib/security";
 
 const createSuperAdminSchema = z.object({
   name: z.string().trim().min(2, "Name is required").max(80),
@@ -22,24 +22,55 @@ const toggleSuperAdminSchema = z.object({
   isActive: z.boolean(),
 });
 
+const changePasswordSchema = z.object({
+  action: z.literal("change_password"),
+  id: z.string().min(1),
+  password: z.string().trim().min(6, "Password must be at least 6 characters").max(64),
+});
+
 export async function GET() {
   const auth = await requireOwnerApi();
   if (auth.error) return auth.error;
 
-  const admins = await prisma.user.findMany({
-    where: { accountType: "SUPER_ADMIN" },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      name: true,
-      username: true,
-      isActive: true,
-      lastLoginAt: true,
-      createdAt: true,
-    },
-  });
+  const [owners, admins] = await Promise.all([
+    prisma.user.findMany({
+      where: { accountType: "OWNER" },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        passwordEnc: true,
+        isActive: true,
+        lastLoginAt: true,
+        createdAt: true,
+      },
+    }),
+    prisma.user.findMany({
+      where: { accountType: "SUPER_ADMIN" },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        passwordEnc: true,
+        isActive: true,
+        lastLoginAt: true,
+        createdAt: true,
+      },
+    }),
+  ]);
 
-  return NextResponse.json({ admins });
+  return NextResponse.json({
+    owners: owners.map(({ passwordEnc, ...rest }) => ({
+      ...rest,
+      password: safeDecryptOtp(passwordEnc),
+    })),
+    admins: admins.map(({ passwordEnc, ...rest }) => ({
+      ...rest,
+      password: safeDecryptOtp(passwordEnc),
+    })),
+  });
 }
 
 export async function POST(req: Request) {
@@ -96,6 +127,7 @@ export async function POST(req: Request) {
       shopName: "TRADe Operations",
       username: data.username,
       passwordHash,
+      passwordEnc: encryptOtp(rawPassword),
       accountType: "SUPER_ADMIN",
       isActive: true,
     },
@@ -128,6 +160,26 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
+  const pwdParsed = changePasswordSchema.safeParse(body);
+  if (pwdParsed.success) {
+    const target = await prisma.user.findUnique({ where: { id: pwdParsed.data.id } });
+    if (
+      !target ||
+      (target.accountType !== "OWNER" && target.accountType !== "SUPER_ADMIN")
+    ) {
+      return NextResponse.json({ error: "Account not found" }, { status: 404 });
+    }
+    const passwordHash = await hashPassword(pwdParsed.data.password);
+    await prisma.user.update({
+      where: { id: target.id },
+      data: {
+        passwordHash,
+        passwordEnc: encryptOtp(pwdParsed.data.password),
+      },
+    });
+    return NextResponse.json({ ok: true, password: pwdParsed.data.password });
+  }
+
   const parsed = toggleSuperAdminSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
@@ -135,7 +187,7 @@ export async function PATCH(req: Request) {
 
   const target = await prisma.user.findUnique({ where: { id: parsed.data.id } });
   if (!target || target.accountType !== "SUPER_ADMIN") {
-    return NextResponse.json({ error: "Super Admin not found" }, { status: 404 });
+    return NextResponse.json({ error: "Admin not found" }, { status: 404 });
   }
 
   await prisma.user.update({

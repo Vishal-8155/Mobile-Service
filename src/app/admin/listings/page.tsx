@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { requireAdminPage } from "@/lib/auth";
-import { CONDITION_LABELS, formatINR } from "@/lib/format";
-import { resolveProductImageUrl } from "@/lib/phone-images";
-import { formatDateIST } from "@/lib/time";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { AdminListingStatusButton } from "@/components/admin/AdminListingStatusButton";
-import { PRODUCT_STATUS_STYLES } from "@/components/status";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminPage } from "@/backend/lib/auth";
+import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
+import { resolveProductImageUrl } from "@/backend/lib/phone-images";
+import { formatDateIST } from "@/backend/lib/time";
+import { AdminShell } from "@/frontend/components/admin/AdminShell";
+import { AdminListingStatusButton } from "@/frontend/components/admin/AdminListingStatusButton";
+import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
   title: "Marketplace Listings",
@@ -108,8 +108,10 @@ export default async function AdminListingsPage() {
                         {formatDateIST(item.createdAt)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {(item.status === "PUBLISHED" ||
-                          item.status === "ARCHIVED") && (
+                        {(item.status === "PENDING_VERIFICATION" ||
+                          item.status === "PUBLISHED" ||
+                          item.status === "ARCHIVED" ||
+                          item.status === "REJECTED") && (
                           <AdminListingStatusButton
                             productId={item.id}
                             currentStatus={item.status}

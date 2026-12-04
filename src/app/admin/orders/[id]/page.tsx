@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { requireAdminPage } from "@/lib/auth";
-import { formatINR } from "@/lib/format";
-import { formatIST } from "@/lib/time";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { AdminOrderActions } from "@/components/admin/AdminOrderActions";
-import { ORDER_STATUS_STYLES } from "@/components/status";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminPage } from "@/backend/lib/auth";
+import { formatINR } from "@/backend/lib/format";
+import { formatIST } from "@/backend/lib/time";
+import { AdminShell } from "@/frontend/components/admin/AdminShell";
+import { AdminOrderActions } from "@/frontend/components/admin/AdminOrderActions";
+import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
   title: "Manage Order",
@@ -22,15 +22,22 @@ export default async function AdminOrderDetailPage({
   const admin = await requireAdminPage();
   const { id } = await params;
 
-  const order = await prisma.order.findUnique({
-    where: { id },
-    include: {
-      buyer: { select: { id: true, name: true, shopName: true, phone: true } },
-      seller: { select: { id: true, name: true, shopName: true, phone: true } },
-      events: { orderBy: { createdAt: "desc" } },
-      otpEvents: { orderBy: { createdAt: "desc" } },
-    },
-  });
+  const [order, deliveryPartners] = await Promise.all([
+    prisma.order.findUnique({
+      where: { id },
+      include: {
+        buyer: { select: { id: true, name: true, shopName: true, phone: true } },
+        seller: { select: { id: true, name: true, shopName: true, phone: true } },
+        events: { orderBy: { createdAt: "desc" } },
+        otpEvents: { orderBy: { createdAt: "desc" } },
+      },
+    }),
+    prisma.user.findMany({
+      where: { accountType: "DELIVERY", isActive: true },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, phone: true },
+    }),
+  ]);
 
   if (!order) {
     notFound();
@@ -67,7 +74,10 @@ export default async function AdminOrderDetailPage({
                 {oStyle.label}
               </span>
               <p className="tabular-nums mt-2 text-xl font-bold text-zinc-900">
-                {formatINR(order.price)} COD
+                {formatINR(order.price)} Base
+              </p>
+              <p className="mt-0.5 text-[11px] text-zinc-500">
+                Buyer Payable: {formatINR(order.buyerTotal || order.price + order.deliveryFee + order.platformFee)} • Seller Receivable: {formatINR(order.sellerPayout || Math.max(0, order.price - order.deliveryFee - order.platformFee))}
               </p>
             </div>
           </div>
@@ -114,6 +124,8 @@ export default async function AdminOrderDetailPage({
           orderId={order.id}
           status={order.status}
           pickupPersonName={order.pickupPersonName}
+          deliveryPartners={deliveryPartners}
+          currentPartnerId={order.deliveryPartnerId}
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { hashPassword, requireAdminApi } from "@/lib/auth";
-import { encryptOtp, generatePersonalisedPassword } from "@/lib/security";
+import { prisma } from "@/backend/lib/prisma";
+import { hashPassword, requireAdminApi } from "@/backend/lib/auth";
+import { encryptOtp, generatePersonalisedPassword } from "@/backend/lib/security";
 
 const resetSchema = z.object({
   password: z.string().trim().optional(),

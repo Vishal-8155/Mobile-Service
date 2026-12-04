@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/prisma";
-import { requireActivePageUser } from "@/lib/auth";
-import { AppHeader } from "@/components/AppHeader";
-import { SellForm } from "@/components/SellForm";
+import { prisma } from "@/backend/lib/prisma";
+import { requireActivePageUser } from "@/backend/lib/auth";
+import { AppHeader } from "@/frontend/components/AppHeader";
+import { SellForm } from "@/frontend/components/SellForm";
 
 export const metadata: Metadata = {
   title: "Sell a Smartphone",

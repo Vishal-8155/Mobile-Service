@@ -6,7 +6,11 @@ const SESSION_COOKIE = "ms_session";
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/login" || pathname === "/admin/login") {
+  if (
+    pathname === "/login" ||
+    pathname === "/admin/login" ||
+    pathname === "/delivery/login"
+  ) {
     return NextResponse.next();
   }
 
@@ -14,6 +18,9 @@ export function proxy(request: NextRequest) {
   if (!hasSession) {
     if (pathname.startsWith("/admin")) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
+    }
+    if (pathname.startsWith("/delivery")) {
+      return NextResponse.redirect(new URL("/delivery/login", request.url));
     }
     return NextResponse.redirect(new URL("/login", request.url));
   }
@@ -33,5 +40,6 @@ export const config = {
     "/account/:path*",
     "/orders/:path*",
     "/admin/:path*",
+    "/delivery/:path*",
   ],
 };

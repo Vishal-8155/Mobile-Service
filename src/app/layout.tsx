@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
-import { NavigationProgress } from "@/components/NavigationProgress";
+import { NavigationProgress } from "@/frontend/components/NavigationProgress";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({

@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
-import { isAdminRole, requireActivePageUser } from "@/lib/auth";
-import { getCatalogData, type CatalogSearchParams } from "@/lib/catalog";
-import { AppHeader } from "@/components/AppHeader";
-import { PortalCatalog } from "@/components/PortalCatalog";
+import Link from "next/link";
+import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import { getCatalogData, type CatalogSearchParams } from "@/backend/lib/catalog";
+import { PortalCatalog } from "@/frontend/components/PortalCatalog";
+import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
 
 export const metadata: Metadata = {
-  title: "Phone Portal",
+  title: "Customer View",
 };
-
-function getPortalGreeting(name: string, shopName: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) return shopName;
-  const parts = trimmed.split(/\s+/);
-  const last = parts[parts.length - 1];
-  return /ji$/i.test(last) ? last : `${last} ji`;
-}
 
 export default async function HomePage({
   searchParams,
@@ -22,19 +15,43 @@ export default async function HomePage({
   searchParams: Promise<CatalogSearchParams>;
 }) {
   const [user, sp] = await Promise.all([requireActivePageUser(), searchParams]);
-  const catalog = await getCatalogData(
-    sp,
-    isAdminRole(user.accountType) ? undefined : user.id
-  );
-  const greeting = getPortalGreeting(user.name, user.shopName);
+  const catalog = await getCatalogData(sp);
+  const showPinSpotlight = !isAdminRole(user.accountType) && !user.hasPortalPin;
 
   return (
     <div className="min-h-screen bg-zinc-50">
-      <AppHeader user={user} />
+      <header
+        className={`border-b border-zinc-200 bg-white ${
+          showPinSpotlight ? "relative" : "sticky top-0 z-30"
+        }`}
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              prefetch
+              className="text-xl font-bold tracking-tight text-zinc-900"
+            >
+              TRAD<span className="text-[#0142FC]">e</span>
+            </Link>
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+              Customer View
+            </span>
+          </div>
+
+          <PortalSwitchButton
+            hasPortalPin={user.hasPortalPin}
+            showSpotlight={showPinSpotlight}
+          />
+        </div>
+      </header>
+
       <PortalCatalog
         basePath="/"
-        heading={`Welcome, ${greeting}`}
-        subheading={`Your Phone Portal • ${user.shopName}`}
+        cardBasePath="/display"
+        hidePrice
+        heading="Available Smartphones"
+        subheading="Inspect specifications, 4G/5G support, storage, and condition"
         {...catalog}
       />
     </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireActiveUserApi } from "@/lib/auth";
-import { decryptOtp } from "@/lib/security";
+import { prisma } from "@/backend/lib/prisma";
+import { requireActiveUserApi } from "@/backend/lib/auth";
+import { safeDecryptOtp } from "@/backend/lib/security";
 
 export async function GET(
   req: Request,
@@ -55,9 +55,17 @@ export async function GET(
       );
     }
 
+    const otp = safeDecryptOtp(order.pickupOtpEnc);
+    if (!otp) {
+      return NextResponse.json(
+        { error: "Pickup OTP is invalid or needs regeneration by admin." },
+        { status: 409, headers }
+      );
+    }
+
     return NextResponse.json(
       {
-        otp: decryptOtp(order.pickupOtpEnc),
+        otp,
         expiresAt: order.pickupOtpExpiresAt,
       },
       { headers }
@@ -89,9 +97,17 @@ export async function GET(
     );
   }
 
+  const otp = safeDecryptOtp(order.handoverOtpEnc);
+  if (!otp) {
+    return NextResponse.json(
+      { error: "Handover OTP is invalid or needs regeneration by admin." },
+      { status: 409, headers }
+    );
+  }
+
   return NextResponse.json(
     {
-      otp: decryptOtp(order.handoverOtpEnc),
+      otp,
       expiresAt: order.handoverOtpExpiresAt,
     },
     { headers }

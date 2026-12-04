@@ -2,12 +2,12 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { requireActiveUserApi } from "@/lib/auth";
-import { stripImageMetadata } from "@/lib/image-metadata";
+import { requireActiveUserApi } from "@/backend/lib/auth";
+import { stripImageMetadata } from "@/backend/lib/image-metadata";
 import {
   isSupabaseStorageConfigured,
   uploadToSupabaseStorage,
-} from "@/lib/integrations";
+} from "@/backend/lib/integrations";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 

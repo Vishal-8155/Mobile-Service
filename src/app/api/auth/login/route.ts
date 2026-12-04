@@ -1,20 +1,20 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/backend/lib/prisma";
 import {
   createSessionToken,
   isAdminRole,
   setSessionCookie,
   verifyPassword,
-} from "@/lib/auth";
-import { checkRateLimit } from "@/lib/rate-limit";
-import { getClientIp } from "@/lib/security";
-import { isSubscriptionActive } from "@/lib/subscription";
+} from "@/backend/lib/auth";
+import { checkRateLimit } from "@/backend/lib/rate-limit";
+import { getClientIp } from "@/backend/lib/security";
+import { isSubscriptionActive } from "@/backend/lib/subscription";
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
-  portal: z.enum(["user", "admin"]).optional().default("user"),
+  portal: z.enum(["user", "admin", "delivery"]).optional().default("user"),
 });
 
 export async function POST(req: Request) {
@@ -85,9 +85,23 @@ export async function POST(req: Request) {
     );
   }
 
+  if (portal === "delivery" && user.accountType !== "DELIVERY") {
+    return NextResponse.json(
+      { error: "Delivery portal requires a Delivery Partner account." },
+      { status: 403 }
+    );
+  }
+
   if (portal === "user" && isAdminRole(user.accountType)) {
     return NextResponse.json(
       { error: "Please use the Admin Portal to sign in." },
+      { status: 403 }
+    );
+  }
+
+  if (portal === "user" && user.accountType === "DELIVERY") {
+    return NextResponse.json(
+      { error: "Please use the Delivery Partner Portal to sign in." },
       { status: 403 }
     );
   }

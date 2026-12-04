@@ -95,7 +95,7 @@ async function main() {
     const res = await seller.fetch(path);
     assert(res.status === 200, `User page ${path} returns 200`);
   }
-  for (const path of ["/admin", "/admin/users", "/admin/orders", "/admin/tracking"]) {
+  for (const path of ["/admin", "/admin/users", "/admin/orders", "/admin/tracking", "/admin/listings"]) {
     const res = await admin1.fetch(path);
     assert(res.status === 200, `Admin page ${path} returns 200`);
   }
@@ -113,6 +113,9 @@ async function main() {
       modelName: "SMK-01",
       ram: "8GB",
       storage: "128GB",
+      networkType: "5G",
+      usageDuration: "4 months",
+      hasBilling: true,
       price: 15000,
       condition: "EXCELLENT",
       description: "Temporary phone for smoke testing archive flow.",
@@ -121,13 +124,38 @@ async function main() {
   });
   assert(tempListing.res.status === 201, "Create temporary listing");
   const tempProductId = (tempListing.data.product as { id: string }).id;
+  assert(
+    (tempListing.data.product as { status: string }).status === "PENDING_VERIFICATION",
+    "New listing starts as PENDING_VERIFICATION"
+  );
+
+  // Duplicate model number check
+  const dupListing = await seller.json("/api/seller/listings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      brandId: brand!.id,
+      title: "Duplicate Model Phone",
+      modelName: "SMK-01",
+      ram: "8GB",
+      storage: "128GB",
+      networkType: "4G",
+      usageDuration: "2 months",
+      hasBilling: false,
+      price: 12000,
+      condition: "GOOD",
+      description: "Duplicate model number should be rejected.",
+      images: ["https://picsum.photos/seed/smoke-dup/800/800"],
+    }),
+  });
+  assert(dupListing.res.status === 409, "Duplicate modelNumber rejected with 409");
 
   const delTemp = await seller.json(`/api/seller/listings/${tempProductId}`, {
     method: "DELETE",
   });
   assert(delTemp.res.status === 200, "Archive own listing");
 
-  // 4. Create listing & place COD order
+  // 4. Create listing, Admin verifies -> PUBLISHED, & place COD order
   const liveListing = await seller.json("/api/seller/listings", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -137,6 +165,9 @@ async function main() {
       modelName: "SMK-02",
       ram: "12GB",
       storage: "256GB",
+      networkType: "5G",
+      usageDuration: "6 months",
+      hasBilling: true,
       price: 25000,
       condition: "LIKE_NEW",
       description: "Smoke test phone for complete COD OTP order lifecycle.",
@@ -146,6 +177,21 @@ async function main() {
   assert(liveListing.res.status === 201, "Create listing for order");
   const liveProductId = (liveListing.data.product as { id: string }).id;
 
+  const verifyListing = await admin1.json(`/api/admin/listings/${liveProductId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "PUBLISHED" }),
+  });
+  assert(verifyListing.res.status === 200, "Admin verifies and publishes listing");
+
+  const sellerNotifs = await seller.json("/api/notifications");
+  assert(
+    sellerNotifs.res.status === 200 &&
+      Array.isArray(sellerNotifs.data.notifications) &&
+      (sellerNotifs.data.notifications as unknown[]).length > 0,
+    "Seller receives notification on listing verification"
+  );
+
   const orderRes = await buyer.json("/api/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -153,6 +199,15 @@ async function main() {
   });
   assert(orderRes.res.status === 201, "Place COD order");
   const orderId = (orderRes.data.order as { id: string }).id;
+
+  const createdOrder = await prisma.order.findUnique({ where: { id: orderId } });
+  assert(
+    createdOrder?.deliveryFee === 199 &&
+      createdOrder?.platformFee === 250 &&
+      createdOrder?.buyerTotal === 25449 &&
+      createdOrder?.sellerPayout === 24551,
+    "Order stores ₹199 delivery + ₹250 platform fee for buyer & seller"
+  );
 
   const reservedProd = await prisma.product.findUnique({ where: { id: liveProductId } });
   assert(reservedProd?.status === "RESERVED", "Product becomes RESERVED");
@@ -230,22 +285,28 @@ async function main() {
   });
   assert(delSold.res.status === 409, "SOLD listing cannot be removed");
 
-  // 8. Admin user creation (auto username name+digits & auto password), renew, deactivate, reactivate
+  // 8. Admin user creation (with Gmail, Google Maps, cashPin), renew, deactivate, reactivate
+  const smokePhone = `99${Date.now().toString().slice(-8)}`;
   const createUserRes = await admin2.json("/api/admin/users", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       name: "Smoke Owner",
       shopName: "Smoke Telecom",
+      phone: smokePhone,
+      email: `smoke_${Date.now()}@gmail.com`,
+      googleMapsUrl: "https://maps.google.com/?q=12.9716,77.5946",
       address: "MG Road, Bengaluru",
       gstNumber: "29ABCDE1234F1Z5",
       idProof: "ABCDE1234F",
+      cashAdminPhone: "9810000000",
+      cashPin: "Admin@12345",
     }),
   });
-  assert(createUserRes.res.status === 201, "Admin creates user with auto username & password");
+  assert(createUserRes.res.status === 201, "Admin creates user with Gmail & Google Maps");
   const newUserId = (createUserRes.data.user as { id: string }).id;
   const uniqueUser = (createUserRes.data.user as { username: string }).username;
-  assert(/^smokeowner\d{4,5}$/.test(uniqueUser), "Auto username matches name+digits format");
+  assert(uniqueUser.startsWith("smoke_owner"), "Auto username matches owner_name format");
   const genPwd = createUserRes.data.generatedPassword as string;
   assert(Boolean(genPwd && genPwd.length >= 8), "One-time generatedPassword returned");
 
@@ -294,10 +355,185 @@ async function main() {
   });
   assert(relogin.res.status === 200, "Reactivated user can log in again");
 
+  // 9. Delivery Partner Portal, RBAC, Two-Step OTP, and Admin Reports/Hierarchy
+  const dpPhone1 = `97${Date.now().toString().slice(-8)}`;
+  const dpPhone2 = `96${Date.now().toString().slice(-8)}`;
+  const createDp1 = await admin2.json("/api/admin/delivery-partners", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Smoke Rider One",
+      phone: dpPhone1,
+      address: "Hub A, Delhi",
+    }),
+  });
+  assert(createDp1.res.status === 201, "Admin creates delivery partner 1");
+  const dp1User = createDp1.data.partner as { id: string; username: string };
+  const dp1Pwd = createDp1.data.password as string;
+
+  const createDp2 = await admin2.json("/api/admin/delivery-partners", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      name: "Smoke Rider Two",
+      phone: dpPhone2,
+      address: "Hub B, Delhi",
+    }),
+  });
+  assert(createDp2.res.status === 201, "Admin creates delivery partner 2");
+  const dp2User = createDp2.data.partner as { id: string; username: string };
+  const dp2Pwd = createDp2.data.password as string;
+
+  const dp1Client = new SessionClient();
+  const dp1Login = await dp1Client.json("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: dp1User.username, password: dp1Pwd, portal: "delivery" }),
+  });
+  assert(dp1Login.res.status === 200, "Delivery partner 1 logs into /delivery portal");
+
+  const dpWrongPortal = await dp1Client.json("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: dp1User.username, password: dp1Pwd, portal: "admin" }),
+  });
+  assert(dpWrongPortal.res.status === 403, "Delivery partner blocked from admin portal");
+
+  const dp2Client = new SessionClient();
+  const dp2Login = await dp2Client.json("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: dp2User.username, password: dp2Pwd, portal: "delivery" }),
+  });
+  assert(dp2Login.res.status === 200, "Delivery partner 2 logs into /delivery portal");
+
+  // Create & approve a second listing for delivery partner OTP verification
+  const dpProdRes = await seller.json("/api/seller/listings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      brandId: brand!.id,
+      title: "Smoke Delivery Phone 5G",
+      modelName: `SMK-DEL-${Date.now().toString().slice(-4)}`,
+      storage: "256GB",
+      ram: "8GB",
+      networkType: "5G",
+      usageDuration: "6 months",
+      hasBilling: true,
+      condition: "LIKE_NEW",
+      description: "Smoke delivery test phone",
+      price: 18000,
+      images: ["https://picsum.photos/seed/smoke-del/800/800"],
+    }),
+  });
+  assert(dpProdRes.res.status === 201, "Seller creates phone for delivery flow");
+  const dpProdId = (dpProdRes.data.product as { id: string }).id;
+
+  const dpApproveRes = await admin1.json(`/api/admin/listings/${dpProdId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "PUBLISHED" }),
+  });
+  assert(dpApproveRes.res.status === 200, "Admin approves phone for delivery flow");
+
+  const dpOrderRes = await buyer.json("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      productId: dpProdId,
+      buyerPhone: "9810001001",
+    }),
+  });
+  assert(dpOrderRes.res.status === 201, "Buyer places order for delivery flow");
+  const dpOrderId = (dpOrderRes.data.order as { id: string }).id;
+
+  const dpAssignRes = await admin1.json(`/api/admin/orders/${dpOrderId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "assign_pickup", deliveryPartnerId: dp1User.id }),
+  });
+  assert(dpAssignRes.res.status === 200, "Admin assigns delivery partner 1 to order");
+
+  const dpPickupOtpRes = await seller.json(`/api/orders/${dpOrderId}/otp?type=PICKUP`);
+  assert(dpPickupOtpRes.res.status === 200, "Seller reveals pickup OTP for delivery partner");
+  const dpPickupOtp = dpPickupOtpRes.data.otp as string;
+
+  const dp2BlockedRes = await dp2Client.json(`/api/delivery/orders/${dpOrderId}/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ step: "PICKUP", otp: dpPickupOtp }),
+  });
+  assert(dp2BlockedRes.res.status === 403, "Unassigned delivery partner blocked (403)");
+
+  const dp1Accept = await dp1Client.json(`/api/delivery/orders/${dpOrderId}/accept`, {
+    method: "POST",
+  });
+  assert(dp1Accept.res.status === 200, "Assigned delivery partner accepts & confirms pickup -> PICKUP_VERIFICATION_PENDING");
+
+  const dp1PickupVerify = await dp1Client.json(`/api/delivery/orders/${dpOrderId}/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ step: "PICKUP", otp: dpPickupOtp }),
+  });
+  assert(dp1PickupVerify.res.status === 200, "Assigned delivery partner verifies PICKUP OTP -> COLLECTED");
+
+  const dpHandoverOtpRes = await buyer.json(`/api/orders/${dpOrderId}/otp?type=HANDOVER`);
+  assert(dpHandoverOtpRes.res.status === 200, "Buyer reveals handover OTP for delivery partner");
+  const dpHandoverOtp = dpHandoverOtpRes.data.otp as string;
+
+  const dp1HandoverVerify = await dp1Client.json(`/api/delivery/orders/${dpOrderId}/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ step: "HANDOVER", otp: dpHandoverOtp }),
+  });
+  assert(dp1HandoverVerify.res.status === 200, "Assigned delivery partner verifies HANDOVER OTP -> COMPLETED");
+
+  const admin2SuperAdminsBlocked = await admin2.json("/api/admin/super-admins");
+  assert(admin2SuperAdminsBlocked.res.status === 403, "Admin (SUPER_ADMIN) cannot access Super Admin management");
+
+  const admin1SuperAdmins = await admin1.json("/api/admin/super-admins");
+  assert(
+    admin1SuperAdmins.res.status === 200 &&
+      Array.isArray(admin1SuperAdmins.data.owners) &&
+      Array.isArray(admin1SuperAdmins.data.admins),
+    "Super Admin (OWNER) can list Super Admins and Admins with password field"
+  );
+
+  const harishClient = new SessionClient();
+  const harishLogin = await harishClient.json("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "harish", password: "Harish@5657", portal: "admin" }),
+  });
+  assert(harishLogin.res.status === 200, "Admin harish (Harish@5657) logs into admin portal");
+
+  const harishReports = await harishClient.fetch("/admin/reports");
+  const harishReportsHtml = await harishReports.text();
+  assert(
+    harishReports.status === 200 && !harishReportsHtml.includes("Super Admin"),
+    "Admin harish /admin/reports hides 'Super Admin' label"
+  );
+
+  const admin2UsersList = await admin2.json("/api/admin/users");
+  const createdShopRow = Array.isArray(admin2UsersList.data.users)
+    ? (admin2UsersList.data.users as { id: string; password?: string | null }[]).find((u) => u.id === newUserId)
+    : null;
+  assert(
+    admin2UsersList.res.status === 200 && createdShopRow?.password === genPwd,
+    "Admin /api/admin/users returns decrypted Shop Owner password"
+  );
+
+  const admin1Reports = await admin1.fetch("/admin/reports");
+  assert(admin1Reports.status === 200, "Super Admin can access /admin/reports");
+  const admin2Reports = await admin2.fetch("/admin/reports");
+  assert(admin2Reports.status === 200, "Admin can access /admin/reports");
+  const admin2DeliveryPage = await admin2.fetch("/admin/delivery");
+  assert(admin2DeliveryPage.status === 200, "Admin can access /admin/delivery");
+
   // Cleanup smoke test records
-  await prisma.order.delete({ where: { id: orderId } });
-  await prisma.product.deleteMany({ where: { id: { in: [tempProductId, liveProductId] } } });
-  await prisma.user.delete({ where: { id: newUserId } });
+  await prisma.order.deleteMany({ where: { id: { in: [orderId, dpOrderId] } } });
+  await prisma.product.deleteMany({ where: { id: { in: [tempProductId, liveProductId, dpProdId] } } });
+  await prisma.user.deleteMany({ where: { id: { in: [newUserId, dp1User.id, dp2User.id] } } });
 
   console.log(`\nSmoke summary: ${passed} passed, ${failed} failed`);
   if (failed > 0) process.exit(1);

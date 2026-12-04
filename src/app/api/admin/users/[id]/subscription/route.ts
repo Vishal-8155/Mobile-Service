@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireAdminApi } from "@/lib/auth";
-import { SUBSCRIPTION_PRICE, computeRenewalDates } from "@/lib/subscription";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminApi } from "@/backend/lib/auth";
+import { SUBSCRIPTION_PRICE, computeRenewalDates } from "@/backend/lib/subscription";
 
 const subscriptionActionSchema = z.object({
   action: z.enum(["renew", "activate", "deactivate"]),

@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { hashPassword, requireAdminApi, verifyPassword } from "@/lib/auth";
-import { encryptOtp, generatePersonalisedPassword } from "@/lib/security";
+import { prisma } from "@/backend/lib/prisma";
+import { hashPassword, requireAdminApi, verifyPassword } from "@/backend/lib/auth";
+import { encryptOtp, generatePersonalisedPassword, safeDecryptOtp } from "@/backend/lib/security";
 import {
   SUBSCRIPTION_DAYS,
   SUBSCRIPTION_PRICE,
   effectiveSubscriptionStatus,
-} from "@/lib/subscription";
-import { subscriptionExpiry } from "@/lib/time";
+} from "@/backend/lib/subscription";
+import { subscriptionExpiry } from "@/backend/lib/time";
 
 const createUserSchema = z.object({
   name: z.string().trim().min(2, "Shop owner name is required").max(80),
@@ -25,7 +25,11 @@ const createUserSchema = z.object({
     .optional(),
   password: z.string().trim().optional(),
   phone: z.string().trim().min(8, "Mobile number is required").max(20),
+  email: z.string().trim().email("Enter a valid Gmail/email").optional().or(z.literal("")),
   address: z.string().trim().max(300).optional().nullable(),
+  googleMapsUrl: z.string().trim().url("Enter a valid Google Maps URL").optional().or(z.literal("")),
+  latitude: z.coerce.number().optional().nullable(),
+  longitude: z.coerce.number().optional().nullable(),
   gstNumber: z.string().trim().max(30).optional().nullable(),
   idProof: z.string().trim().max(50).optional().nullable(),
   idProofPhoto: z.string().trim().optional().nullable(),
@@ -100,8 +104,11 @@ export async function GET() {
       name: true,
       shopName: true,
       username: true,
+      passwordEnc: true,
+      email: true,
       phone: true,
       address: true,
+      googleMapsUrl: true,
       gstNumber: true,
       idProof: true,
       idProofPhoto: true,
@@ -126,8 +133,9 @@ export async function GET() {
     },
   });
 
-  const enriched = users.map((u) => ({
+  const enriched = users.map(({ passwordEnc, ...u }) => ({
     ...u,
+    password: safeDecryptOtp(passwordEnc),
     subscription: u.subscription
       ? {
           ...u.subscription,
@@ -186,6 +194,21 @@ export async function POST(req: Request) {
     );
   }
 
+  const email = data.email && data.email.length > 0 ? data.email.toLowerCase() : null;
+  if (email) {
+    const existingEmail = await prisma.user.findUnique({ where: { email } });
+    if (existingEmail) {
+      return NextResponse.json(
+        { error: "Gmail / email is already registered" },
+        { status: 409 }
+      );
+    }
+  }
+  const googleMapsUrl =
+    data.googleMapsUrl && data.googleMapsUrl.length > 0
+      ? data.googleMapsUrl
+      : null;
+
   const finalUsername =
     data.username && data.username.length > 0
       ? data.username
@@ -229,8 +252,12 @@ export async function POST(req: Request) {
       name: data.name,
       shopName: data.shopName,
       username: finalUsername,
+      email,
       phone,
       address: data.address || null,
+      googleMapsUrl,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
       gstNumber: data.gstNumber || null,
       idProof: data.idProof || null,
       idProofPhoto: data.idProofPhoto || null,

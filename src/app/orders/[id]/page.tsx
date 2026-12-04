@@ -2,17 +2,34 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, KeyRound } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { isAdminRole, requireActivePageUser } from "@/lib/auth";
-import { formatINR } from "@/lib/format";
-import { decryptOtp } from "@/lib/security";
-import { formatIST } from "@/lib/time";
-import { AppHeader } from "@/components/AppHeader";
-import { ORDER_STATUS_STYLES } from "@/components/status";
+import { prisma } from "@/backend/lib/prisma";
+import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import { formatINR } from "@/backend/lib/format";
+import { encryptOtp, generateOtpCode, safeDecryptOtp } from "@/backend/lib/security";
+import { formatIST } from "@/backend/lib/time";
+import { AppHeader } from "@/frontend/components/AppHeader";
+import { OrderProgressStepper } from "@/frontend/components/OrderProgressStepper";
+import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
   title: "Order Details",
 };
+
+async function issueFreshOtp(
+  orderId: string,
+  kind: "PICKUP" | "HANDOVER"
+): Promise<{ otp: string; expiresAt: Date }> {
+  const otp = generateOtpCode();
+  const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+  await prisma.order.update({
+    where: { id: orderId },
+    data:
+      kind === "PICKUP"
+        ? { pickupOtpEnc: encryptOtp(otp), pickupOtpExpiresAt: expiresAt }
+        : { handoverOtpEnc: encryptOtp(otp), handoverOtpExpiresAt: expiresAt },
+  });
+  return { otp, expiresAt };
+}
 
 export default async function OrderDetailPage({
   params,
@@ -48,23 +65,32 @@ export default async function OrderDetailPage({
     isSeller &&
     !order.pickupVerifiedAt &&
     order.status !== "CANCELLED" &&
-    order.status !== "COMPLETED" &&
-    Boolean(order.pickupOtpEnc);
+    order.status !== "COMPLETED";
   const canBuyerSeeHandover =
     isBuyer &&
     !order.handoverVerifiedAt &&
     order.status !== "CANCELLED" &&
-    order.status !== "COMPLETED" &&
-    Boolean(order.handoverOtpEnc);
+    order.status !== "COMPLETED";
 
-  const pickupOtpCode =
-    canSellerSeePickup && order.pickupOtpEnc
-      ? decryptOtp(order.pickupOtpEnc)
-      : null;
-  const handoverOtpCode =
-    canBuyerSeeHandover && order.handoverOtpEnc
-      ? decryptOtp(order.handoverOtpEnc)
-      : null;
+  let pickupOtpCode = canSellerSeePickup
+    ? safeDecryptOtp(order.pickupOtpEnc)
+    : null;
+  let pickupExpiresAt = order.pickupOtpExpiresAt;
+  if (canSellerSeePickup && !pickupOtpCode) {
+    const fresh = await issueFreshOtp(order.id, "PICKUP");
+    pickupOtpCode = fresh.otp;
+    pickupExpiresAt = fresh.expiresAt;
+  }
+
+  let handoverOtpCode = canBuyerSeeHandover
+    ? safeDecryptOtp(order.handoverOtpEnc)
+    : null;
+  let handoverExpiresAt = order.handoverOtpExpiresAt;
+  if (canBuyerSeeHandover && !handoverOtpCode) {
+    const fresh = await issueFreshOtp(order.id, "HANDOVER");
+    handoverOtpCode = fresh.otp;
+    handoverExpiresAt = fresh.expiresAt;
+  }
 
   return (
     <div className="min-h-screen bg-zinc-50">
@@ -97,10 +123,72 @@ export default async function OrderDetailPage({
                 {statusStyle.label}
               </span>
               <p className="tabular-nums mt-2 text-xl font-bold text-zinc-900">
-                {formatINR(order.price)}{" "}
-                <span className="text-xs font-medium text-zinc-500">COD</span>
+                {formatINR(
+                  isBuyer && !isAdmin
+                    ? order.buyerTotal || order.price + order.deliveryFee + order.platformFee
+                    : isSeller && !isAdmin
+                      ? order.sellerPayout || Math.max(0, order.price - order.deliveryFee - order.platformFee)
+                      : order.price
+                )}{" "}
+                <span className="text-xs font-medium text-zinc-500">
+                  {isBuyer && !isAdmin
+                    ? "Total Payable (COD)"
+                    : isSeller && !isAdmin
+                      ? "Total Receivable"
+                      : "Base COD"}
+                </span>
               </p>
             </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 border-t border-zinc-100 pt-4 sm:grid-cols-2 text-xs">
+            {(isBuyer || isAdmin) && (
+              <div className="space-y-1 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+                <p className="font-semibold text-zinc-900">Buyer Payable Breakdown</p>
+                <div className="flex justify-between text-zinc-600">
+                  <span>Product Price</span>
+                  <span className="tabular-nums">{formatINR(order.price)}</span>
+                </div>
+                <div className="flex justify-between text-zinc-600">
+                  <span>+ Delivery Fee</span>
+                  <span className="tabular-nums">+{formatINR(order.deliveryFee)}</span>
+                </div>
+                <div className="flex justify-between text-zinc-600">
+                  <span>+ Platform Fee</span>
+                  <span className="tabular-nums">+{formatINR(order.platformFee)}</span>
+                </div>
+                <div className="flex justify-between border-t border-zinc-200 pt-1 font-bold text-zinc-900">
+                  <span>Total Payable</span>
+                  <span className="tabular-nums text-emerald-700">
+                    {formatINR(order.buyerTotal || order.price + order.deliveryFee + order.platformFee)}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {(isSeller || isAdmin) && (
+              <div className="space-y-1 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5">
+                <p className="font-semibold text-zinc-900">Seller Receivable Breakdown</p>
+                <div className="flex justify-between text-zinc-600">
+                  <span>Product Price</span>
+                  <span className="tabular-nums">{formatINR(order.price)}</span>
+                </div>
+                <div className="flex justify-between text-zinc-600">
+                  <span>- Delivery Fee</span>
+                  <span className="tabular-nums text-rose-700">-{formatINR(order.deliveryFee)}</span>
+                </div>
+                <div className="flex justify-between text-zinc-600">
+                  <span>- Platform Fee</span>
+                  <span className="tabular-nums text-rose-700">-{formatINR(order.platformFee)}</span>
+                </div>
+                <div className="flex justify-between border-t border-zinc-200 pt-1 font-bold text-zinc-900">
+                  <span>Total Receivable</span>
+                  <span className="tabular-nums text-emerald-700">
+                    {formatINR(order.sellerPayout || Math.max(0, order.price - order.deliveryFee - order.platformFee))}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-2">
@@ -159,6 +247,8 @@ export default async function OrderDetailPage({
           )}
         </div>
 
+        <OrderProgressStepper status={order.status} />
+
         {pickupOtpCode && (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
             <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
@@ -172,9 +262,9 @@ export default async function OrderDetailPage({
               <p className="font-mono text-2xl font-bold tracking-[0.35em] text-zinc-900">
                 {pickupOtpCode}
               </p>
-              {order.pickupOtpExpiresAt && (
+              {pickupExpiresAt && (
                 <p className="mt-1 text-[11px] text-zinc-500">
-                  Valid until {formatIST(order.pickupOtpExpiresAt)} IST
+                  Valid until {formatIST(pickupExpiresAt)} IST
                 </p>
               )}
             </div>
@@ -194,9 +284,9 @@ export default async function OrderDetailPage({
               <p className="font-mono text-2xl font-bold tracking-[0.35em] text-zinc-900">
                 {handoverOtpCode}
               </p>
-              {order.handoverOtpExpiresAt && (
+              {handoverExpiresAt && (
                 <p className="mt-1 text-[11px] text-zinc-500">
-                  Valid until {formatIST(order.handoverOtpExpiresAt)} IST
+                  Valid until {formatIST(handoverExpiresAt)} IST
                 </p>
               )}
             </div>

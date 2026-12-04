@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { isAdminRole, requireActiveUserApi } from "@/lib/auth";
-import { listingSchema } from "@/lib/listing-validation";
+import { prisma } from "@/backend/lib/prisma";
+import { isAdminRole, requireActiveUserApi } from "@/backend/lib/auth";
+import { listingSchema } from "@/backend/lib/listing-validation";
 
 export async function PATCH(
   req: Request,

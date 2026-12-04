@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { OrderStatus, Prisma } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { requireAdminPage } from "@/lib/auth";
-import { formatINR } from "@/lib/format";
-import { formatIST } from "@/lib/time";
-import { AdminShell } from "@/components/admin/AdminShell";
-import { ORDER_STATUS_STYLES } from "@/components/status";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminPage } from "@/backend/lib/auth";
+import { formatINR } from "@/backend/lib/format";
+import { formatIST } from "@/backend/lib/time";
+import { AdminShell } from "@/frontend/components/admin/AdminShell";
+import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
   title: "Order Management",

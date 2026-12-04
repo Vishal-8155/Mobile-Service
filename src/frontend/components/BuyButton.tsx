@@ -1,0 +1,166 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ShoppingBag, Loader2 } from "lucide-react";
+import {
+  DELIVERY_FEE,
+  PLATFORM_FEE,
+  formatINR,
+} from "@/backend/lib/format";
+
+export function BuyButton({
+  productId,
+  productPrice,
+  defaultPhone,
+  hasPortalPin = false,
+}: {
+  productId: string;
+  productPrice: number;
+  defaultPhone?: string | null;
+  hasPortalPin?: boolean;
+}) {
+  const router = useRouter();
+  const [phone, setPhone] = useState(defaultPhone || "");
+  const [notes, setNotes] = useState("");
+  const [portalPin, setPortalPin] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const buyerTotal = productPrice + DELIVERY_FEE + PLATFORM_FEE;
+
+  async function handleOrder(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId,
+          phone: phone.trim() || undefined,
+          notes: notes.trim() || undefined,
+          ...(hasPortalPin ? { portalPin: portalPin.trim() } : {}),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not place order");
+        return;
+      }
+      router.push(`/orders/${json.order.id}`);
+      router.refresh();
+    } catch {
+      setError("Network error while placing order");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleOrder}
+      className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4"
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+          Cash on Delivery (COD)
+        </span>
+        <span className="text-xs text-zinc-500">OTP verified handover</span>
+      </div>
+
+      <div className="space-y-1 rounded-xl border border-zinc-200 bg-white p-3 text-xs">
+        <div className="flex justify-between text-zinc-600">
+          <span>Mobile Price</span>
+          <span className="tabular-nums font-medium text-zinc-900">
+            {formatINR(productPrice)}
+          </span>
+        </div>
+        <div className="flex justify-between text-zinc-600">
+          <span>+ Delivery Fee</span>
+          <span className="tabular-nums font-medium text-zinc-900">
+            +{formatINR(DELIVERY_FEE)}
+          </span>
+        </div>
+        <div className="flex justify-between text-zinc-600">
+          <span>+ Platform Fee</span>
+          <span className="tabular-nums font-medium text-zinc-900">
+            +{formatINR(PLATFORM_FEE)}
+          </span>
+        </div>
+        <div className="flex justify-between border-t border-zinc-100 pt-1.5 font-bold text-zinc-900">
+          <span>Total Payable (COD)</span>
+          <span className="tabular-nums text-emerald-700">
+            {formatINR(buyerTotal)}
+          </span>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          {error}
+        </div>
+      )}
+
+      <div>
+        <label className="mb-1 block text-xs font-medium text-zinc-700">
+          Contact Phone (optional)
+        </label>
+        <input
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="10-digit mobile number"
+          className="input"
+        />
+      </div>
+
+      <div>
+        <label className="mb-1 block text-xs font-medium text-zinc-700">
+          Delivery Notes (optional)
+        </label>
+        <textarea
+          rows={2}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Preferred delivery window or instructions..."
+          className="input"
+        />
+      </div>
+
+      {hasPortalPin && (
+        <div>
+          <label className="mb-1 block text-xs font-medium text-zinc-700">
+            Portal PIN *
+          </label>
+          <input
+            type="password"
+            inputMode="numeric"
+            required
+            maxLength={6}
+            value={portalPin}
+            onChange={(e) => setPortalPin(e.target.value.replace(/\D/g, ""))}
+            placeholder="Enter your Portal PIN to confirm purchase"
+            className="input font-mono"
+          />
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={loading}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+      >
+        {loading ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <ShoppingBag className="h-4 w-4" />
+        )}
+        {loading
+          ? "Placing COD Order..."
+          : `Place COD Order (${formatINR(buyerTotal)})`}
+      </button>
+    </form>
+  );
+}
