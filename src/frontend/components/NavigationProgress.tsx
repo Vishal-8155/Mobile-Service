@@ -10,9 +10,26 @@ export function NavigationProgress() {
   const qs = searchParams.toString();
   const currentUrl = qs ? `${pathname}?${qs}` : pathname;
   const [pendingFromUrl, setPendingFromUrl] = useState<string | null>(null);
+  const [lastUrl, setLastUrl] = useState(currentUrl);
+
+  // Clear loading state synchronously during render whenever the route changes
+  if (lastUrl !== currentUrl) {
+    setLastUrl(currentUrl);
+    if (pendingFromUrl !== null) {
+      setPendingFromUrl(null);
+    }
+  }
+
+  // Safety timeout so aborted navigations never leave the bar stuck
+  useEffect(() => {
+    if (!pendingFromUrl) return;
+    const t = setTimeout(() => setPendingFromUrl(null), 8000);
+    return () => clearTimeout(t);
+  }, [pendingFromUrl]);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const anchor = target?.closest("a");
       if (!anchor) return;
@@ -28,8 +45,10 @@ export function NavigationProgress() {
       ) {
         return;
       }
+      const resolved = new URL(anchor.href, window.location.href);
+      const targetUrl = `${resolved.pathname}${resolved.search}`;
       const nowUrl = `${window.location.pathname}${window.location.search}`;
-      if (href !== nowUrl) {
+      if (targetUrl !== nowUrl) {
         setPendingFromUrl(nowUrl);
       }
     }
