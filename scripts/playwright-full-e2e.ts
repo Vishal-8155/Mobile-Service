@@ -89,9 +89,13 @@ async function main() {
     await page.waitForURL("**/mobiles", { timeout: 15000 });
     await page.waitForSelector('h1:has-text("Buy Mobiles")', { timeout: 15000 });
 
-    // Verify Gmail-style Profile Avatar dropdown
+    // Verify Gmail-style Profile Avatar dropdown has Profile first and nav does not
+    const navText = await page.locator("header nav").innerText();
+    assert(!navText.includes("Profile"), "Header left nav no longer contains Profile");
     await page.click('button[aria-label="Open profile menu"]');
     await page.waitForSelector('button:has-text("Sign Out")', { timeout: 5000 });
+    const firstDropdownLink = await page.locator('button[aria-label="Open profile menu"] + div a').first().innerText();
+    assert(firstDropdownLink.includes("Profile"), "Profile is first item in right-side Profile Avatar dropdown");
     await page.screenshot({ path: path.join(SHOT_DIR, "01-profile-avatar-dropdown.png") });
     assert((await page.locator("header").innerText()).includes("Customer View"), "Header has Customer View + Profile Avatar");
 

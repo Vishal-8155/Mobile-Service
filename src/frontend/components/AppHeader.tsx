@@ -5,7 +5,6 @@ import {
   PlusCircle,
   Search,
   ShoppingBag,
-  User,
   Shield,
 } from "lucide-react";
 import { isAdminRole, type CurrentUser } from "@/backend/lib/auth";
@@ -62,13 +61,6 @@ export async function AppHeader({
             >
               <PlusCircle className="h-4 w-4 text-zinc-500" strokeWidth={1.5} />
               Sell Phone
-            </Link>
-            <Link
-              href="/account"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900 lg:text-sm"
-            >
-              <User className="h-4 w-4 text-zinc-500" strokeWidth={1.5} />
-              Profile
             </Link>
             {admin && (
               <Link

@@ -87,6 +87,17 @@ export function ProfileAvatarMenu({
             </p>
           </div>
 
+          <div className="pt-1.5">
+            <Link
+              href="/account"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+            >
+              <User className="h-3.5 w-3.5 text-zinc-500" />
+              Profile
+            </Link>
+          </div>
+
           {showNavLinks && (
             <div className="space-y-0.5 border-b border-zinc-100 py-1.5 md:hidden">
               <Link
@@ -104,14 +115,6 @@ export function ProfileAvatarMenu({
               >
                 <PlusCircle className="h-3.5 w-3.5 text-zinc-500" />
                 Sell Phone
-              </Link>
-              <Link
-                href="/account"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
-              >
-                <User className="h-3.5 w-3.5 text-zinc-500" />
-                Profile
               </Link>
               <Link
                 href="/"
