@@ -1,7 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { ExternalLink, Loader2, MapPin, Search, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LocateFixed, Loader2, MapPin, Search, X } from "lucide-react";
+
+const LeafletMapCanvas = dynamic(
+  () =>
+    import("@/frontend/components/admin/LeafletMapCanvas").then(
+      (m) => m.LeafletMapCanvas
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-64 w-full items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-100 text-xs text-zinc-500 sm:h-72">
+        Loading interactive map...
+      </div>
+    ),
+  }
+);
 
 interface GeocodeResult {
   id: string;
@@ -14,75 +30,182 @@ export function LocationPickerModal({
   open,
   onClose,
   onSelect,
+  initialLat,
+  initialLng,
 }: {
   open: boolean;
   onClose: () => void;
-  onSelect: (loc: { lat: number; lng: number; mapsUrl: string; label: string }) => void;
+  onSelect: (loc: {
+    lat: number;
+    lng: number;
+    mapsUrl: string;
+    label: string;
+  }) => void;
+  initialLat?: number | null;
+  initialLng?: number | null;
 }) {
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<GeocodeResult[]>([]);
-  const [selected, setSelected] = useState<GeocodeResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [lat, setLat] = useState<number>(initialLat ?? 28.6139);
+  const [lng, setLng] = useState<number>(initialLng ?? 77.209);
+  const [addressLabel, setAddressLabel] = useState<string>(
+    "Drag map, search area, or tap Use Current Location"
+  );
+  const [locating, setLocating] = useState(false);
+  const [reversing, setReversing] = useState(false);
+  const [infoNote, setInfoNote] = useState<string | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const reverseGeocode = useCallback(async (nextLat: number, nextLng: number) => {
+    setReversing(true);
+    try {
+      const res = await fetch(`/api/geocode?lat=${nextLat}&lng=${nextLng}`);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.label) {
+          setAddressLabel(json.label);
+        }
+      }
+    } catch {
+      // keep coordinate fallback
+    } finally {
+      setReversing(false);
+    }
+  }, []);
+
+  const handleUseCurrentLocation = useCallback(async () => {
+    setInfoNote(null);
+    setLocating(true);
+
+    const fallbackToIp = async (reason?: string) => {
+      try {
+        const res = await fetch("/api/geocode?mode=ip");
+        if (res.ok) {
+          const d = await res.json();
+          setLat(d.lat);
+          setLng(d.lng);
+          setAddressLabel(d.label);
+          if (reason) {
+            setInfoNote(reason);
+          }
+        }
+      } finally {
+        setLocating(false);
+      }
+    };
+
+    if (
+      typeof window === "undefined" ||
+      !window.isSecureContext ||
+      !navigator.geolocation
+    ) {
+      await fallbackToIp(
+        "Centered using approximate network location. Drag the map pin to your exact shop."
+      );
+      return;
+    }
+
+    const onSuccess = async (pos: GeolocationPosition) => {
+      const nextLat = Number(pos.coords.latitude.toFixed(6));
+      const nextLng = Number(pos.coords.longitude.toFixed(6));
+      setLat(nextLat);
+      setLng(nextLng);
+      await reverseGeocode(nextLat, nextLng);
+      setLocating(false);
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      onSuccess,
+      (err) => {
+        if (err.code === 2 || err.code === 3) {
+          navigator.geolocation.getCurrentPosition(
+            onSuccess,
+            () =>
+              fallbackToIp(
+                "Exact GPS unavailable; centered near your area. Drag map pin to adjust."
+              ),
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+          );
+        } else {
+          fallbackToIp(
+            "Browser GPS permission declined; centered near your area. Drag map or search above."
+          );
+        }
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  }, [reverseGeocode]);
+
+  // Live Zomato-style autocomplete as user types
+  useEffect(() => {
+    if (!open) return;
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      return;
+    }
+    debounceRef.current = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`);
+        if (res.ok) {
+          const json = await res.json();
+          setResults(json.results || []);
+        }
+      } finally {
+        setSearching(false);
+      }
+    }, 350);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [query, open]);
+
+  // Auto-center when modal opens
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      if (typeof initialLat === "number" && typeof initialLng === "number") {
+        setLat(initialLat);
+        setLng(initialLng);
+        reverseGeocode(initialLat, initialLng);
+      } else {
+        handleUseCurrentLocation();
+      }
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
 
-  async function handleSearch() {
-    const q = query.trim();
-    if (q.length < 2) {
-      setError("Enter at least 2 characters to search (shop area, market, city).");
-      return;
-    }
-    setError(null);
-    setSearching(true);
-    try {
-      const res = await fetch(`/api/geocode?q=${encodeURIComponent(q)}`);
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || "Location search failed");
-        return;
-      }
-      const list: GeocodeResult[] = json.results || [];
-      setResults(list);
-      if (list.length === 0) {
-        setError("No matching locations found. Try adding city or pincode.");
-      } else {
-        setSelected(list[0]);
-      }
-    } catch {
-      setError("Network error while searching location");
-    } finally {
-      setSearching(false);
-    }
-  }
-
-  function handleSave() {
-    if (!selected) return;
+  function handleConfirm() {
     onSelect({
-      lat: selected.lat,
-      lng: selected.lng,
-      mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`,
-      label: selected.label,
+      lat,
+      lng,
+      mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+      label: addressLabel,
     });
     onClose();
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-2xl rounded-t-3xl border border-zinc-200 bg-white p-4 shadow-2xl space-y-3 sm:rounded-2xl sm:p-5 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-zinc-900">
-              Search Shop Location on Map
+              Select Shop Location
             </h3>
             <p className="text-xs text-zinc-500">
-              Search market, street, or city and select the pin to save Directions link
+              Search area/street, use current location, or move the map pin
             </p>
           </div>
           <button
@@ -95,120 +218,105 @@ export function LocationPickerModal({
           </button>
         </div>
 
-        <div className="flex gap-2">
+        {/* Live Search Input + Dropdown */}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rose-500" />
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                handleSearch();
-              }
+            onChange={(e) => {
+              const val = e.target.value;
+              setQuery(val);
+              if (val.trim().length < 2) setResults([]);
             }}
-            placeholder="e.g. Gaffar Market Karol Bagh Delhi"
-            className="input flex-1"
+            placeholder="Search for area, street name, market..."
+            className="input !pl-9 !pr-9"
           />
-          <button
-            type="button"
-            disabled={searching}
-            onClick={handleSearch}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {searching ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Search className="h-3.5 w-3.5" />
-            )}
-            Search
-          </button>
-        </div>
+          {searching && (
+            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-zinc-400" />
+          )}
 
-        {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-            {error}
-          </div>
-        )}
-
-        {results.length > 0 && (
-          <div className="max-h-44 divide-y divide-zinc-100 overflow-y-auto rounded-xl border border-zinc-200">
-            {results.map((r) => {
-              const active = selected?.id === r.id;
-              return (
+          {results.length > 0 && (
+            <div className="absolute left-0 right-0 top-full z-[500] mt-1 max-h-48 divide-y divide-zinc-100 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl">
+              {results.map((r) => (
                 <button
                   key={r.id}
                   type="button"
-                  onClick={() => setSelected(r)}
-                  className={`flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-xs transition ${
-                    active ? "bg-emerald-50 text-emerald-950" : "hover:bg-zinc-50"
-                  }`}
+                  onClick={() => {
+                    setLat(r.lat);
+                    setLng(r.lng);
+                    setAddressLabel(r.label);
+                    setResults([]);
+                    setQuery("");
+                    setInfoNote(null);
+                  }}
+                  className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-xs hover:bg-rose-50"
                 >
-                  <MapPin
-                    className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                      active ? "text-emerald-600" : "text-zinc-400"
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium leading-snug">{r.label}</p>
-                    <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
-                      {r.lat}, {r.lng}
-                    </p>
-                  </div>
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                  <span className="line-clamp-2 font-medium text-zinc-800">
+                    {r.label}
+                  </span>
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Interactive Zomato-style Map + Floating Current Location Button */}
+        <div className="relative">
+          <LeafletMapCanvas
+            lat={lat}
+            lng={lng}
+            onCenterChange={(nextLat, nextLng) => {
+              setLat(nextLat);
+              setLng(nextLng);
+              setInfoNote(null);
+              reverseGeocode(nextLat, nextLng);
+            }}
+          />
+          <button
+            type="button"
+            disabled={locating}
+            onClick={handleUseCurrentLocation}
+            className="absolute bottom-3 left-1/2 z-[450] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-600 shadow-md hover:bg-rose-50 disabled:opacity-60"
+          >
+            {locating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <LocateFixed className="h-3.5 w-3.5" />
+            )}
+            {locating ? "Locating..." : "Use current location"}
+          </button>
+        </div>
+
+        {infoNote && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-800">
+            {infoNote}
+          </p>
         )}
 
-        {selected && (
-          <div className="space-y-3">
-            <div className="overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
-              <iframe
-                title="Selected Shop Location Preview"
-                src={`https://maps.google.com/maps?q=${selected.lat},${selected.lng}&z=16&output=embed`}
-                className="h-52 w-full border-0"
-                loading="lazy"
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                  query || `${selected.lat},${selected.lng}`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 underline hover:text-zinc-900"
-              >
-                <ExternalLink className="h-3 w-3" />
-                Open in Google Maps
-              </a>
-              <button
-                type="button"
-                onClick={handleSave}
-                className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-              >
-                Save Selected Location
-              </button>
+        {/* Selected Address Summary + Confirm CTA */}
+        <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5">
+          <div className="flex items-start gap-2.5">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-zinc-900">
+                {reversing ? "Fetching address..." : addressLabel}
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] text-zinc-500">
+                Lat: {lat}, Lng: {lng}
+              </p>
             </div>
           </div>
-        )}
 
-        {!selected && (
-          <div className="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500">
-            <span>Or open Google Maps in a new tab to copy a link manually</span>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                query || "India"
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
-            >
-              <ExternalLink className="h-3 w-3" />
-              Open Google Maps
-            </a>
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={handleConfirm}
+            className="mt-3 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-rose-700"
+          >
+            Confirm Location
+          </button>
+        </div>
       </div>
     </div>
   );

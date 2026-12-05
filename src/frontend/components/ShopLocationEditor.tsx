@@ -32,14 +32,11 @@ export function ShopLocationEditor({
   function handleCaptureGps() {
     setError(null);
     setSavedMsg(null);
-    if (typeof window !== "undefined" && !window.isSecureContext) {
-      setError(
-        "GPS capture requires HTTPS or localhost. Use 'Search Location' or paste a Google Maps link."
-      );
-      return;
-    }
-    if (!navigator.geolocation) {
-      setError("Geolocation is not supported. Use 'Search Location' instead.");
+    if (
+      typeof window !== "undefined" &&
+      (!window.isSecureContext || !navigator.geolocation)
+    ) {
+      setPickerOpen(true);
       return;
     }
     setLocating(true);
@@ -53,35 +50,29 @@ export function ShopLocationEditor({
       );
       setLocating(false);
     };
-    const onFinalError = (err: GeolocationPositionError) => {
+    const onFallbackOpenMap = () => {
       setLocating(false);
-      if (err.code === 1) {
-        setError(
-          "Location permission blocked. Allow location access in browser settings or use 'Search Location'."
-        );
-      } else if (err.code === 2) {
-        setError(
-          "Device location is turned off or unavailable. Turn on GPS or use 'Search Location'."
-        );
-      } else {
-        setError("GPS timed out. Use 'Search Location' or paste a Google Maps link.");
-      }
+      setPickerOpen(true);
     };
 
     navigator.geolocation.getCurrentPosition(
       onSuccess,
       (err) => {
         if (err.code === 2 || err.code === 3) {
-          navigator.geolocation.getCurrentPosition(onSuccess, onFinalError, {
-            enableHighAccuracy: false,
-            timeout: 12000,
-            maximumAge: 60000,
-          });
+          navigator.geolocation.getCurrentPosition(
+            onSuccess,
+            onFallbackOpenMap,
+            {
+              enableHighAccuracy: false,
+              timeout: 8000,
+              maximumAge: 60000,
+            }
+          );
         } else {
-          onFinalError(err);
+          onFallbackOpenMap();
         }
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 6000 }
     );
   }
 
@@ -142,10 +133,10 @@ export function ShopLocationEditor({
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
           >
             <Search className="h-3 w-3" />
-            Search Location
+            Pick on Map
           </button>
         </div>
       </div>
@@ -210,6 +201,8 @@ export function ShopLocationEditor({
 
       <LocationPickerModal
         open={pickerOpen}
+        initialLat={latitude}
+        initialLng={longitude}
         onClose={() => setPickerOpen(false)}
         onSelect={(loc) => {
           setLatitude(loc.lat);

@@ -548,6 +548,44 @@ async function main() {
   const admin2DeliveryDetail = await admin2.fetch(`/admin/delivery/${dp1User.id}`);
   assert(admin2DeliveryDetail.status === 200, "Admin can access /admin/delivery/[id]");
 
+  const shopLocRes = await newUserClient.json("/api/account/location", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      address: "Updated Shop 12, Karol Bagh, New Delhi",
+      googleMapsUrl: "https://www.google.com/maps/dir/?api=1&destination=28.6517,77.1909",
+      latitude: 28.6517,
+      longitude: 77.1909,
+    }),
+  });
+  assert(shopLocRes.res.status === 200, "Shop owner can update shop address & location");
+
+  const adminLocRes = await admin2.json(`/api/admin/users/${newUserId}/location`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      address: "Admin Verified Shop 12, Karol Bagh, New Delhi",
+      googleMapsUrl: "https://www.google.com/maps/dir/?api=1&destination=28.6518,77.191",
+      latitude: 28.6518,
+      longitude: 77.191,
+    }),
+  });
+  assert(adminLocRes.res.status === 200, "Admin can update shop owner address & location");
+
+  const geoIpRes = await seller.json("/api/geocode?mode=ip");
+  assert(geoIpRes.res.status === 200 && typeof geoIpRes.data.lat === "number", "/api/geocode?mode=ip returns coordinates");
+
+  const geoRevRes = await seller.json("/api/geocode?lat=28.6139&lng=77.2090");
+  assert(geoRevRes.res.status === 200 && Boolean(geoRevRes.data.label), "/api/geocode reverse returns address label");
+
+  const pinSetupRes = await newUserClient.json("/api/auth/portal-pin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "setup", pin: "5678" }),
+  });
+  const pinStored = await prisma.user.findUnique({ where: { id: newUserId }, select: { portalPinEnc: true } });
+  assert(pinSetupRes.res.status === 200 && Boolean(pinStored?.portalPinEnc), "Portal PIN setup stores portalPinEnc for Admin view");
+
   const healthRes = await admin1.json("/api/health");
   assert(healthRes.res.status === 200, "/api/health returns 200");
 

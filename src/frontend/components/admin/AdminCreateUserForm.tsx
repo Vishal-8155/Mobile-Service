@@ -318,16 +318,11 @@ export function AdminCreateUserForm() {
                     disabled={locating}
                     onClick={() => {
                       setError(null);
-                      if (typeof window !== "undefined" && !window.isSecureContext) {
-                        setError(
-                          "GPS capture requires HTTPS or localhost. Use 'Search Location' or paste a Google Maps link below."
-                        );
-                        return;
-                      }
-                      if (!navigator.geolocation) {
-                        setError(
-                          "Geolocation is not supported by your browser. Use 'Search Location' instead."
-                        );
+                      if (
+                        typeof window !== "undefined" &&
+                        (!window.isSecureContext || !navigator.geolocation)
+                      ) {
+                        setLocationPickerOpen(true);
                         return;
                       }
                       setLocating(true);
@@ -341,21 +336,9 @@ export function AdminCreateUserForm() {
                         );
                         setLocating(false);
                       };
-                      const onFinalError = (err: GeolocationPositionError) => {
+                      const onFallbackOpenMap = () => {
                         setLocating(false);
-                        if (err.code === 1) {
-                          setError(
-                            "Location permission blocked. Tap Allow in your browser's site settings or enable device GPS, or use 'Search Location'."
-                          );
-                        } else if (err.code === 2) {
-                          setError(
-                            "Device location is turned off or unavailable. Turn on Location Services or use 'Search Location'."
-                          );
-                        } else {
-                          setError(
-                            "GPS signal timed out. Try 'Search Location' or paste a Google Maps link."
-                          );
-                        }
+                        setLocationPickerOpen(true);
                       };
 
                       navigator.geolocation.getCurrentPosition(
@@ -364,18 +347,18 @@ export function AdminCreateUserForm() {
                           if (err.code === 2 || err.code === 3) {
                             navigator.geolocation.getCurrentPosition(
                               onSuccess,
-                              onFinalError,
+                              onFallbackOpenMap,
                               {
                                 enableHighAccuracy: false,
-                                timeout: 12000,
+                                timeout: 8000,
                                 maximumAge: 60000,
                               }
                             );
                           } else {
-                            onFinalError(err);
+                            onFallbackOpenMap();
                           }
                         },
-                        { enableHighAccuracy: true, timeout: 8000 }
+                        { enableHighAccuracy: true, timeout: 6000 }
                       );
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
@@ -386,10 +369,10 @@ export function AdminCreateUserForm() {
                   <button
                     type="button"
                     onClick={() => setLocationPickerOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
                   >
                     <Search className="h-3 w-3" />
-                    Search Location
+                    Pick on Map
                   </button>
                 </div>
               </div>
@@ -407,6 +390,8 @@ export function AdminCreateUserForm() {
               )}
               <LocationPickerModal
                 open={locationPickerOpen}
+                initialLat={latitude}
+                initialLng={longitude}
                 onClose={() => setLocationPickerOpen(false)}
                 onSelect={(loc) => {
                   setLatitude(loc.lat);
