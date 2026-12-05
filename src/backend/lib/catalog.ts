@@ -10,6 +10,7 @@ const getCachedBrands = unstable_cache(
 );
 
 export interface CatalogSearchParams {
+  q?: string;
   brand?: string;
   minPrice?: string;
   maxPrice?: string;
@@ -93,6 +94,7 @@ export async function getCatalogData(
   sp: CatalogSearchParams,
   excludeSellerId?: string
 ) {
+  const q = sp.q?.trim() || "";
   const brandSlug = sp.brand?.trim() || "";
   const network = sp.network === "4G" || sp.network === "5G" ? sp.network : "";
   const storage = sp.storage?.trim() || "";
@@ -114,6 +116,17 @@ export async function getCatalogData(
 
   const where: Prisma.ProductWhereInput = {
     ...baseWhere,
+    ...(q
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" } },
+            { modelName: { contains: q, mode: "insensitive" } },
+            { storage: { contains: q, mode: "insensitive" } },
+            { ram: { contains: q, mode: "insensitive" } },
+            { brand: { name: { contains: q, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
     ...(brandSlug ? { brand: { slug: brandSlug } } : {}),
     ...(network ? { networkType: network } : {}),
     ...(storage ? { storage } : {}),
@@ -206,6 +219,7 @@ export async function getCatalogData(
     brands,
     storageOptions,
     filters: {
+      q,
       brandSlug,
       minPrice: minPriceNum !== undefined ? String(minPriceNum) : "",
       maxPrice: maxPriceNum !== undefined ? String(maxPriceNum) : "",

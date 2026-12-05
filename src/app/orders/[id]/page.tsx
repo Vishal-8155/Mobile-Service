@@ -127,7 +127,7 @@ export default async function OrderDetailPage({
                   isBuyer && !isAdmin
                     ? order.buyerTotal || order.price + order.deliveryFee + order.platformFee
                     : isSeller && !isAdmin
-                      ? order.sellerPayout || Math.max(0, order.price - order.deliveryFee - order.platformFee)
+                      ? order.sellerPayout || Math.max(0, order.price - order.platformFee)
                       : order.price
                 )}{" "}
                 <span className="text-xs font-medium text-zinc-500">
@@ -174,17 +174,13 @@ export default async function OrderDetailPage({
                   <span className="tabular-nums">{formatINR(order.price)}</span>
                 </div>
                 <div className="flex justify-between text-zinc-600">
-                  <span>- Delivery Fee</span>
-                  <span className="tabular-nums text-rose-700">-{formatINR(order.deliveryFee)}</span>
-                </div>
-                <div className="flex justify-between text-zinc-600">
                   <span>- Platform Fee</span>
                   <span className="tabular-nums text-rose-700">-{formatINR(order.platformFee)}</span>
                 </div>
                 <div className="flex justify-between border-t border-zinc-200 pt-1 font-bold text-zinc-900">
                   <span>Total Receivable</span>
                   <span className="tabular-nums text-emerald-700">
-                    {formatINR(order.sellerPayout || Math.max(0, order.price - order.deliveryFee - order.platformFee))}
+                    {formatINR(order.sellerPayout || Math.max(0, order.price - order.platformFee))}
                   </span>
                 </div>
               </div>

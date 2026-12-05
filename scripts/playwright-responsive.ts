@@ -75,11 +75,15 @@ async function testViewport(
   await page.waitForSelector('button:has-text("Dealer Portal")', { timeout: 10000 });
   await checkNoHorizontalOverflow(page, `${name} / (unlocked view)`);
 
-  // 4. Filter button clicks on / (Customer View)
+  // 4. Filter button/dropdown clicks on / (Customer View)
   await page.screenshot({ path: path.join(SHOT_DIR, `${name}-03-customer-view.png`) });
-  await page.locator('a[href*="network=5G"]:visible').first().click();
+  if (viewport.width < 768) {
+    await page.selectOption('select[aria-label="Filter by 4G/5G and storage"]', "5G");
+  } else {
+    await page.locator('a[href*="network=5G"]:visible').first().click();
+  }
   await page.waitForURL((u) => u.searchParams.get("network") === "5G", { timeout: 10000 });
-  assert(page.url().includes("network=5G"), `${name}: 5G filter click updates URL`);
+  assert(page.url().includes("network=5G"), `${name}: 5G filter updates URL`);
 
   // 5. Product detail + Photo Zoom button clicks
   await page.locator('a[href^="/display/"]').first().click();
@@ -100,7 +104,7 @@ async function testViewport(
   await page.fill('input[placeholder="4–6 digit PIN"]', "1234");
   await page.click('button:has-text("Unlock Dealer Portal")');
   await page.waitForURL("**/mobiles", { timeout: 15000 });
-  await page.waitForSelector('h1:has-text("Buy Mobiles")', { timeout: 10000 });
+  await page.waitForSelector('h1:has-text("Buy Mobiles")', { timeout: 20000 });
   await checkNoHorizontalOverflow(page, `${name} /mobiles`);
   await page.screenshot({ path: path.join(SHOT_DIR, `${name}-04-dealer-mobiles.png`) });
 

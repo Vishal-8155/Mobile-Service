@@ -71,7 +71,7 @@ async function main() {
     await page.click('button:has-text("Setup Portal PIN")');
     await page.fill('input[placeholder="4–6 digit PIN"]', "1234");
     await page.click('button:has-text("Save PIN")');
-    await page.waitForSelector('button:has-text("Dealer Portal")', { timeout: 10000 });
+    await page.waitForSelector('button:has-text("Dealer Portal")', { timeout: 20000 });
     await page.waitForLoadState("networkidle");
     await page.screenshot({
       path: path.join(SHOT_DIR, "04-customer-display-default.png"),

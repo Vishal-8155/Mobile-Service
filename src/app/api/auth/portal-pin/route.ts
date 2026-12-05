@@ -6,6 +6,7 @@ import {
   requireUserApi,
   verifyPassword,
 } from "@/backend/lib/auth";
+import { encryptOtp } from "@/backend/lib/security";
 
 const pinSchema = z.object({
   action: z.enum(["setup", "verify"]),
@@ -43,9 +44,10 @@ export async function POST(req: Request) {
 
   if (action === "setup") {
     const portalPinHash = await hashPassword(pin);
+    const portalPinEnc = encryptOtp(pin);
     await prisma.user.update({
       where: { id: dbUser.id },
-      data: { portalPinHash },
+      data: { portalPinHash, portalPinEnc },
     });
 
     const res = NextResponse.json({ ok: true, hasPortalPin: true });

@@ -12,6 +12,16 @@ import {
 const createPartnerSchema = z.object({
   name: z.string().trim().min(2, "Partner name is required").max(80),
   phone: z.string().trim().min(8, "Phone number is required").max(20),
+  altPhone: z.string().trim().max(20).optional().or(z.literal("")),
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email")
+    .optional()
+    .or(z.literal("")),
+  address: z.string().trim().max(300).optional().or(z.literal("")),
+  bloodGroup: z.string().trim().max(10).optional().or(z.literal("")),
+  livePhoto: z.string().trim().optional().or(z.literal("")),
   username: z
     .string()
     .trim()
@@ -38,6 +48,11 @@ export async function GET() {
       name: true,
       username: true,
       phone: true,
+      altPhone: true,
+      email: true,
+      address: true,
+      bloodGroup: true,
+      livePhoto: true,
       passwordEnc: true,
       isActive: true,
       lastLoginAt: true,
@@ -116,6 +131,11 @@ export async function POST(req: Request) {
       shopName: "TRADe Delivery",
       username: finalUsername,
       phone: data.phone,
+      altPhone: data.altPhone?.trim() || null,
+      email: data.email?.trim() ? data.email.trim().toLowerCase() : null,
+      address: data.address?.trim() || null,
+      bloodGroup: data.bloodGroup?.trim() || null,
+      livePhoto: data.livePhoto?.trim() || null,
       passwordHash,
       passwordEnc: encryptOtp(rawPassword),
       accountType: "DELIVERY",

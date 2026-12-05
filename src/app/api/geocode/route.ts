@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireAdminApi } from "@/backend/lib/auth";
+import { requireActiveUserApi } from "@/backend/lib/auth";
 
 export async function GET(req: Request) {
-  const auth = await requireAdminApi();
+  const auth = await requireActiveUserApi();
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(req.url);

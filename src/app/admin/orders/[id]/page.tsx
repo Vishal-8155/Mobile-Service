@@ -77,7 +77,7 @@ export default async function AdminOrderDetailPage({
                 {formatINR(order.price)} Base
               </p>
               <p className="mt-0.5 text-[11px] text-zinc-500">
-                Buyer Payable: {formatINR(order.buyerTotal || order.price + order.deliveryFee + order.platformFee)} • Seller Receivable: {formatINR(order.sellerPayout || Math.max(0, order.price - order.deliveryFee - order.platformFee))}
+                Buyer Payable: {formatINR(order.buyerTotal || order.price + order.deliveryFee + order.platformFee)} • Seller Receivable: {formatINR(order.sellerPayout || Math.max(0, order.price - order.platformFee))}
               </p>
             </div>
           </div>

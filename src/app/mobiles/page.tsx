@@ -32,7 +32,7 @@ export default async function MobilesPage({
 
   return (
     <div className="min-h-screen bg-zinc-50">
-      <AppHeader user={user} />
+      <AppHeader user={user} searchQuery={resolvedCatalog.filters.q} />
       <PortalCatalog
         basePath="/mobiles"
         heading="Buy Mobiles"

@@ -267,7 +267,7 @@ export function SellForm({
             required
             value={modelName}
             onChange={(e) => setModelName(e.target.value)}
-            placeholder="e.g. A3102 (Natural Titanium)"
+            placeholder="e.g. SM1678YWH"
             className="input"
           />
         </div>

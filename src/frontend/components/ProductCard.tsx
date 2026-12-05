@@ -54,7 +54,13 @@ export function ProductCard({
         >
           {statusStyle.label}
         </span>
-        <span className="absolute right-3 top-3 rounded-full bg-zinc-900/80 px-2.5 py-0.5 text-[11px] font-bold text-white">
+        <span
+          className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs ${
+            (product.networkType || "5G").toUpperCase() === "4G"
+              ? "bg-rose-600"
+              : "bg-[#0142FC]"
+          }`}
+        >
           {product.networkType || "5G"}
         </span>
       </div>
@@ -71,7 +77,15 @@ export function ProductCard({
             {product.modelName}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span
+              className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+                /256|512|1TB/i.test(product.storage)
+                  ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                  : /128/i.test(product.storage)
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+              }`}
+            >
               {product.storage}
             </span>
             <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">

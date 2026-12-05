@@ -5,6 +5,7 @@ import type {
 } from "@/backend/lib/catalog";
 import type { ProductCardItem } from "./ProductCard";
 import { ProductGrid } from "./ProductCard";
+import { MobileFilterDropdowns } from "./MobileFilterDropdowns";
 
 interface PortalCatalogProps {
   basePath: "/" | "/mobiles" | "/display";
@@ -21,6 +22,7 @@ interface PortalCatalogProps {
   brands: DynamicBrandOption[];
   storageOptions?: string[];
   filters: {
+    q?: string;
     brandSlug: string;
     minPrice: string;
     maxPrice: string;
@@ -63,6 +65,7 @@ export function PortalCatalog({
     const nextStorage = overrides.storage !== undefined ? overrides.storage : (filters.storage || "");
     const nextSort = overrides.sort !== undefined ? overrides.sort : filters.sort;
 
+    if (filters.q) params.set("q", filters.q);
     if (nextBrand) params.set("brand", nextBrand);
     if (!hidePrice && nextMin) params.set("minPrice", nextMin);
     if (!hidePrice && nextMax) params.set("maxPrice", nextMax);
@@ -83,7 +86,8 @@ export function PortalCatalog({
 
   const hasPriceFilter = !hidePrice && Boolean(filters.minPrice || filters.maxPrice);
   const hasAnyFilter = Boolean(
-    filters.brandSlug ||
+    filters.q ||
+      filters.brandSlug ||
       hasPriceFilter ||
       filters.network ||
       filters.storage ||
@@ -378,110 +382,24 @@ export function PortalCatalog({
         </span>
       </div>
 
-      {/* Mobile Filters (< 768px): Price (if shown) -> 4G/5G & Storage -> Brands -> Custom Price & Sort */}
+      {/* Mobile Filters (< 768px): 3 Dropdowns in 1 row + Custom Price & Sort */}
       <div className="space-y-2.5 md:hidden">
-        {!hidePrice && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <Link
-            href={buildHref({ minPrice: "", maxPrice: "", page: 1 })}
-            prefetch={false}
-            className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-              !hasPriceFilter
-                ? "border-emerald-600 bg-emerald-600 text-white"
-                : "border-zinc-200 bg-white text-zinc-700"
-            }`}
-          >
-            All prices
-          </Link>
-          {priceBuckets.map((bucket) => {
-            const active = isBucketActive(bucket);
-            const minStr = bucket.minPrice !== undefined ? String(bucket.minPrice) : "";
-            const maxStr = bucket.maxPrice !== undefined ? String(bucket.maxPrice) : "";
-            return (
-              <Link
-                key={bucket.id}
-                href={buildHref({ minPrice: minStr, maxPrice: maxStr, page: 1 })}
-                prefetch={false}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? "border-emerald-600 bg-emerald-600 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700"
-                }`}
-              >
-                {bucket.label}
-              </Link>
-            );
-          })}
-        </div>
-        )}
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {["", "5G", "4G"].map((net) => {
-            const active = (filters.network || "") === net;
-            return (
-              <Link
-                key={net || "all-net"}
-                href={buildHref({ network: net, page: 1 })}
-                prefetch={false}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? "border-emerald-600 bg-emerald-600 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700"
-                }`}
-              >
-                {net || "All 4G/5G"}
-              </Link>
-            );
-          })}
-          {storageOptions.map((st) => {
-            const active = filters.storage === st;
-            return (
-              <Link
-                key={st}
-                href={buildHref({ storage: active ? "" : st, page: 1 })}
-                prefetch={false}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? "border-emerald-600 bg-emerald-600 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700"
-                }`}
-              >
-                {st}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <Link
-            href={buildHref({ brand: "", page: 1 })}
-            prefetch={false}
-            className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-              !filters.brandSlug
-                ? "border-zinc-900 bg-zinc-900 text-white"
-                : "border-zinc-200 bg-white text-zinc-700"
-            }`}
-          >
-            All brands
-          </Link>
-          {brands.map((brand) => {
-            const active = filters.brandSlug === brand.slug;
-            return (
-              <Link
-                key={brand.id}
-                href={buildHref({ brand: brand.slug, page: 1 })}
-                prefetch={false}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  active
-                    ? "border-zinc-900 bg-zinc-900 text-white"
-                    : "border-zinc-200 bg-white text-zinc-700"
-                }`}
-              >
-                {brand.name}
-              </Link>
-            );
-          })}
-        </div>
+        <MobileFilterDropdowns
+          basePath={basePath}
+          hidePrice={hidePrice}
+          priceBuckets={priceBuckets}
+          storageOptions={storageOptions}
+          brands={brands}
+          filters={{
+            q: filters.q,
+            brandSlug: filters.brandSlug,
+            minPrice: filters.minPrice,
+            maxPrice: filters.maxPrice,
+            network: filters.network || "",
+            storage: filters.storage || "",
+            sort: filters.sort,
+          }}
+        />
 
         {!hidePrice && (
         <details className="rounded-2xl border border-zinc-200 bg-white p-3.5">

@@ -205,8 +205,8 @@ async function main() {
     createdOrder?.deliveryFee === 199 &&
       createdOrder?.platformFee === 250 &&
       createdOrder?.buyerTotal === 25449 &&
-      createdOrder?.sellerPayout === 24551,
-    "Order stores ₹199 delivery + ₹250 platform fee for buyer & seller"
+      createdOrder?.sellerPayout === 24750,
+    "Order stores ₹199 delivery + ₹250 platform fee for buyer & ₹250 platform fee only for seller"
   );
 
   const reservedProd = await prisma.product.findUnique({ where: { id: liveProductId } });
@@ -436,6 +436,18 @@ async function main() {
   });
   assert(dpApproveRes.res.status === 200, "Admin approves phone for delivery flow");
 
+  const customerFeedRes = await buyer.fetch(`/?q=${encodeURIComponent("Smoke Delivery Phone")}`);
+  assert(
+    customerFeedRes.status === 200,
+    `Customer View (/) responds 200 for approved listing [status=${customerFeedRes.status}]`
+  );
+
+  const dealerFeedRes = await buyer.fetch(`/mobiles?q=${encodeURIComponent("Smoke Delivery Phone")}`);
+  assert(
+    dealerFeedRes.status === 200,
+    `Dealer Dashboard (/mobiles) responds 200 for approved listing [status=${dealerFeedRes.status}]`
+  );
+
   const dpOrderRes = await buyer.json("/api/orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -444,7 +456,10 @@ async function main() {
       buyerPhone: "9810001001",
     }),
   });
-  assert(dpOrderRes.res.status === 201, "Buyer places order for delivery flow");
+  assert(
+    dpOrderRes.res.status === 201,
+    `Buyer places order for delivery flow [status=${dpOrderRes.res.status}, err=${JSON.stringify(dpOrderRes.data)}]`
+  );
   const dpOrderId = (dpOrderRes.data.order as { id: string }).id;
 
   const dpAssignRes = await admin1.json(`/api/admin/orders/${dpOrderId}`, {
@@ -529,6 +544,23 @@ async function main() {
   assert(admin2Reports.status === 200, "Admin can access /admin/reports");
   const admin2DeliveryPage = await admin2.fetch("/admin/delivery");
   assert(admin2DeliveryPage.status === 200, "Admin can access /admin/delivery");
+
+  const admin2DeliveryDetail = await admin2.fetch(`/admin/delivery/${dp1User.id}`);
+  assert(admin2DeliveryDetail.status === 200, "Admin can access /admin/delivery/[id]");
+
+  const healthRes = await admin1.json("/api/health");
+  assert(healthRes.res.status === 200, "/api/health returns 200");
+
+  const cronUnauth = await admin1.fetch("/api/cron/subscriptions", { method: "POST" });
+  assert(cronUnauth.status === 401, "/api/cron/subscriptions rejects missing CRON_SECRET");
+
+  const cronAuth = await admin1.fetch("/api/cron/subscriptions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.CRON_SECRET || "8f55691e119535fad34c9385545237da6d465cb130c9d72ba95f2b46846c57b5"}`,
+    },
+  });
+  assert(cronAuth.status === 200, "/api/cron/subscriptions succeeds with CRON_SECRET");
 
   // Cleanup smoke test records
   await prisma.order.deleteMany({ where: { id: { in: [orderId, dpOrderId] } } });

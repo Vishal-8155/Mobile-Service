@@ -75,6 +75,10 @@ model User {
   cashVerifiedAt  DateTime?
   acceptedTermsAt DateTime?
   portalPinHash   String?
+  portalPinEnc    String?
+  altPhone        String?
+  bloodGroup      String?
+  livePhoto       String?
   passwordHash String
   passwordEnc  String?
   accountType  AccountType @default(USER)

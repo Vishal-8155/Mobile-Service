@@ -49,9 +49,9 @@ export default async function AdminReportsPage() {
   ]);
 
   const subscriptionRevenue = renewals.reduce((sum, r) => sum + r.amount, 0);
-  // Delivery fee (₹199) and Platform fee (₹250) are charged on both buyer & seller per active/completed order
+  // Delivery fee (₹199) is charged on buyer; Platform fee (₹250) is charged on both buyer & seller
   const deliveryFeeRevenue = orders.reduce(
-    (sum, o) => sum + o.deliveryFee * 2,
+    (sum, o) => sum + o.deliveryFee,
     0
   );
   const platformFeeRevenue = orders.reduce(

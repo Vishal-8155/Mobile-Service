@@ -215,7 +215,7 @@ export async function POST(req: Request) {
       });
 
       return created;
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     await prisma.notification.createMany({
       data: [

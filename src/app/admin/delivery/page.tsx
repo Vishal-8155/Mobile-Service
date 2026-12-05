@@ -9,6 +9,18 @@ export const metadata: Metadata = {
   title: "Delivery Partners",
 };
 
+function extractCity(address: string | null): string {
+  if (!address?.trim()) return "—";
+  const parts = address
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    return parts[parts.length - 2] || parts[parts.length - 1];
+  }
+  return parts[0] || "—";
+}
+
 export default async function AdminDeliveryPartnersPage() {
   const admin = await requireAdminPage();
 
@@ -20,16 +32,49 @@ export default async function AdminDeliveryPartnersPage() {
       name: true,
       username: true,
       phone: true,
+      altPhone: true,
+      email: true,
+      address: true,
+      bloodGroup: true,
+      livePhoto: true,
       passwordEnc: true,
       isActive: true,
-      _count: { select: { assignedDeliveries: true } },
+      assignedDeliveries: {
+        select: { status: true },
+      },
     },
   });
 
-  const rows = partners.map(({ passwordEnc, ...rest }) => ({
-    ...rest,
-    password: safeDecryptOtp(passwordEnc),
-  }));
+  const rows = partners.map(({ passwordEnc, assignedDeliveries, ...rest }, idx) => {
+    const total = assignedDeliveries.length;
+    const completedTrips = assignedDeliveries.filter(
+      (o) => o.status === "COMPLETED"
+    ).length;
+    const activeTrips = assignedDeliveries.filter(
+      (o) => o.status !== "COMPLETED" && o.status !== "CANCELLED"
+    ).length;
+    const nonCancelled = assignedDeliveries.filter(
+      (o) => o.status !== "CANCELLED"
+    ).length;
+    const performancePct =
+      nonCancelled > 0
+        ? Math.round((completedTrips / nonCancelled) * 100)
+        : rest.isActive
+          ? 100
+          : 0;
+    const codeNumber = String(partners.length - idx).padStart(3, "0");
+
+    return {
+      ...rest,
+      partnerCode: `PTR-${codeNumber}`,
+      city: extractCity(rest.address),
+      completedTrips,
+      activeTrips,
+      totalTrips: total,
+      performancePct,
+      password: safeDecryptOtp(passwordEnc),
+    };
+  });
 
   return (
     <AdminShell user={admin} activePath="/admin/delivery">
@@ -37,7 +82,7 @@ export default async function AdminDeliveryPartnersPage() {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900">Delivery Partners</h1>
           <p className="text-xs text-zinc-500">
-            Create and manage delivery partner accounts for `/delivery/login`
+            Manage rider accounts, performance, city coverage, and `/delivery/login` credentials
           </p>
         </div>
 

@@ -8,6 +8,7 @@ import { resolveProductImageUrl } from "@/backend/lib/phone-images";
 import { formatDateIST, formatIST } from "@/backend/lib/time";
 import { AppHeader } from "@/frontend/components/AppHeader";
 import { PortalPinSetupCard } from "@/frontend/components/PortalPinSetupCard";
+import { ShopLocationEditor } from "@/frontend/components/ShopLocationEditor";
 import { RemoveListingButton } from "@/frontend/components/RemoveListingButton";
 import { SubscriptionCountdown } from "@/frontend/components/SubscriptionCountdown";
 import {
@@ -163,6 +164,14 @@ export default async function AccountPage({
         </div>
 
         <PortalPinSetupCard hasPortalPin={user.hasPortalPin} />
+
+        <ShopLocationEditor
+          endpoint="/api/account/location"
+          initialAddress={user.address}
+          initialGoogleMapsUrl={user.googleMapsUrl}
+          initialLatitude={user.latitude}
+          initialLongitude={user.longitude}
+        />
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">

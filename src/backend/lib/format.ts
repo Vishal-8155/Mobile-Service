@@ -5,7 +5,7 @@ export const PLATFORM_FEE = 250;
 
 export function calculateOrderFees(productPrice: number) {
   const buyerTotal = productPrice + DELIVERY_FEE + PLATFORM_FEE;
-  const sellerPayout = Math.max(0, productPrice - DELIVERY_FEE - PLATFORM_FEE);
+  const sellerPayout = Math.max(0, productPrice - PLATFORM_FEE);
   return {
     deliveryFee: DELIVERY_FEE,
     platformFee: PLATFORM_FEE,

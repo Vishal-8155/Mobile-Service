@@ -1,0 +1,355 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  CheckCircle2,
+  Clock,
+  Headphones,
+  History,
+  KeyRound,
+  LayoutGrid,
+  MapPin,
+  Package,
+  Phone,
+  Truck,
+  User,
+} from "lucide-react";
+import { DeliveryAcceptSheet } from "@/frontend/components/delivery/DeliveryAcceptSheet";
+
+export interface DeliveryCardOrder {
+  id: string;
+  orderNumber: string;
+  productTitle: string;
+  ram: string;
+  storage: string;
+  status: string;
+  statusLabel: string;
+  statusBadgeClass: string;
+  codAmountFormatted: string;
+  assignedDateFormatted: string;
+  sellerShop: string;
+  sellerName: string;
+  sellerAddress: string | null;
+  sellerPhone: string | null;
+  sellerMapUrl: string | null;
+  buyerShop: string;
+  buyerName: string;
+  buyerAddress: string | null;
+  buyerPhone: string | null;
+  buyerMapUrl: string | null;
+}
+
+export function DeliveryDashboardClient({
+  partnerName,
+  orders,
+}: {
+  partnerName: string;
+  orders: DeliveryCardOrder[];
+}) {
+  const [tab, setTab] = useState<"ASSIGNED" | "IN_PROGRESS" | "DELIVERED">(
+    "ASSIGNED"
+  );
+  const [showSupport, setShowSupport] = useState(false);
+
+  const assignedList = orders.filter(
+    (o) =>
+      o.status === "PICKUP_ASSIGNED" ||
+      o.status === "PICKUP_VERIFICATION_PENDING"
+  );
+  const inProgressList = orders.filter(
+    (o) => o.status === "COLLECTED" || o.status === "HANDOVER_PENDING"
+  );
+  const deliveredList = orders.filter((o) => o.status === "COMPLETED");
+
+  const activeItems =
+    tab === "ASSIGNED"
+      ? assignedList
+      : tab === "IN_PROGRESS"
+        ? inProgressList
+        : deliveredList;
+
+  const firstOtpOrder = assignedList[0] ?? inProgressList[0] ?? null;
+
+  return (
+    <div className="space-y-6">
+      {/* Rider Hero Card (Light Mode, Gintaa/Rapido inspired) */}
+      <div className="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium text-emerald-100">
+              Welcome back, {partnerName}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-6">
+              <div>
+                <p className="text-[11px] text-emerald-100">Assigned Orders</p>
+                <p className="tabular-nums text-2xl font-bold">{orders.length}</p>
+              </div>
+              <div>
+                <p className="text-[11px] text-emerald-100">Pending Pickups</p>
+                <p className="tabular-nums text-2xl font-bold">
+                  {assignedList.length}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-emerald-100">In Progress</p>
+                <p className="tabular-nums text-2xl font-bold">
+                  {inProgressList.length}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-emerald-100">Completed</p>
+                <p className="tabular-nums text-2xl font-bold">
+                  {deliveredList.length}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="inline-flex items-center gap-2 rounded-2xl bg-black/20 px-3.5 py-2 text-xs font-semibold">
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-300" />
+            Status: ONLINE
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Tiles */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <button
+          type="button"
+          onClick={() => setTab("ASSIGNED")}
+          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
+        >
+          <LayoutGrid className="h-4 w-4 text-sky-600" />
+          <p className="text-xs font-bold text-zinc-900">My Deliveries</p>
+          <p className="text-[11px] text-zinc-500">Assigned &amp; pending</p>
+        </button>
+
+        <Link
+          href={firstOtpOrder ? `/delivery/orders/${firstOtpOrder.id}` : "#"}
+          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
+        >
+          <KeyRound className="h-4 w-4 text-amber-600" />
+          <p className="text-xs font-bold text-zinc-900">OTP Verification</p>
+          <p className="text-[11px] text-zinc-500">
+            {firstOtpOrder ? "Verify active order" : "No active OTP"}
+          </p>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => setTab("DELIVERED")}
+          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
+        >
+          <History className="h-4 w-4 text-violet-600" />
+          <p className="text-xs font-bold text-zinc-900">Delivery History</p>
+          <p className="text-[11px] text-zinc-500">
+            {deliveredList.length} completed
+          </p>
+        </button>
+
+        <Link
+          href="/delivery/profile"
+          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40"
+        >
+          <User className="h-4 w-4 text-emerald-600" />
+          <p className="text-xs font-bold text-zinc-900">My Profile</p>
+          <p className="text-[11px] text-zinc-500">Partner KYC &amp; info</p>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => setShowSupport((s) => !s)}
+          className="col-span-2 flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 bg-white p-3.5 text-left transition hover:border-emerald-300 hover:bg-emerald-50/40 sm:col-span-1"
+        >
+          <Headphones className="h-4 w-4 text-zinc-600" />
+          <p className="text-xs font-bold text-zinc-900">Support</p>
+          <p className="text-[11px] text-zinc-500">Contact company Admin</p>
+        </button>
+      </div>
+
+      {showSupport && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-950">
+          <p className="font-bold">TRADe Operations Support</p>
+          <p className="mt-1 text-emerald-800">
+            For OTP regeneration, shop address help, or COD issues, contact Admin Operations directly.
+          </p>
+        </div>
+      )}
+
+      {/* Tabs: Assigned / In Progress / Delivered */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-bold text-zinc-900">
+          Today&apos;s Assigned Deliveries
+        </h2>
+        <div className="flex gap-1.5 rounded-xl border border-zinc-200 bg-white p-1">
+          {(
+            [
+              { key: "ASSIGNED", label: `Assigned (${assignedList.length})` },
+              {
+                key: "IN_PROGRESS",
+                label: `In Progress (${inProgressList.length})`,
+              },
+              { key: "DELIVERED", label: `Delivered (${deliveredList.length})` },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                tab === t.key
+                  ? "bg-emerald-600 text-white"
+                  : "text-zinc-600 hover:bg-zinc-100"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {activeItems.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-10 text-center text-xs text-zinc-500">
+          No deliveries in this tab right now.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {activeItems.map((ord) => (
+            <div
+              key={ord.id}
+              className="rounded-2xl border border-zinc-200 bg-white p-5 space-y-4 shadow-xs"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg bg-zinc-100 px-2.5 py-0.5 font-mono text-xs font-bold text-zinc-800">
+                      #{ord.orderNumber}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${ord.statusBadgeClass}`}
+                    >
+                      {ord.status === "COMPLETED" ? (
+                        <CheckCircle2 className="h-3 w-3" />
+                      ) : ord.status === "COLLECTED" ||
+                        ord.status === "HANDOVER_PENDING" ? (
+                        <Truck className="h-3 w-3" />
+                      ) : (
+                        <Clock className="h-3 w-3" />
+                      )}
+                      {ord.statusLabel}
+                    </span>
+                  </div>
+                  <h3 className="mt-2 flex items-center gap-1.5 text-base font-bold text-zinc-900">
+                    <Package className="h-4 w-4 text-emerald-600" />
+                    {ord.productTitle}
+                  </h3>
+                  <p className="text-xs text-zinc-500">
+                    {ord.ram} / {ord.storage} • Assigned: {ord.assignedDateFormatted}
+                  </p>
+                </div>
+
+                <div className="text-right">
+                  <p className="text-[11px] text-zinc-500">COD to Collect</p>
+                  <p className="tabular-nums text-base font-bold text-emerald-700">
+                    {ord.codAmountFormatted}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+                <div className="rounded-xl bg-zinc-50 p-3 space-y-1">
+                  <p className="font-semibold text-zinc-500">
+                    1. Pickup Shop: {ord.sellerShop}
+                  </p>
+                  <p className="text-zinc-600">{ord.sellerAddress || "—"}</p>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    {ord.sellerPhone && (
+                      <a
+                        href={`tel:${ord.sellerPhone}`}
+                        className="inline-flex items-center gap-1 font-medium text-zinc-800 underline"
+                      >
+                        <Phone className="h-3 w-3" />
+                        {ord.sellerPhone}
+                      </a>
+                    )}
+                    {ord.sellerMapUrl && (
+                      <a
+                        href={ord.sellerMapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
+                      >
+                        <MapPin className="h-3 w-3" />
+                        Get Directions
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-zinc-50 p-3 space-y-1">
+                  <p className="font-semibold text-zinc-500">
+                    2. Destination Shop: {ord.buyerShop}
+                  </p>
+                  <p className="text-zinc-600">{ord.buyerAddress || "—"}</p>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    {ord.buyerPhone && (
+                      <a
+                        href={`tel:${ord.buyerPhone}`}
+                        className="inline-flex items-center gap-1 font-medium text-zinc-800 underline"
+                      >
+                        <Phone className="h-3 w-3" />
+                        {ord.buyerPhone}
+                      </a>
+                    )}
+                    {ord.buyerMapUrl && (
+                      <a
+                        href={ord.buyerMapUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
+                      >
+                        <MapPin className="h-3 w-3" />
+                        Get Directions
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {ord.status === "PICKUP_ASSIGNED" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3">
+                  <div className="flex-1 min-w-[200px]">
+                    <DeliveryAcceptSheet
+                      orderId={ord.id}
+                      orderNumber={ord.orderNumber}
+                      sellerShop={ord.sellerShop}
+                      sellerAddress={ord.sellerAddress}
+                    />
+                  </div>
+                  <Link
+                    href={`/delivery/orders/${ord.id}`}
+                    className="rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+                  >
+                    View Details
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex items-center justify-end border-t border-zinc-100 pt-3">
+                  <Link
+                    href={`/delivery/orders/${ord.id}`}
+                    className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    {ord.status === "COMPLETED"
+                      ? "View Details"
+                      : "Verify OTP & Details →"}
+                  </Link>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

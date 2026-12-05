@@ -80,17 +80,27 @@ export default async function DeliveryOrderDetailPage({
 
         <div className="rounded-2xl border border-zinc-200 bg-white p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="font-mono text-xs text-zinc-500">
-                {order.orderNumber}
-              </p>
-              <h1 className="mt-1 text-xl font-bold text-zinc-900">
-                {order.productTitle}
-              </h1>
-              <p className="text-xs text-zinc-500">
-                {order.brandName} • {order.ram} • {order.storage} •{" "}
-                {order.condition}
-              </p>
+            <div className="flex items-start gap-3.5">
+              {order.productImage && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={order.productImage}
+                  alt={order.productTitle}
+                  className="h-16 w-16 shrink-0 rounded-xl border border-zinc-200 object-cover"
+                />
+              )}
+              <div>
+                <p className="font-mono text-xs text-zinc-500">
+                  {order.orderNumber}
+                </p>
+                <h1 className="mt-1 text-xl font-bold text-zinc-900">
+                  {order.productTitle}
+                </h1>
+                <p className="text-xs text-zinc-500">
+                  {order.brandName} • {order.ram} / {order.storage} •{" "}
+                  {order.condition}
+                </p>
+              </div>
             </div>
             <div className="text-right">
               <span
@@ -111,13 +121,21 @@ export default async function DeliveryOrderDetailPage({
           <div className="grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-2 text-xs">
             <div className="rounded-xl bg-zinc-50 p-4 space-y-1">
               <p className="font-semibold uppercase tracking-wider text-zinc-500">
-                1. Pickup Shop (Seller)
+                1. Pickup Details (Seller)
               </p>
               <p className="font-semibold text-zinc-900">
                 {order.seller.shopName}
               </p>
-              <p className="text-zinc-600">{order.seller.name}</p>
+              <p className="text-zinc-600">Contact: {order.seller.name}</p>
               <p className="text-zinc-600">{order.seller.address || "—"}</p>
+              <p className="text-[11px] text-zinc-500">
+                Pickup OTP:{" "}
+                <span className="font-semibold text-zinc-800">
+                  {order.pickupVerifiedAt
+                    ? `Verified (${formatIST(order.pickupVerifiedAt)} IST)`
+                    : "Pending"}
+                </span>
+              </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 {order.seller.phone && (
                   <a
@@ -144,13 +162,21 @@ export default async function DeliveryOrderDetailPage({
 
             <div className="rounded-xl bg-zinc-50 p-4 space-y-1">
               <p className="font-semibold uppercase tracking-wider text-zinc-500">
-                2. Destination Shop (Buyer)
+                2. Handover Details (Buyer)
               </p>
               <p className="font-semibold text-zinc-900">
                 {order.buyer.shopName}
               </p>
-              <p className="text-zinc-600">{order.buyer.name}</p>
+              <p className="text-zinc-600">Contact: {order.buyer.name}</p>
               <p className="text-zinc-600">{order.buyer.address || "—"}</p>
+              <p className="text-[11px] text-zinc-500">
+                Handover OTP:{" "}
+                <span className="font-semibold text-zinc-800">
+                  {order.handoverVerifiedAt
+                    ? `Verified (${formatIST(order.handoverVerifiedAt)} IST)`
+                    : "Pending"}
+                </span>
+              </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 {(order.buyerPhone || order.buyer.phone) && (
                   <a
