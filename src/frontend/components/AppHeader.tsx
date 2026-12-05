@@ -1,13 +1,14 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import {
   KeyRound,
   Monitor,
   PlusCircle,
-  Search,
   ShoppingBag,
   Shield,
 } from "lucide-react";
 import { isAdminRole, type CurrentUser } from "@/backend/lib/auth";
+import { HeaderSearchBar } from "./HeaderSearchBar";
 import { NotificationBell } from "./NotificationBell";
 import { ProfileAvatarMenu } from "./ProfileAvatarMenu";
 
@@ -74,22 +75,14 @@ export async function AppHeader({
           </nav>
         </div>
 
-        <form
-          method="GET"
-          action={searchAction}
-          className="hidden max-w-xs flex-1 items-center lg:flex"
-        >
-          <div className="relative w-full">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="search"
-              name="q"
-              defaultValue={searchQuery}
-              placeholder="Search mobile, brand, model, 128GB, 8GB..."
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+        <div className="hidden max-w-xs flex-1 items-center lg:flex">
+          <Suspense fallback={null}>
+            <HeaderSearchBar
+              initialQuery={searchQuery}
+              searchAction={searchAction}
             />
-          </div>
-        </form>
+          </Suspense>
+        </div>
 
         {/* Right side: Notification Bell -> Customer View (desktop/tablet) -> Profile Avatar */}
         <div className="flex shrink-0 items-center gap-2.5">
@@ -112,16 +105,12 @@ export async function AppHeader({
 
       {/* Compact search bar on mobile & tablet */}
       <div className="border-t border-zinc-100 px-4 py-2 lg:hidden">
-        <form method="GET" action={searchAction} className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
-          <input
-            type="search"
-            name="q"
-            defaultValue={searchQuery}
-            placeholder="Search mobile, brand, model, 128GB, 8GB..."
-            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+        <Suspense fallback={null}>
+          <HeaderSearchBar
+            initialQuery={searchQuery}
+            searchAction={searchAction}
           />
-        </form>
+        </Suspense>
       </div>
     </header>
   );
