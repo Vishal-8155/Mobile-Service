@@ -49,6 +49,11 @@ export default async function DeliveryDashboardPage() {
 
   const mapped: DeliveryCardOrder[] = orders.map((ord) => {
     const oStyle = ORDER_STATUS_STYLES[ord.status];
+    const pickupDone =
+      Boolean(ord.pickupVerifiedAt) ||
+      ord.status === "COLLECTED" ||
+      ord.status === "HANDOVER_PENDING" ||
+      ord.status === "COMPLETED";
     return {
       id: ord.id,
       orderNumber: ord.orderNumber,
@@ -58,6 +63,7 @@ export default async function DeliveryDashboardPage() {
       status: ord.status,
       statusLabel: oStyle.label,
       statusBadgeClass: oStyle.badgeClass,
+      pickupDone,
       codAmountFormatted: formatINR(
         ord.buyerTotal || ord.price + ord.deliveryFee + ord.platformFee
       ),
@@ -67,11 +73,11 @@ export default async function DeliveryDashboardPage() {
       sellerAddress: ord.seller.address,
       sellerPhone: ord.seller.phone,
       sellerMapUrl: buildGoogleMapsDirectionsUrl(ord.seller),
-      buyerShop: ord.buyer.shopName,
-      buyerName: ord.buyer.name,
-      buyerAddress: ord.buyer.address,
-      buyerPhone: ord.buyerPhone || ord.buyer.phone,
-      buyerMapUrl: buildGoogleMapsDirectionsUrl(ord.buyer),
+      buyerShop: pickupDone ? ord.buyer.shopName : "Locked until pickup",
+      buyerName: pickupDone ? ord.buyer.name : "",
+      buyerAddress: pickupDone ? ord.buyer.address : null,
+      buyerPhone: pickupDone ? ord.buyerPhone || ord.buyer.phone : null,
+      buyerMapUrl: pickupDone ? buildGoogleMapsDirectionsUrl(ord.buyer) : null,
     };
   });
 

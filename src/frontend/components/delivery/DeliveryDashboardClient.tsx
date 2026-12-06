@@ -9,6 +9,7 @@ import {
   History,
   KeyRound,
   LayoutGrid,
+  Lock,
   MapPin,
   Package,
   Phone,
@@ -26,6 +27,7 @@ export interface DeliveryCardOrder {
   status: string;
   statusLabel: string;
   statusBadgeClass: string;
+  pickupDone: boolean;
   codAmountFormatted: string;
   assignedDateFormatted: string;
   sellerShop: string;
@@ -288,32 +290,48 @@ export function DeliveryDashboardClient({
                 </div>
 
                 <div className="rounded-xl bg-zinc-50 p-3 space-y-1">
-                  <p className="font-semibold text-zinc-500">
-                    2. Destination Shop: {ord.buyerShop}
-                  </p>
-                  <p className="text-zinc-600">{ord.buyerAddress || "—"}</p>
-                  <div className="flex flex-wrap gap-3 pt-1">
-                    {ord.buyerPhone && (
-                      <a
-                        href={`tel:${ord.buyerPhone}`}
-                        className="inline-flex items-center gap-1 font-medium text-zinc-800 underline"
-                      >
-                        <Phone className="h-3 w-3" />
-                        {ord.buyerPhone}
-                      </a>
-                    )}
-                    {ord.buyerMapUrl && (
-                      <a
-                        href={ord.buyerMapUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
-                      >
-                        <MapPin className="h-3 w-3" />
-                        Get Directions
-                      </a>
-                    )}
-                  </div>
+                  {ord.pickupDone ? (
+                    <>
+                      <p className="font-semibold text-zinc-500">
+                        2. Destination Shop: {ord.buyerShop}
+                      </p>
+                      <p className="text-zinc-600">{ord.buyerAddress || "—"}</p>
+                      <div className="flex flex-wrap gap-3 pt-1">
+                        {ord.buyerPhone && (
+                          <a
+                            href={`tel:${ord.buyerPhone}`}
+                            className="inline-flex items-center gap-1 font-medium text-zinc-800 underline"
+                          >
+                            <Phone className="h-3 w-3" />
+                            {ord.buyerPhone}
+                          </a>
+                        )}
+                        {ord.buyerMapUrl && (
+                          <a
+                            href={ord.buyerMapUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
+                          >
+                            <MapPin className="h-3 w-3" />
+                            Get Directions
+                          </a>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex items-start gap-2 text-zinc-500">
+                      <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <div>
+                        <p className="font-semibold text-zinc-700">
+                          2. Destination Shop (Locked)
+                        </p>
+                        <p className="text-[11px] text-zinc-500">
+                          Buyer location &amp; contact details unlock after you verify the Seller Pickup OTP.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, MapPin, Phone } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Lock, MapPin, Phone } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
@@ -64,8 +64,16 @@ export default async function DeliveryOrderDetailPage({
   const needsHandoverOtp =
     order.status === "COLLECTED" || order.status === "HANDOVER_PENDING";
 
+  const canSeeBuyerDetails =
+    Boolean(order.pickupVerifiedAt) ||
+    order.status === "COLLECTED" ||
+    order.status === "HANDOVER_PENDING" ||
+    order.status === "COMPLETED";
+
   const pickupMap = buildGoogleMapsDirectionsUrl(order.seller);
-  const dropMap = buildGoogleMapsDirectionsUrl(order.buyer);
+  const dropMap = canSeeBuyerDetails
+    ? buildGoogleMapsDirectionsUrl(order.buyer)
+    : null;
 
   return (
     <DeliveryShell user={user} activePath="/delivery">
@@ -164,41 +172,57 @@ export default async function DeliveryOrderDetailPage({
               <p className="font-semibold uppercase tracking-wider text-zinc-500">
                 2. Handover Details (Buyer)
               </p>
-              <p className="font-semibold text-zinc-900">
-                {order.buyer.shopName}
-              </p>
-              <p className="text-zinc-600">Contact: {order.buyer.name}</p>
-              <p className="text-zinc-600">{order.buyer.address || "—"}</p>
-              <p className="text-[11px] text-zinc-500">
-                Handover OTP:{" "}
-                <span className="font-semibold text-zinc-800">
-                  {order.handoverVerifiedAt
-                    ? `Verified (${formatIST(order.handoverVerifiedAt)} IST)`
-                    : "Pending"}
-                </span>
-              </p>
-              <div className="flex flex-wrap gap-3 pt-1">
-                {(order.buyerPhone || order.buyer.phone) && (
-                  <a
-                    href={`tel:${order.buyerPhone || order.buyer.phone}`}
-                    className="inline-flex items-center gap-1 font-medium text-zinc-800 underline"
-                  >
-                    <Phone className="h-3 w-3" />
-                    {order.buyerPhone || order.buyer.phone}
-                  </a>
-                )}
-                {dropMap && (
-                  <a
-                    href={dropMap}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
-                  >
-                    <MapPin className="h-3 w-3" />
-                    Get Directions (Google Maps)
-                  </a>
-                )}
-              </div>
+              {canSeeBuyerDetails ? (
+                <>
+                  <p className="font-semibold text-zinc-900">
+                    {order.buyer.shopName}
+                  </p>
+                  <p className="text-zinc-600">Contact: {order.buyer.name}</p>
+                  <p className="text-zinc-600">{order.buyer.address || "—"}</p>
+                  <p className="text-[11px] text-zinc-500">
+                    Handover OTP:{" "}
+                    <span className="font-semibold text-zinc-800">
+                      {order.handoverVerifiedAt
+                        ? `Verified (${formatIST(order.handoverVerifiedAt)} IST)`
+                        : "Pending"}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    {(order.buyerPhone || order.buyer.phone) && (
+                      <a
+                        href={`tel:${order.buyerPhone || order.buyer.phone}`}
+                        className="inline-flex items-center gap-1 font-medium text-zinc-800 underline"
+                      >
+                        <Phone className="h-3 w-3" />
+                        {order.buyerPhone || order.buyer.phone}
+                      </a>
+                    )}
+                    {dropMap && (
+                      <a
+                        href={dropMap}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-emerald-700 underline"
+                      >
+                        <MapPin className="h-3 w-3" />
+                        Get Directions (Google Maps)
+                      </a>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="flex items-start gap-2 pt-1 text-zinc-500">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <div className="space-y-1">
+                    <p className="font-semibold text-zinc-800">
+                      Locked until Seller Pickup OTP is verified
+                    </p>
+                    <p className="text-[11px] text-zinc-500">
+                      Complete Step 1 (verify Seller Pickup OTP) to unlock the Buyer&apos;s shop address, phone number, and Google Maps directions.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
