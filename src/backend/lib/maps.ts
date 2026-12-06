@@ -1,3 +1,7 @@
+export function buildGoogleMapsPinUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
 export function buildGoogleMapsDirectionsUrl(input: {
   googleMapsUrl?: string | null;
   latitude?: number | null;
@@ -19,7 +23,9 @@ export function buildGoogleMapsDirectionsUrl(input: {
       return raw;
     }
 
-    const qCoordMatch = raw.match(/[?&](?:q|destination)=([-+]?\d+(?:\.\d+)?),([-+]?\d+(?:\.\d+)?)/i);
+    const qCoordMatch = raw.match(
+      /[?&](?:q|query|destination)=([-+]?\d+(?:\.\d+)?),([-+]?\d+(?:\.\d+)?)/i
+    );
     if (qCoordMatch) {
       return `https://www.google.com/maps/dir/?api=1&destination=${qCoordMatch[1]},${qCoordMatch[2]}`;
     }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MapPin, Save, Search } from "lucide-react";
+import { buildGoogleMapsPinUrl } from "@/backend/lib/maps";
 import { LocationPickerModal } from "@/frontend/components/admin/LocationPickerModal";
 
 export function ShopLocationEditor({
@@ -45,10 +46,11 @@ export function ShopLocationEditor({
       const lng = Number(pos.coords.longitude.toFixed(6));
       setLatitude(lat);
       setLongitude(lng);
-      setGoogleMapsUrl(
-        `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
-      );
+      setGoogleMapsUrl(buildGoogleMapsPinUrl(lat, lng));
       setLocating(false);
+      if (pos.coords.accuracy > 500) {
+        setPickerOpen(true);
+      }
     };
     const onFallbackOpenMap = () => {
       setLocating(false);
@@ -65,14 +67,14 @@ export function ShopLocationEditor({
             {
               enableHighAccuracy: false,
               timeout: 8000,
-              maximumAge: 60000,
+              maximumAge: 0,
             }
           );
         } else {
           onFallbackOpenMap();
         }
       },
-      { enableHighAccuracy: true, timeout: 6000 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   }
 
@@ -173,7 +175,7 @@ export function ShopLocationEditor({
             type="url"
             value={googleMapsUrl}
             onChange={(e) => setGoogleMapsUrl(e.target.value)}
-            placeholder="https://www.google.com/maps/dir/?api=1&destination=lat,lng"
+            placeholder="https://www.google.com/maps/search/?api=1&query=lat,lng"
             className="input"
           />
         </div>

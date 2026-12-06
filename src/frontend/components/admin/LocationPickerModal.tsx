@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LocateFixed, Loader2, MapPin, Search, X } from "lucide-react";
+import { buildGoogleMapsPinUrl } from "@/backend/lib/maps";
 
 const LeafletMapCanvas = dynamic(
   () =>
@@ -112,6 +113,12 @@ export function LocationPickerModal({
       setLat(nextLat);
       setLng(nextLng);
       await reverseGeocode(nextLat, nextLng);
+      if (pos.coords.accuracy > 500) {
+        const km = Math.max(0.5, Math.round((pos.coords.accuracy / 1000) * 10) / 10);
+        setInfoNote(
+          `Approximate network location (±${km} km). Search your shop or drag the pin to your exact location.`
+        );
+      }
       setLocating(false);
     };
 
@@ -125,7 +132,7 @@ export function LocationPickerModal({
               fallbackToIp(
                 "Exact GPS unavailable; centered near your area. Drag map pin to adjust."
               ),
-            { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 }
           );
         } else {
           fallbackToIp(
@@ -133,7 +140,7 @@ export function LocationPickerModal({
           );
         }
       },
-      { enableHighAccuracy: true, timeout: 6000 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
   }, [reverseGeocode]);
 
@@ -184,7 +191,7 @@ export function LocationPickerModal({
     onSelect({
       lat,
       lng,
-      mapsUrl: `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
+      mapsUrl: buildGoogleMapsPinUrl(lat, lng),
       label: addressLabel,
     });
     onClose();

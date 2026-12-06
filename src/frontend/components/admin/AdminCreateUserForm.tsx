@@ -13,6 +13,7 @@ import {
   Upload,
   UserPlus,
 } from "lucide-react";
+import { buildGoogleMapsPinUrl } from "@/backend/lib/maps";
 import { compressImageFile } from "@/frontend/lib/image-compress";
 import { LocationPickerModal } from "@/frontend/components/admin/LocationPickerModal";
 
@@ -28,6 +29,7 @@ export function AdminCreateUserForm() {
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState<string | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [qcFrontPhoto, setQcFrontPhoto] = useState("");
   const [shopBackPhoto, setShopBackPhoto] = useState("");
@@ -331,10 +333,17 @@ export function AdminCreateUserForm() {
                         const lng = Number(pos.coords.longitude.toFixed(6));
                         setLatitude(lat);
                         setLongitude(lng);
-                        setGoogleMapsUrl(
-                          `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
-                        );
+                        setGoogleMapsUrl(buildGoogleMapsPinUrl(lat, lng));
                         setLocating(false);
+                        if (pos.coords.accuracy > 500) {
+                          const km = Math.max(0.5, Math.round((pos.coords.accuracy / 1000) * 10) / 10);
+                          setLocationNote(
+                            `Approximate network location (±${km} km). Please verify or adjust the pin on the map.`
+                          );
+                          setLocationPickerOpen(true);
+                        } else {
+                          setLocationNote(null);
+                        }
                       };
                       const onFallbackOpenMap = () => {
                         setLocating(false);
@@ -351,14 +360,14 @@ export function AdminCreateUserForm() {
                               {
                                 enableHighAccuracy: false,
                                 timeout: 8000,
-                                maximumAge: 60000,
+                                maximumAge: 0,
                               }
                             );
                           } else {
                             onFallbackOpenMap();
                           }
                         },
-                        { enableHighAccuracy: true, timeout: 6000 }
+                        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
                       );
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
@@ -384,8 +393,25 @@ export function AdminCreateUserForm() {
                 className="input"
               />
               {latitude !== null && longitude !== null && (
-                <p className="mt-1 text-[11px] text-emerald-700">
-                  Location Locked: {latitude}, {longitude}
+                <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px]">
+                  <span className="text-emerald-700">
+                    Location Locked: {latitude}, {longitude}
+                  </span>
+                  {googleMapsUrl && (
+                    <a
+                      href={googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-emerald-700 underline"
+                    >
+                      Open Pin on Google Maps ↗
+                    </a>
+                  )}
+                </div>
+              )}
+              {locationNote && (
+                <p className="mt-1 text-[11px] font-medium text-amber-700">
+                  {locationNote}
                 </p>
               )}
               <LocationPickerModal
@@ -397,6 +423,7 @@ export function AdminCreateUserForm() {
                   setLatitude(loc.lat);
                   setLongitude(loc.lng);
                   setGoogleMapsUrl(loc.mapsUrl);
+                  setLocationNote(null);
                   if (!address.trim()) {
                     setAddress(loc.label);
                   }
