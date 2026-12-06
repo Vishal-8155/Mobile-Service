@@ -106,36 +106,10 @@ export function DeliveryDashboardClient({
     <div className="space-y-6">
       {/* Rider Hero Card (Light Mode, Gintaa/Rapido inspired) */}
       <div className="rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-emerald-100">
-              Welcome back, {partnerName}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-6">
-              <div>
-                <p className="text-[11px] text-emerald-100">Assigned Orders</p>
-                <p className="tabular-nums text-2xl font-bold">{orders.length}</p>
-              </div>
-              <div>
-                <p className="text-[11px] text-emerald-100">Pending Pickups</p>
-                <p className="tabular-nums text-2xl font-bold">
-                  {assignedList.length}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] text-emerald-100">In Progress</p>
-                <p className="tabular-nums text-2xl font-bold">
-                  {inProgressList.length}
-                </p>
-              </div>
-              <div>
-                <p className="text-[11px] text-emerald-100">Completed</p>
-                <p className="tabular-nums text-2xl font-bold">
-                  {deliveredList.length}
-                </p>
-              </div>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-emerald-50">
+            Welcome back, {partnerName}
+          </p>
 
           <button
             type="button"
@@ -144,7 +118,7 @@ export function DeliveryDashboardClient({
             aria-label="Toggle Online Status"
             disabled={togglingStatus}
             onClick={handleToggleOnline}
-            className={`inline-flex items-center gap-3 rounded-2xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2.5 rounded-2xl px-3.5 py-2 text-xs font-semibold transition ${
               isOnline ? "bg-black/25 hover:bg-black/35" : "bg-zinc-900/70 hover:bg-zinc-900/85"
             } disabled:opacity-60`}
           >
@@ -168,6 +142,31 @@ export function DeliveryDashboardClient({
               />
             </span>
           </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/15 pt-4 sm:grid-cols-4">
+          <div>
+            <p className="text-[11px] text-emerald-100">Assigned Orders</p>
+            <p className="tabular-nums text-2xl font-bold">{orders.length}</p>
+          </div>
+          <div>
+            <p className="text-[11px] text-emerald-100">Pending Pickups</p>
+            <p className="tabular-nums text-2xl font-bold">
+              {assignedList.length}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-emerald-100">In Progress</p>
+            <p className="tabular-nums text-2xl font-bold">
+              {inProgressList.length}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-emerald-100">Completed</p>
+            <p className="tabular-nums text-2xl font-bold">
+              {deliveredList.length}
+            </p>
+          </div>
         </div>
       </div>
 
