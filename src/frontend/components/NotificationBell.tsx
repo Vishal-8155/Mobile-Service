@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bell, Sparkles, X } from "lucide-react";
 import { playNotificationChime } from "@/frontend/lib/sound";
 
@@ -151,41 +152,44 @@ export function NotificationBell() {
         </div>
       )}
 
-      {liveToast && (
-        <div
-          role="status"
-          className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xl ring-1 ring-black/5 sm:bottom-6 sm:right-6"
-        >
-          <div className="flex items-start gap-3">
-            <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-              <Sparkles className="h-4 w-4" />
+      {liveToast &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="status"
+            className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xl ring-1 ring-black/5 sm:bottom-6 sm:right-6"
+          >
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-zinc-900">{liveToast.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-zinc-600">
+                  {liveToast.message}
+                </p>
+                {liveToast.link && (
+                  <Link
+                    href={liveToast.link}
+                    onClick={() => setLiveToast(null)}
+                    className="mt-2 inline-block text-xs font-semibold text-emerald-700 underline"
+                  >
+                    View Order →
+                  </Link>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLiveToast(null)}
+                aria-label="Dismiss notification"
+                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-zinc-900">{liveToast.title}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-zinc-600">
-                {liveToast.message}
-              </p>
-              {liveToast.link && (
-                <Link
-                  href={liveToast.link}
-                  onClick={() => setLiveToast(null)}
-                  className="mt-2 inline-block text-xs font-semibold text-emerald-700 underline"
-                >
-                  View Order →
-                </Link>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setLiveToast(null)}
-              aria-label="Dismiss notification"
-              className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
