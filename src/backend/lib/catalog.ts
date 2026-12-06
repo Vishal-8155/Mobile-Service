@@ -9,6 +9,19 @@ const getCachedBrands = unstable_cache(
   { revalidate: 300 }
 );
 
+const getCachedStockSummary = unstable_cache(
+  (excludeSellerId: string) =>
+    prisma.product.findMany({
+      where: {
+        status: "PUBLISHED",
+        ...(excludeSellerId ? { sellerId: { not: excludeSellerId } } : {}),
+      },
+      select: { price: true, brandId: true, storage: true, networkType: true },
+    }),
+  ["catalog-stock-summary"],
+  { revalidate: 30 }
+);
+
 export interface CatalogSearchParams {
   q?: string;
   brand?: string;
@@ -149,10 +162,7 @@ export async function getCatalogData(
 
   const [allBrands, stockSummary, total, rawProducts] = await Promise.all([
     getCachedBrands(),
-    prisma.product.findMany({
-      where: baseWhere,
-      select: { price: true, brandId: true, storage: true, networkType: true },
-    }),
+    getCachedStockSummary(excludeSellerId ?? ""),
     prisma.product.count({ where }),
     prisma.product.findMany({
       where,

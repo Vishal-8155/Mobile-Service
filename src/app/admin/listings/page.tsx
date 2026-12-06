@@ -13,17 +13,30 @@ export const metadata: Metadata = {
   title: "Marketplace Listings",
 };
 
-export default async function AdminListingsPage() {
-  const admin = await requireAdminPage();
+const PAGE_SIZE = 50;
 
-  const listings = await prisma.product.findMany({
-    orderBy: { createdAt: "desc" },
-    include: {
-      brand: { select: { name: true } },
-      seller: { select: { id: true, name: true, shopName: true, username: true } },
-      images: { orderBy: { sortOrder: "asc" }, take: 1 },
-    },
-  });
+export default async function AdminListingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const [admin, sp] = await Promise.all([requireAdminPage(), searchParams]);
+  const page = Math.max(1, Number.parseInt(sp.page || "1", 10) || 1);
+
+  const [totalCount, listings] = await Promise.all([
+    prisma.product.count(),
+    prisma.product.findMany({
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        brand: { select: { name: true } },
+        seller: { select: { id: true, name: true, shopName: true, username: true } },
+        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      },
+    }),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
     <AdminShell user={admin} activePath="/admin/listings">
@@ -125,6 +138,32 @@ export default async function AdminListingsPage() {
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between text-xs text-zinc-600">
+            <span>
+              Page {page} of {totalPages} ({totalCount} total)
+            </span>
+            <div className="flex gap-2">
+              {page > 1 && (
+                <Link
+                  href={`/admin/listings?page=${page - 1}`}
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-medium hover:bg-zinc-50"
+                >
+                  Previous
+                </Link>
+              )}
+              {page < totalPages && (
+                <Link
+                  href={`/admin/listings?page=${page + 1}`}
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-medium hover:bg-zinc-50"
+                >
+                  Next
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </AdminShell>
   );

@@ -13,11 +13,25 @@ export default async function AdminReportsPage() {
   const session = await getVerifiedSession();
   const canQuery = Boolean(session && isAdminRole(session.accountType));
 
-  const [admin, renewals, orders] = await Promise.all([
+  const [admin, renewalAgg, orderAgg, renewals, orders] = await Promise.all([
     requireAdminPage(),
+    canQuery
+      ? prisma.subscriptionRenewal.aggregate({
+          _sum: { amount: true },
+          _count: { id: true },
+        })
+      : Promise.resolve({ _sum: { amount: 0 }, _count: { id: 0 } }),
+    canQuery
+      ? prisma.order.aggregate({
+          where: { status: { not: "CANCELLED" } },
+          _sum: { deliveryFee: true, platformFee: true },
+          _count: { id: true },
+        })
+      : Promise.resolve({ _sum: { deliveryFee: 0, platformFee: 0 }, _count: { id: 0 } }),
     canQuery
       ? prisma.subscriptionRenewal.findMany({
           orderBy: { createdAt: "desc" },
+          take: 50,
           select: {
             id: true,
             amount: true,
@@ -34,6 +48,7 @@ export default async function AdminReportsPage() {
       ? prisma.order.findMany({
           where: { status: { not: "CANCELLED" } },
           orderBy: { createdAt: "desc" },
+          take: 50,
           select: {
             id: true,
             orderNumber: true,
@@ -48,16 +63,12 @@ export default async function AdminReportsPage() {
       : Promise.resolve([]),
   ]);
 
-  const subscriptionRevenue = renewals.reduce((sum, r) => sum + r.amount, 0);
+  const renewalCount = renewalAgg._count.id;
+  const orderCount = orderAgg._count.id;
+  const subscriptionRevenue = renewalAgg._sum.amount ?? 0;
   // Delivery fee (₹199) is charged on buyer; Platform fee (₹250) is charged on both buyer & seller
-  const deliveryFeeRevenue = orders.reduce(
-    (sum, o) => sum + o.deliveryFee,
-    0
-  );
-  const platformFeeRevenue = orders.reduce(
-    (sum, o) => sum + o.platformFee * 2,
-    0
-  );
+  const deliveryFeeRevenue = orderAgg._sum.deliveryFee ?? 0;
+  const platformFeeRevenue = (orderAgg._sum.platformFee ?? 0) * 2;
 
   const totalRevenue =
     subscriptionRevenue + deliveryFeeRevenue + platformFeeRevenue;
@@ -94,7 +105,7 @@ export default async function AdminReportsPage() {
 
           <div className="rounded-2xl border border-zinc-200 bg-white p-5">
             <p className="text-xs font-medium text-zinc-500">
-              Total Subscription Revenue ({renewals.length})
+              Total Subscription Revenue ({renewalCount})
             </p>
             <p className="tabular-nums mt-1 text-2xl font-bold text-zinc-900">
               {formatINR(subscriptionRevenue)}
@@ -103,7 +114,7 @@ export default async function AdminReportsPage() {
 
           <div className="rounded-2xl border border-zinc-200 bg-white p-5">
             <p className="text-xs font-medium text-zinc-500">
-              Total Delivery Fees Revenue ({orders.length} orders)
+              Total Delivery Fees Revenue ({orderCount} orders)
             </p>
             <p className="tabular-nums mt-1 text-2xl font-bold text-zinc-900">
               {formatINR(deliveryFeeRevenue)}
@@ -112,7 +123,7 @@ export default async function AdminReportsPage() {
 
           <div className="rounded-2xl border border-zinc-200 bg-white p-5">
             <p className="text-xs font-medium text-zinc-500">
-              Total Platform Fees Revenue ({orders.length} orders)
+              Total Platform Fees Revenue ({orderCount} orders)
             </p>
             <p className="tabular-nums mt-1 text-2xl font-bold text-zinc-900">
               {formatINR(platformFeeRevenue)}
@@ -163,7 +174,7 @@ export default async function AdminReportsPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section className="rounded-2xl border border-zinc-200 bg-white p-5">
             <h2 className="mb-3 text-sm font-bold text-zinc-900">
-              Subscription Purchases ({renewals.length})
+              Subscription Purchases ({renewalCount})
             </h2>
             <div className="max-h-96 divide-y divide-zinc-100 overflow-y-auto text-xs">
               {renewals.map((r) => (

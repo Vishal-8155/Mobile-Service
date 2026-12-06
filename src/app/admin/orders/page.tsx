@@ -24,15 +24,17 @@ const FILTER_OPTIONS = [
   { value: "CANCELLED", label: "Cancelled" },
 ];
 
+const PAGE_SIZE = 50;
+
 export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string }>;
+  searchParams: Promise<{ status?: string; q?: string; page?: string }>;
 }) {
-  const admin = await requireAdminPage();
-  const sp = await searchParams;
+  const [admin, sp] = await Promise.all([requireAdminPage(), searchParams]);
   const status = sp.status?.trim() || "";
   const q = sp.q?.trim() || "";
+  const page = Math.max(1, Number.parseInt(sp.page || "1", 10) || 1);
 
   const where: Prisma.OrderWhereInput = {
     ...(status === "ACTIVE"
@@ -52,14 +54,20 @@ export default async function AdminOrdersPage({
       : {}),
   };
 
-  const orders = await prisma.order.findMany({
-    where,
-    orderBy: { createdAt: "desc" },
-    include: {
-      buyer: { select: { shopName: true } },
-      seller: { select: { shopName: true } },
-    },
-  });
+  const [totalCount, orders] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: {
+        buyer: { select: { shopName: true } },
+        seller: { select: { shopName: true } },
+      },
+    }),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
     <AdminShell user={admin} activePath="/admin/orders">
@@ -173,6 +181,32 @@ export default async function AdminOrdersPage({
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between text-xs text-zinc-600">
+            <span>
+              Page {page} of {totalPages} ({totalCount} total)
+            </span>
+            <div className="flex gap-2">
+              {page > 1 && (
+                <Link
+                  href={`/admin/orders?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&page=${page - 1}`}
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-medium hover:bg-zinc-50"
+                >
+                  Previous
+                </Link>
+              )}
+              {page < totalPages && (
+                <Link
+                  href={`/admin/orders?status=${encodeURIComponent(status)}&q=${encodeURIComponent(q)}&page=${page + 1}`}
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-medium hover:bg-zinc-50"
+                >
+                  Next
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </AdminShell>
   );
