@@ -8,8 +8,17 @@ import type { AccountType, SubscriptionStatus } from "@prisma/client";
 import { prisma } from "./prisma";
 import { isSubscriptionActive, effectiveSubscriptionStatus } from "./subscription";
 
+export type AuthPortal = "user" | "admin" | "delivery";
 export const SESSION_COOKIE_NAME = "ms_session";
+export const ADMIN_SESSION_COOKIE_NAME = "ms_admin_session";
+export const DELIVERY_SESSION_COOKIE_NAME = "ms_delivery_session";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+export function getCookieNameForPortal(portal: AuthPortal): string {
+  if (portal === "admin") return ADMIN_SESSION_COOKIE_NAME;
+  if (portal === "delivery") return DELIVERY_SESSION_COOKIE_NAME;
+  return SESSION_COOKIE_NAME;
+}
 
 export function isAdminRole(accountType: AccountType): boolean {
   return accountType === "OWNER" || accountType === "SUPER_ADMIN";
@@ -122,9 +131,12 @@ export async function verifySessionToken(
   }
 }
 
-export async function setSessionCookie(token: string) {
+export async function setSessionCookie(
+  token: string,
+  portal: AuthPortal = "user"
+) {
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
+  cookieStore.set(getCookieNameForPortal(portal), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -133,29 +145,50 @@ export async function setSessionCookie(token: string) {
   });
 }
 
-export async function clearSessionCookie() {
+export async function clearSessionCookie(portal?: AuthPortal) {
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 0,
-  });
+  const names = portal
+    ? [getCookieNameForPortal(portal)]
+    : [SESSION_COOKIE_NAME, ADMIN_SESSION_COOKIE_NAME, DELIVERY_SESSION_COOKIE_NAME];
+  for (const name of names) {
+    cookieStore.set(name, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
+  }
 }
 
 export const getVerifiedSession = cache(
-  async (): Promise<SessionPayload | null> => {
+  async (portal: AuthPortal = "user"): Promise<SessionPayload | null> => {
     const cookieStore = await cookies();
-    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (!token) return null;
-    return verifySessionToken(token);
+    const candidateNames: string[] =
+      portal === "admin"
+        ? [ADMIN_SESSION_COOKIE_NAME, SESSION_COOKIE_NAME]
+        : portal === "delivery"
+          ? [DELIVERY_SESSION_COOKIE_NAME, SESSION_COOKIE_NAME]
+          : [SESSION_COOKIE_NAME, ADMIN_SESSION_COOKIE_NAME];
+
+    for (const name of candidateNames) {
+      const token = cookieStore.get(name)?.value;
+      if (!token) continue;
+      const verified = await verifySessionToken(token);
+      if (!verified) continue;
+      if (portal === "admin" && !isAdminRole(verified.accountType)) continue;
+      if (portal === "delivery" && verified.accountType !== "DELIVERY") continue;
+      if (portal === "user" && verified.accountType === "DELIVERY") continue;
+      return verified;
+    }
+    return null;
   }
 );
 
-export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const payload = await getVerifiedSession();
-  if (!payload) return null;
+export const getCurrentUser = cache(
+  async (portal: AuthPortal = "user"): Promise<CurrentUser | null> => {
+    const payload = await getVerifiedSession(portal);
+    if (!payload) return null;
 
   const [user, subscription] = await Promise.all([
     prisma.user.findUnique({
@@ -245,7 +278,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
         }
       : null,
   };
-});
+  }
+);
 
 export async function requireUserApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
@@ -282,15 +316,21 @@ export async function requireActiveUserApi(): Promise<
 export async function requireAdminApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser("admin");
   if (!user) {
     return {
-      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+      error: NextResponse.json(
+        { error: "Admin session expired or missing. Please sign in at /admin/login." },
+        { status: 401 }
+      ),
     };
   }
   if (!isAdminRole(user.accountType)) {
     return {
-      error: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+      error: NextResponse.json(
+        { error: "Forbidden: Admin session required. Please sign in at /admin/login." },
+        { status: 403 }
+      ),
     };
   }
   return { user };
@@ -299,7 +339,7 @@ export async function requireAdminApi(): Promise<
 export async function requireOwnerApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser("admin");
   if (!user) {
     return {
       error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
@@ -339,7 +379,7 @@ export async function requireActivePageUser(): Promise<CurrentUser> {
 }
 
 export async function requireAdminPage(): Promise<CurrentUser> {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser("admin");
   if (!user || !isAdminRole(user.accountType)) {
     redirect("/admin/login");
   }
@@ -349,7 +389,7 @@ export async function requireAdminPage(): Promise<CurrentUser> {
 export async function requireDeliveryApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser("delivery");
   if (!user) {
     return {
       error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
@@ -367,7 +407,7 @@ export async function requireDeliveryApi(): Promise<
 }
 
 export async function requireDeliveryPage(): Promise<CurrentUser> {
-  const user = await getCurrentUser();
+  const user = await getCurrentUser("delivery");
   if (!user || user.accountType !== "DELIVERY") {
     redirect("/delivery/login");
   }

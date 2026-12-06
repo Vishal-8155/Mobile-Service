@@ -94,6 +94,7 @@ export default async function AdminUsersPage({
                 <th className="px-4 py-3 font-semibold">Shop / Owner</th>
                 <th className="px-4 py-3 font-semibold">Username</th>
                 <th className="px-4 py-3 font-semibold">Password</th>
+                <th className="px-4 py-3 font-semibold">Portal PIN</th>
                 <th className="px-4 py-3 font-semibold">Account</th>
                 <th className="px-4 py-3 font-semibold">Subscription</th>
                 <th className="px-4 py-3 font-semibold">Expiry</th>
@@ -116,6 +117,12 @@ export default async function AdminUsersPage({
                     </td>
                     <td className="px-4 py-3">
                       <PasswordRevealCell password={safeDecryptOtp(u.passwordEnc)} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <PasswordRevealCell
+                        password={safeDecryptOtp(u.portalPinEnc)}
+                        fallbackText={u.portalPinHash ? "Set (manage)" : "Not set"}
+                      />
                     </td>
                     <td className="px-4 py-3">
                       <span

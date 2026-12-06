@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE = "ms_session";
+const ADMIN_SESSION_COOKIE = "ms_admin_session";
+const DELIVERY_SESSION_COOKIE = "ms_delivery_session";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -14,14 +16,25 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
-  if (!hasSession) {
-    if (pathname.startsWith("/admin")) {
+  const hasUser = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
+  const hasAdmin = Boolean(request.cookies.get(ADMIN_SESSION_COOKIE)?.value);
+  const hasDelivery = Boolean(request.cookies.get(DELIVERY_SESSION_COOKIE)?.value);
+
+  if (pathname.startsWith("/admin")) {
+    if (!hasAdmin && !hasUser) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
-    if (pathname.startsWith("/delivery")) {
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith("/delivery")) {
+    if (!hasDelivery && !hasUser) {
       return NextResponse.redirect(new URL("/delivery/login", request.url));
     }
+    return NextResponse.next();
+  }
+
+  if (!hasUser && !hasAdmin) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 

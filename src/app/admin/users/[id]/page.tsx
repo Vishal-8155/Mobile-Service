@@ -12,8 +12,8 @@ import { formatDateIST, formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { SubscriptionActions } from "@/frontend/components/admin/SubscriptionActions";
 import { UserCredentialsCard } from "@/frontend/components/admin/UserCredentialsCard";
+import { AdminPortalPinCard } from "@/frontend/components/admin/AdminPortalPinCard";
 import { ShopLocationEditor } from "@/frontend/components/ShopLocationEditor";
-import { PasswordRevealCell } from "@/frontend/components/admin/PasswordRevealCell";
 import {
   ORDER_STATUS_STYLES,
   PRODUCT_STATUS_STYLES,
@@ -182,30 +182,11 @@ export default async function AdminUserDetailPage({
           initialPassword={decryptedPassword}
         />
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-zinc-900">
-                Shop Owner Portal Security PIN
-              </h2>
-              <p className="text-xs text-zinc-500">
-                {user.portalPinHash
-                  ? "Shop owner has set up a Portal Security PIN."
-                  : "Shop owner has not set up a Portal PIN yet."}
-              </p>
-            </div>
-            {user.portalPinHash ? (
-              <PasswordRevealCell
-                password={decryptedPortalPin}
-                fallbackText="Set (update PIN to view)"
-              />
-            ) : (
-              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
-                Not Set
-              </span>
-            )}
-          </div>
-        </div>
+        <AdminPortalPinCard
+          userId={user.id}
+          initialPin={decryptedPortalPin}
+          hasPin={Boolean(user.portalPinHash)}
+        />
 
         <ShopLocationEditor
           endpoint={`/api/admin/users/${user.id}/location`}

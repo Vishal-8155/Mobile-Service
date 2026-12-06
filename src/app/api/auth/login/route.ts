@@ -140,7 +140,7 @@ export async function POST(req: Request) {
     accountType: user.accountType,
     tokenVersion: user.tokenVersion,
   });
-  await setSessionCookie(token);
+  await setSessionCookie(token, portal);
 
   return NextResponse.json({
     user: {

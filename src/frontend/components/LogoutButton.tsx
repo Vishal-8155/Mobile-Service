@@ -17,7 +17,16 @@ export function LogoutButton({
   async function handleLogout() {
     setLoading(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      const portal = redirectTo.startsWith("/admin")
+        ? "admin"
+        : redirectTo.startsWith("/delivery")
+          ? "delivery"
+          : "user";
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ portal }),
+      });
       router.push(redirectTo);
       router.refresh();
     } finally {
