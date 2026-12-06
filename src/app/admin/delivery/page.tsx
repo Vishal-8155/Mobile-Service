@@ -39,6 +39,7 @@ export default async function AdminDeliveryPartnersPage() {
       livePhoto: true,
       passwordEnc: true,
       isActive: true,
+      isOnline: true,
       assignedDeliveries: {
         select: { status: true },
       },

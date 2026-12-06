@@ -83,6 +83,7 @@ model User {
   passwordEnc  String?
   accountType  AccountType @default(USER)
   isActive     Boolean     @default(true)
+  isOnline     Boolean     @default(true)
   tokenVersion Int         @default(1)
   lastLoginAt  DateTime?
   createdAt    DateTime    @default(now())

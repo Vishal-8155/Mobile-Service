@@ -34,8 +34,8 @@ export default async function AdminOrderDetailPage({
     }),
     prisma.user.findMany({
       where: { accountType: "DELIVERY", isActive: true },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, phone: true },
+      orderBy: [{ isOnline: "desc" }, { name: "asc" }],
+      select: { id: true, name: true, phone: true, isOnline: true },
     }),
   ]);
 

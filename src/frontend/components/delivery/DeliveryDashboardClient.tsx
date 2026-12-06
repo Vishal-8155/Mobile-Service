@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   CheckCircle2,
@@ -44,15 +45,43 @@ export interface DeliveryCardOrder {
 
 export function DeliveryDashboardClient({
   partnerName,
+  initialIsOnline = true,
   orders,
 }: {
   partnerName: string;
+  initialIsOnline?: boolean;
   orders: DeliveryCardOrder[];
 }) {
+  const router = useRouter();
   const [tab, setTab] = useState<"ASSIGNED" | "IN_PROGRESS" | "DELIVERED">(
     "ASSIGNED"
   );
   const [showSupport, setShowSupport] = useState(false);
+  const [isOnline, setIsOnline] = useState(initialIsOnline);
+  const [togglingStatus, setTogglingStatus] = useState(false);
+
+  async function handleToggleOnline() {
+    if (togglingStatus) return;
+    const next = !isOnline;
+    setIsOnline(next);
+    setTogglingStatus(true);
+    try {
+      const res = await fetch("/api/delivery/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isOnline: next }),
+      });
+      if (!res.ok) {
+        setIsOnline(!next);
+        return;
+      }
+      router.refresh();
+    } catch {
+      setIsOnline(!next);
+    } finally {
+      setTogglingStatus(false);
+    }
+  }
 
   const assignedList = orders.filter(
     (o) =>
@@ -108,10 +137,37 @@ export function DeliveryDashboardClient({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-2xl bg-black/20 px-3.5 py-2 text-xs font-semibold">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-300" />
-            Status: ONLINE
-          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isOnline}
+            aria-label="Toggle Online Status"
+            disabled={togglingStatus}
+            onClick={handleToggleOnline}
+            className={`inline-flex items-center gap-3 rounded-2xl px-3.5 py-2 text-xs font-semibold transition ${
+              isOnline ? "bg-black/25 hover:bg-black/35" : "bg-zinc-900/70 hover:bg-zinc-900/85"
+            } disabled:opacity-60`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${
+                  isOnline ? "animate-pulse bg-emerald-300" : "bg-zinc-400"
+                }`}
+              />
+              <span>Status: {isOnline ? "ONLINE" : "OFFLINE"}</span>
+            </span>
+            <span
+              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                isOnline ? "bg-emerald-400" : "bg-zinc-600"
+              }`}
+            >
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                  isOnline ? "translate-x-4" : "translate-x-0.5"
+                }`}
+              />
+            </span>
+          </button>
         </div>
       </div>
 

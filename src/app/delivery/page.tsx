@@ -18,7 +18,12 @@ export const metadata: Metadata = {
 export default async function DeliveryDashboardPage() {
   const user = await requireDeliveryPage();
 
-  const orders = await prisma.order.findMany({
+  const [rider, orders] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { isOnline: true },
+    }),
+    prisma.order.findMany({
     where: { deliveryPartnerId: user.id },
     orderBy: { updatedAt: "desc" },
     include: {
@@ -45,7 +50,8 @@ export default async function DeliveryDashboardPage() {
         },
       },
     },
-  });
+  }),
+  ]);
 
   const mapped: DeliveryCardOrder[] = orders.map((ord) => {
     const oStyle = ORDER_STATUS_STYLES[ord.status];
@@ -83,7 +89,11 @@ export default async function DeliveryDashboardPage() {
 
   return (
     <DeliveryShell user={user} activePath="/delivery">
-      <DeliveryDashboardClient partnerName={user.name} orders={mapped} />
+      <DeliveryDashboardClient
+        partnerName={user.name}
+        initialIsOnline={rider?.isOnline ?? true}
+        orders={mapped}
+      />
     </DeliveryShell>
   );
 }

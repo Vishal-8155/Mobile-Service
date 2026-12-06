@@ -14,7 +14,7 @@ export function AdminOrderActions({
   orderId: string;
   status: OrderStatus;
   pickupPersonName: string | null;
-  deliveryPartners?: { id: string; name: string; phone: string | null }[];
+  deliveryPartners?: { id: string; name: string; phone: string | null; isOnline?: boolean }[];
   currentPartnerId?: string | null;
 }) {
   const router = useRouter();
@@ -89,7 +89,8 @@ export function AdminOrderActions({
               <option value="">-- Select Delivery Partner --</option>
               {deliveryPartners.map((dp) => (
                 <option key={dp.id} value={dp.id}>
-                  {dp.name} {dp.phone ? `(${dp.phone})` : ""}
+                  {dp.name} {dp.phone ? `(${dp.phone})` : ""} —{" "}
+                  {dp.isOnline === false ? "Offline" : "Online"}
                 </option>
               ))}
             </select>
