@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Award, CheckCircle2, Info, Laptop, Lock, ShoppingBag } from "lucide-react";
+import { Award, CheckCircle2, Info, Lock, ShoppingBag, Tablet } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
 import { requireActivePageUser } from "@/backend/lib/auth";
 import { AppHeader } from "@/frontend/components/AppHeader";
@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 const REWARD_TIERS = [
   {
     target: 100,
-    reward: "Business Laptop",
+    reward: "Business Tablet",
     purpose:
-      "Not a gift — provided as a dedicated business & marketing tool to make buying, selling, and managing your mobile shop inventory faster and easier.",
+      "Provided as a dedicated business & marketing tool to make buying, selling, and managing your mobile shop inventory faster and easier.",
     unlocked: true,
   },
   {
@@ -67,19 +67,19 @@ export default async function RewardsPage() {
           </Link>
         </div>
 
-        {/* Highlight Card for Active 100 Buy Mobiles -> Laptop Milestone */}
+        {/* Highlight Card for Active 100 Buy Mobiles -> Tablet Milestone */}
         <section className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-600 to-teal-700 p-6 text-white shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold">
-                <Laptop className="h-3.5 w-3.5" />
-                Active Milestone: 100 Buy Mobiles → Laptop
+                <Tablet className="h-3.5 w-3.5" />
+                Active Milestone: 100 Buy Mobiles → Tablet
               </span>
               <h2 className="text-xl font-bold">
-                Complete 100 Buy Mobiles to Receive a Business Laptop
+                Complete 100 Buy Mobiles to Receive a Business Tablet
               </h2>
               <p className="text-xs leading-relaxed text-emerald-50">
-                We do <strong>not</strong> give this as a personal gift — we provide a Laptop as a dedicated business &amp; marketing support tool so your shop can easily buy, sell, list phones, and grow your mobile business.
+                We provide a Tablet as a dedicated business &amp; marketing support tool so your shop can easily buy, sell, list phones, and grow your mobile business.
               </p>
             </div>
 
@@ -110,7 +110,7 @@ export default async function RewardsPage() {
         <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <p>
-            <strong>Business &amp; Marketing Purpose:</strong> Rewards are provided strictly to help partner shops manage listings, orders, and marketing operations smoothly — not as a personal gift.
+            <strong>Business &amp; Marketing Purpose:</strong> Rewards are provided strictly to help partner shops manage listings, orders, and marketing operations smoothly.
           </p>
         </div>
 
@@ -143,7 +143,7 @@ export default async function RewardsPage() {
                       <td className="px-5 py-4 font-semibold text-zinc-900">
                         {tier.unlocked ? (
                           <span className="inline-flex items-center gap-1.5 text-emerald-700">
-                            <Laptop className="h-4 w-4" />
+                            <Tablet className="h-4 w-4" />
                             {tier.reward}
                           </span>
                         ) : (
