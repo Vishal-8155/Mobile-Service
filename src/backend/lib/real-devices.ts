@@ -40,18 +40,18 @@ export const REAL_DEVICES: RealDeviceSeed[] = [
     ],
   },
   {
-    slug: "vivo-y200-5g-8gb-256gb-dark-purple",
+    slug: "vivo-y31-pro-5g-8gb-256gb-mocha-brown",
     brandName: "Vivo",
     brandSlug: "vivo",
-    title: "Vivo Y200 5G",
-    modelName: "V2307 (Aura Light)",
+    title: "Vivo Y31 Pro 5G",
+    modelName: "Y31 Pro 5G (Mocha Brown)",
     ram: "8GB",
     storage: "256GB",
     networkType: "5G",
     price: 18000,
     condition: "EXCELLENT",
     description:
-      "Display: 6.67-inch FHD+ AMOLED 120Hz | Processor: Qualcomm Snapdragon 4 Gen 1 5G | Camera: 64MP OIS Main + 2MP Depth with Smart Aura Light, 16MP Front | Battery: 4,800mAh with 44W FlashCharge | Features: In-Display Fingerprint, IR Blaster, Dual 5G SIM.",
+      "Display: 6.72-inch FHD+ 120Hz (1050 nits) | Processor: MediaTek Dimensity 7300 (4nm) 5G | Camera: 50MP Main + 2MP Depth with Aura Light (4K Video), 8MP Front | Battery: 6,500mAh with 44W FlashCharge (USB-C) | Features: Side-mounted Fingerprint, Bluetooth 5.4, Dual 5G SIM, Android 15 (Funtouch OS 15).",
     images: [
       "/uploads/real-devices/d2/01.jpeg",
       "/uploads/real-devices/d2/02.jpeg",
