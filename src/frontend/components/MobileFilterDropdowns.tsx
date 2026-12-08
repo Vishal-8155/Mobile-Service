@@ -20,6 +20,7 @@ export function MobileFilterDropdowns({
   hidePrice,
   priceBuckets,
   storageOptions,
+  ramOptions = [],
   brands,
   filters,
 }: {
@@ -27,6 +28,7 @@ export function MobileFilterDropdowns({
   hidePrice: boolean;
   priceBuckets: PriceBucket[];
   storageOptions: string[];
+  ramOptions?: string[];
   brands: BrandOption[];
   filters: {
     brandSlug: string;
@@ -34,6 +36,7 @@ export function MobileFilterDropdowns({
     maxPrice: string;
     network: string;
     storage: string;
+    ram?: string;
     sort: string;
     q?: string;
   };
@@ -47,6 +50,7 @@ export function MobileFilterDropdowns({
       maxPrice: filters.maxPrice,
       network: filters.network,
       storage: filters.storage,
+      ram: filters.ram || "",
       sort: filters.sort === "newest" ? "" : filters.sort,
       q: filters.q || "",
       ...overrides,
@@ -141,6 +145,20 @@ export function MobileFilterDropdowns({
               {st}
             </option>
           ))}
+      </select>
+
+      <select
+        aria-label="Filter by RAM"
+        value={filters.ram || ""}
+        onChange={(e) => navigate({ ram: e.target.value })}
+        className="w-full truncate rounded-xl border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium text-zinc-800 focus:border-emerald-500 focus:outline-none"
+      >
+        <option value="">All RAM</option>
+        {ramOptions.map((rm) => (
+          <option key={rm} value={rm}>
+            {rm} RAM
+          </option>
+        ))}
       </select>
 
       <select

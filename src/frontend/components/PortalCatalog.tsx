@@ -21,6 +21,7 @@ interface PortalCatalogProps {
   priceBuckets: DynamicPriceBucket[];
   brands: DynamicBrandOption[];
   storageOptions?: string[];
+  ramOptions?: string[];
   filters: {
     q?: string;
     brandSlug: string;
@@ -28,6 +29,7 @@ interface PortalCatalogProps {
     maxPrice: string;
     network?: string;
     storage?: string;
+    ram?: string;
     sort: string;
   };
 }
@@ -46,6 +48,7 @@ export function PortalCatalog({
   priceBuckets,
   brands,
   storageOptions = [],
+  ramOptions = [],
   filters,
 }: PortalCatalogProps) {
   function buildHref(overrides: {
@@ -54,6 +57,7 @@ export function PortalCatalog({
     maxPrice?: string;
     network?: string;
     storage?: string;
+    ram?: string;
     sort?: string;
     page?: number;
   }) {
@@ -63,6 +67,7 @@ export function PortalCatalog({
     const nextMax = overrides.maxPrice !== undefined ? overrides.maxPrice : filters.maxPrice;
     const nextNet = overrides.network !== undefined ? overrides.network : (filters.network || "");
     const nextStorage = overrides.storage !== undefined ? overrides.storage : (filters.storage || "");
+    const nextRam = overrides.ram !== undefined ? overrides.ram : (filters.ram || "");
     const nextSort = overrides.sort !== undefined ? overrides.sort : filters.sort;
 
     if (filters.q) params.set("q", filters.q);
@@ -71,6 +76,7 @@ export function PortalCatalog({
     if (!hidePrice && nextMax) params.set("maxPrice", nextMax);
     if (nextNet) params.set("network", nextNet);
     if (nextStorage) params.set("storage", nextStorage);
+    if (nextRam) params.set("ram", nextRam);
     if (nextSort && nextSort !== "newest") params.set("sort", nextSort);
     if (overrides.page && overrides.page > 1) params.set("page", String(overrides.page));
 
@@ -91,6 +97,7 @@ export function PortalCatalog({
       hasPriceFilter ||
       filters.network ||
       filters.storage ||
+      filters.ram ||
       filters.sort !== "newest"
   );
   const activeBrandObj = brands.find((b) => b.slug === filters.brandSlug);
@@ -235,6 +242,42 @@ export function PortalCatalog({
                   }`}
                 >
                   {st}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {ramOptions.length > 0 && (
+        <div className="space-y-2 border-t border-zinc-100 pt-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold text-zinc-900">RAM</h2>
+            {filters.ram && (
+              <Link
+                href={buildHref({ ram: "", page: 1 })}
+                prefetch={false}
+                className="text-xs font-medium text-emerald-700 hover:underline"
+              >
+                Reset
+              </Link>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ramOptions.map((rm) => {
+              const active = filters.ram === rm;
+              return (
+                <Link
+                  key={rm}
+                  href={buildHref({ ram: active ? "" : rm, page: 1 })}
+                  prefetch={false}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-emerald-600 text-white"
+                      : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
+                  }`}
+                >
+                  {rm}
                 </Link>
               );
             })}
@@ -389,6 +432,7 @@ export function PortalCatalog({
           hidePrice={hidePrice}
           priceBuckets={priceBuckets}
           storageOptions={storageOptions}
+          ramOptions={ramOptions}
           brands={brands}
           filters={{
             q: filters.q,
@@ -397,6 +441,7 @@ export function PortalCatalog({
             maxPrice: filters.maxPrice,
             network: filters.network || "",
             storage: filters.storage || "",
+            ram: filters.ram || "",
             sort: filters.sort,
           }}
         />

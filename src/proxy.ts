@@ -50,6 +50,7 @@ export const config = {
     "/mobiles/:path*",
     "/product/:path*",
     "/sell/:path*",
+    "/rewards/:path*",
     "/account/:path*",
     "/orders/:path*",
     "/admin/:path*",

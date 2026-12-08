@@ -35,9 +35,11 @@ export function AdminShell({
     { href: "/admin/delivery", label: "Delivery", icon: Truck },
     { href: "/admin/listings", label: "Listings", icon: Smartphone },
     { href: "/admin/orders", label: "Orders", icon: Package },
-    { href: "/admin/reports", label: "Reports", icon: BarChart3 },
     ...(user.accountType === "OWNER"
-      ? [{ href: "/admin/super-admins", label: "Admins", icon: ShieldCheck }]
+      ? [
+          { href: "/admin/reports", label: "Reports", icon: BarChart3 },
+          { href: "/admin/super-admins", label: "Admins", icon: ShieldCheck },
+        ]
       : []),
   ];
 

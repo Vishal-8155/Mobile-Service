@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  Award,
   LogOut,
   Monitor,
   PlusCircle,
@@ -124,6 +125,14 @@ export function ProfileAvatarMenu({
               >
                 <PlusCircle className="h-3.5 w-3.5 text-zinc-500" />
                 Sell Phone
+              </Link>
+              <Link
+                href="/rewards"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+              >
+                <Award className="h-3.5 w-3.5 text-amber-500" />
+                Rewards
               </Link>
               <Link
                 href="/"

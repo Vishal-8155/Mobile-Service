@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { prisma } from "@/backend/lib/prisma";
-import { getVerifiedSession, isAdminRole, requireAdminPage } from "@/backend/lib/auth";
+import { getVerifiedSession, requireAdminPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
 import { formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
@@ -10,11 +11,15 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminReportsPage() {
-  const session = await getVerifiedSession();
-  const canQuery = Boolean(session && isAdminRole(session.accountType));
+  const session = await getVerifiedSession("admin");
+  const canQuery = Boolean(session && session.accountType === "OWNER");
 
-  const [admin, renewalAgg, orderAgg, renewals, orders] = await Promise.all([
-    requireAdminPage(),
+  const admin = await requireAdminPage();
+  if (admin.accountType !== "OWNER") {
+    redirect("/admin");
+  }
+
+  const [renewalAgg, orderAgg, renewals, orders] = await Promise.all([
     canQuery
       ? prisma.subscriptionRenewal.aggregate({
           _sum: { amount: true },

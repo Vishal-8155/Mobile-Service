@@ -16,7 +16,7 @@ const getCachedStockSummary = unstable_cache(
         status: "PUBLISHED",
         ...(excludeSellerId ? { sellerId: { not: excludeSellerId } } : {}),
       },
-      select: { price: true, brandId: true, storage: true, networkType: true },
+      select: { price: true, brandId: true, storage: true, ram: true, networkType: true },
     }),
   ["catalog-stock-summary"],
   { revalidate: 30 }
@@ -29,6 +29,7 @@ export interface CatalogSearchParams {
   maxPrice?: string;
   network?: string;
   storage?: string;
+  ram?: string;
   sort?: string;
   page?: string;
 }
@@ -111,6 +112,7 @@ export async function getCatalogData(
   const brandSlug = sp.brand?.trim() || "";
   const network = sp.network === "4G" || sp.network === "5G" ? sp.network : "";
   const storage = sp.storage?.trim() || "";
+  const ram = sp.ram?.trim() || "";
   const minPriceNum =
     sp.minPrice !== undefined && sp.minPrice !== "" && Number.isFinite(Number(sp.minPrice))
       ? Number(sp.minPrice)
@@ -142,7 +144,8 @@ export async function getCatalogData(
       : {}),
     ...(brandSlug ? { brand: { slug: brandSlug } } : {}),
     ...(network ? { networkType: network } : {}),
-    ...(storage ? { storage } : {}),
+    ...(storage ? { storage: { equals: storage, mode: "insensitive" } } : {}),
+    ...(ram ? { ram: { equals: ram, mode: "insensitive" } } : {}),
     ...(minPriceNum !== undefined || maxPriceNum !== undefined
       ? {
           price: {
@@ -211,11 +214,19 @@ export async function getCatalogData(
     }))
     .filter((b) => b.count > 0 || b.slug === brandSlug);
 
-  const storageSet = new Set<string>();
+  const storageSet = new Set<string>(["32GB", "64GB", "128GB", "256GB"]);
   for (const item of stockSummary) {
     if (item.storage) storageSet.add(item.storage);
   }
   const storageOptions = Array.from(storageSet).sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true })
+  );
+
+  const ramSet = new Set<string>(["2GB", "3GB", "4GB", "6GB", "8GB"]);
+  for (const item of stockSummary) {
+    if (item.ram) ramSet.add(item.ram);
+  }
+  const ramOptions = Array.from(ramSet).sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true })
   );
 
@@ -228,6 +239,7 @@ export async function getCatalogData(
     priceBuckets,
     brands,
     storageOptions,
+    ramOptions,
     filters: {
       q,
       brandSlug,
@@ -235,6 +247,7 @@ export async function getCatalogData(
       maxPrice: maxPriceNum !== undefined ? String(maxPriceNum) : "",
       network,
       storage,
+      ram,
       sort,
     },
   };

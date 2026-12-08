@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import {
+  Award,
   KeyRound,
   Monitor,
   PlusCircle,
@@ -62,6 +63,13 @@ export async function AppHeader({
             >
               <PlusCircle className="h-4 w-4 text-zinc-500" strokeWidth={1.5} />
               Sell Phone
+            </Link>
+            <Link
+              href="/rewards"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900 lg:text-sm"
+            >
+              <Award className="h-4 w-4 text-amber-500" strokeWidth={1.75} />
+              Rewards
             </Link>
             {admin && (
               <Link
