@@ -84,6 +84,29 @@ export const REAL_DEVICES: RealDeviceSeed[] = [
       "/uploads/real-devices/d3/07.jpeg",
     ],
   },
+  {
+    slug: "samsung-galaxy-z-flip-4-5g-8gb-128gb-pink-gold",
+    brandName: "Samsung",
+    brandSlug: "samsung",
+    title: "Samsung Galaxy Z Flip 4 5G",
+    modelName: "SM-F721B (Pink Gold)",
+    ram: "8GB",
+    storage: "128GB",
+    networkType: "5G",
+    price: 16000,
+    condition: "EXCELLENT",
+    description:
+      "Main Display: 6.7-inch FHD+ Dynamic AMOLED 2X 120Hz Infinity Flex | Cover Display: 1.9-inch Super AMOLED | Processor: Qualcomm Snapdragon 8+ Gen 1 (4nm) | Camera: 12MP OIS Wide + 12MP Ultra-Wide Rear, 10MP Front | Battery: 3,700mAh with 25W Fast Wired & Wireless Charging | Build: Armor Aluminum, Gorilla Glass Victus+, IPX8 Water Resistant, Side Fingerprint.",
+    images: [
+      "/uploads/real-devices/d4/01.jpeg",
+      "/uploads/real-devices/d4/02.jpeg",
+      "/uploads/real-devices/d4/03.jpeg",
+      "/uploads/real-devices/d4/04.jpeg",
+      "/uploads/real-devices/d4/05.jpeg",
+      "/uploads/real-devices/d4/06.jpeg",
+      "/uploads/real-devices/d4/07.jpeg",
+    ],
+  },
 ];
 
 export async function replaceCatalogWithRealDevices(
