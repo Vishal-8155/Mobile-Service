@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
 import { logAdminAction } from "@/backend/lib/admin-audit";
+import { sendPushToUser } from "@/backend/lib/push";
 import {
   encryptOtp,
   generateOtpCode,
@@ -132,32 +133,43 @@ export async function POST(
       },
     });
 
-    await prisma.notification.createMany({
-      data: [
-        {
-          userId: order.sellerId,
-          title: "Pickup Assigned — Keep OTP Ready",
-          message: `${partnerName} is assigned to pick up ${order.productTitle} (${order.orderNumber}). Open the order to view your Pickup OTP.`,
-          link: `/orders/${order.id}`,
-        },
-        {
-          userId: order.buyerId,
-          title: "Pickup Partner Assigned",
-          message: `${partnerName} has been assigned to collect ${order.productTitle} (${order.orderNumber}) from the seller.`,
-          link: `/orders/${order.id}`,
-        },
-        ...(partnerId
-          ? [
-              {
-                userId: partnerId,
-                title: "New Delivery Assigned",
-                message: `Order ${order.orderNumber} (${order.productTitle}) has been assigned to you. Tap to accept & confirm pickup.`,
-                link: `/delivery/orders/${order.id}`,
-              },
-            ]
-          : []),
-      ],
-    });
+    await Promise.all([
+      prisma.notification.createMany({
+        data: [
+          {
+            userId: order.sellerId,
+            title: "Pickup Assigned — Keep OTP Ready",
+            message: `${partnerName} is assigned to pick up ${order.productTitle} (${order.orderNumber}). Open the order to view your Pickup OTP.`,
+            link: `/orders/${order.id}`,
+          },
+          {
+            userId: order.buyerId,
+            title: "Pickup Partner Assigned",
+            message: `${partnerName} has been assigned to collect ${order.productTitle} (${order.orderNumber}) from the seller.`,
+            link: `/orders/${order.id}`,
+          },
+          ...(partnerId
+            ? [
+                {
+                  userId: partnerId,
+                  title: "New Delivery Assigned",
+                  message: `Order ${order.orderNumber} (${order.productTitle}) has been assigned to you. Tap to accept & confirm pickup.`,
+                  link: `/delivery/orders/${order.id}`,
+                },
+              ]
+            : []),
+        ],
+      }),
+      ...(partnerId
+        ? [
+            sendPushToUser(partnerId, {
+              title: "New Delivery Assigned",
+              body: `Order ${order.orderNumber} (${order.productTitle}) assigned to you.`,
+              url: `/delivery/orders/${order.id}`,
+            }).catch(() => {}),
+          ]
+        : []),
+    ]);
 
     return NextResponse.json({ order: updated });
   }
@@ -219,6 +231,11 @@ export async function POST(
     }
     await Promise.all([
       prisma.notification.createMany({ data: notifications }),
+      sendPushToUser(partner.id, {
+        title: "New Delivery Assigned",
+        body: `Order ${order.orderNumber} (${order.productTitle}) has been assigned to you.`,
+        url: `/delivery/orders/${order.id}`,
+      }).catch(() => {}),
       logAdminAction({
         actorId: auth.user.id,
         actorName: actor,

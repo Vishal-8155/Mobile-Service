@@ -6,6 +6,20 @@ import { Sparkles, Upload, X } from "lucide-react";
 import { compressImageFile } from "@/frontend/lib/image-compress";
 import { calculateOrderFees, PLATFORM_FEE, formatINR } from "@/backend/lib/format";
 
+function isValidImeiLuhnClient(digits: string): boolean {
+  if (!/^\d{15}$/.test(digits)) return false;
+  let sum = 0;
+  for (let i = 0; i < 15; i++) {
+    let d = Number(digits[i]);
+    if (i % 2 === 1) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+  }
+  return sum % 10 === 0;
+}
+
 interface BrandOption {
   id: string;
   name: string;
@@ -60,6 +74,7 @@ export function SellForm({
   const [manufacturingDate, setManufacturingDate] = useState("");
   const [hasBilling, setHasBilling] = useState(false);
   const [billingPhoto, setBillingPhoto] = useState("");
+  const [imei, setImei] = useState("");
   const [portalPin, setPortalPin] = useState("");
   const [price, setPrice] = useState(
     initialListing ? String(initialListing.price) : ""
@@ -181,6 +196,7 @@ export function SellForm({
           manufacturingDate: manufacturingDate || undefined,
           hasBilling,
           billingPhoto: hasBilling ? billingPhoto || undefined : undefined,
+          imei: imei.trim() || undefined,
           portalPin: portalPin.trim() || undefined,
           price: Number(price),
           condition,
@@ -449,6 +465,36 @@ export function SellForm({
             </p>
           )}
         </div>
+
+        {!isEdit && (
+          <div className="sm:col-span-2">
+            <label className="mb-1.5 flex items-center justify-between text-xs font-medium text-zinc-700">
+              <span>Device IMEI (15 digits — dial *#06# to check)</span>
+              {imei.length === 15 && (
+                <span
+                  className={
+                    isValidImeiLuhnClient(imei)
+                      ? "text-emerald-600"
+                      : "text-rose-600"
+                  }
+                >
+                  {isValidImeiLuhnClient(imei)
+                    ? "Valid IMEI"
+                    : "Invalid IMEI checksum"}
+                </span>
+              )}
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={15}
+              value={imei}
+              onChange={(e) => setImei(e.target.value.replace(/\D/g, ""))}
+              placeholder="Optional for now — 15-digit IMEI (hashed on save, last 4 shown)"
+              className="input font-mono"
+            />
+          </div>
+        )}
 
         {!isEdit && !isAdminMode && (
           <div className="sm:col-span-2">

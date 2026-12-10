@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Bell,
+  BellOff,
   CheckCircle2,
   Clock,
   Headphones,
@@ -18,6 +20,17 @@ import {
   User,
 } from "lucide-react";
 import { DeliveryAcceptSheet } from "@/frontend/components/delivery/DeliveryAcceptSheet";
+
+function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i++) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray.buffer;
+}
 
 export interface DeliveryCardOrder {
   id: string;
@@ -60,6 +73,83 @@ export function DeliveryDashboardClient({
   const [showSupport, setShowSupport] = useState(false);
   const [isOnline, setIsOnline] = useState(initialIsOnline);
   const [togglingStatus, setTogglingStatus] = useState(false);
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window)
+    ) {
+      return;
+    }
+    navigator.serviceWorker
+      .getRegistration("/sw.js")
+      .then((reg) => reg?.pushManager.getSubscription())
+      .then((sub) => {
+        setPushSupported(true);
+        if (sub) setPushSubscribed(true);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleTogglePush() {
+    if (!pushSupported || pushBusy) return;
+    setPushBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        await fetch("/api/push/subscribe", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: existing.endpoint }),
+        });
+        await existing.unsubscribe();
+        setPushSubscribed(false);
+        return;
+      }
+
+      const keyRes = await fetch("/api/push/vapid-public-key");
+      const keyJson = (await keyRes.json()) as {
+        enabled?: boolean;
+        publicKey?: string | null;
+      };
+      if (!keyJson.enabled || !keyJson.publicKey) {
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        return;
+      }
+
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
+      });
+      const json = sub.toJSON();
+      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return;
+
+      const saveRes = await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          endpoint: json.endpoint,
+          keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+        }),
+      });
+      if (saveRes.ok) {
+        setPushSubscribed(true);
+      }
+    } catch {
+      // Ignore browser push rejection or unsupported environment
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   async function handleToggleOnline() {
     if (togglingStatus) return;
@@ -122,8 +212,30 @@ export function DeliveryDashboardClient({
             Welcome back, {partnerName}
           </p>
 
-          <button
-            type="button"
+          <div className="flex flex-wrap items-center gap-2">
+            {pushSupported && (
+              <button
+                type="button"
+                disabled={pushBusy}
+                onClick={handleTogglePush}
+                className="inline-flex items-center gap-1.5 rounded-2xl bg-black/20 px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/30 disabled:opacity-60"
+              >
+                {pushSubscribed ? (
+                  <>
+                    <Bell className="h-3.5 w-3.5 text-emerald-300" />
+                    <span>Alerts On</span>
+                  </>
+                ) : (
+                  <>
+                    <BellOff className="h-3.5 w-3.5 text-amber-200" />
+                    <span>Enable Alerts</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
             role="switch"
             aria-checked={isOnline}
             aria-label="Toggle Online Status"
@@ -153,6 +265,7 @@ export function DeliveryDashboardClient({
               />
             </span>
           </button>
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/15 pt-4 sm:grid-cols-4">

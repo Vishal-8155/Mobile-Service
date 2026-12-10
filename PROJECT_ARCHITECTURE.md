@@ -83,7 +83,8 @@ flowchart TD
 ```
 
 ### Delivery Portal features inside this workspace
-- **On-Duty Toggle (`/delivery`):** Riders switch **Online / Offline** so Admins know who is available before assigning pickups.
+- **On-Duty Toggle & Push Alerts (`/delivery`, `/sw.js`, `/api/push/*`):** Riders switch **Online / Offline** so Admins know who is available before assigning pickups, and can enable Web Push (VAPID) alerts stored in `PushSubscription` for instant assignment notifications.
+- **4-Point Pickup Inspection + Live Photo (`/delivery/orders/[id]`):** Before verifying Seller Pickup OTP, riders confirm 4 device-lock & condition checks (iCloud/FRP/MDM/EMI off, powers on, condition match, IMEI last-4 match) and upload a live pickup photo.
 - **3 Active Tabs (+ Returns):** **Assigned** (new pickups awaiting accept/OTP), **In Progress** (picked up, heading to buyer), **Returns** (assigned return pickups), and **Delivered** (completed history).
 - **Privacy Lock Until Pickup:** Buyer shop name, phone, and map directions stay hidden until the rider verifies the **Seller Pickup OTP**.
 - **COD Collection Calculation:** Shows the exact Cash on Delivery amount (`Phone Price + Rs. 199 Delivery Fee + Rs. 250 Platform Fee - Promo Discount`).

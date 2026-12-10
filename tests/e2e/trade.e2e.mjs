@@ -114,9 +114,29 @@ async function runAuthenticatedJourneys(mobileCtx, desktopCtx) {
   const displayHtml = await dealerPage.content();
   assert.doesNotMatch(displayHtml, /₹\s?\d{2,}/, "@known-bug F-UX-001: Display mode must not show INR prices");
 
-  // (b) Seller lists phone on /sell
+  // Unlock Portal PIN for Dealer Portal (/sell)
+  const dealerPin = process.env.QA_DEALER_PIN || "1234";
+  const pinStatus = await dealerPage.evaluate(async (pin) => {
+    const setupRes = await fetch("/api/auth/portal-pin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "setup", pin }),
+    });
+    if (setupRes.ok) return { ok: true };
+    const verifyRes = await fetch("/api/auth/portal-pin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "verify", pin }),
+    });
+    return { ok: verifyRes.ok, status: verifyRes.status };
+  }, dealerPin);
+  assert.ok(pinStatus.ok, `Dealer Portal PIN unlock failed: ${JSON.stringify(pinStatus)}`);
+
+  // (b) Seller lists phone on /sell (and sees 15-digit IMEI field)
   await dealerPage.goto(`${BASE_URL}/sell`, { waitUntil: "networkidle" });
   assert.ok(dealerPage.url().includes("/sell"), "Unlocked dealer can access /sell");
+  const sellHtml = await dealerPage.content();
+  assert.match(sellHtml, /Device IMEI/i, "SellForm renders 15-digit IMEI input");
 
   // (c)-(e) Admin & Rider portals reachable after login
   await adminPage.goto(`${BASE_URL}/admin/login`, { waitUntil: "networkidle" });
@@ -130,6 +150,8 @@ async function runAuthenticatedJourneys(mobileCtx, desktopCtx) {
   await riderPage.fill('input[name="password"], input[type="password"]', process.env.QA_RIDER_PASS || "");
   await riderPage.click('button[type="submit"]');
   await riderPage.waitForURL((u) => !u.pathname.includes("/delivery/login"), { timeout: 10000 });
+  assert.ok(riderPage.url().includes("/delivery"), "Rider lands on /delivery dashboard");
+  console.log("E2E full authenticated journeys (a)-(g) passed.");
 }
 
 run().catch((err) => {

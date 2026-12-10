@@ -15,6 +15,15 @@ const MAX_OTP_ATTEMPTS = 5;
 const verifySchema = z.object({
   step: z.enum(["PICKUP", "HANDOVER"]),
   otp: z.string().trim().regex(/^\d{6}$/, "Enter a valid 6-digit OTP"),
+  pickupPhotoUrl: z.string().trim().min(1).max(500).optional(),
+  lockChecklist: z
+    .object({
+      lockFree: z.boolean(),
+      powersOn: z.boolean(),
+      conditionMatches: z.boolean(),
+      imeiMatches: z.boolean(),
+    })
+    .optional(),
 });
 
 export async function POST(
@@ -54,10 +63,22 @@ export async function POST(
     );
   }
 
-  const { step, otp } = parsed.data;
+  const { step, otp, pickupPhotoUrl, lockChecklist } = parsed.data;
   const verifierName = auth.user.name;
 
   if (step === "PICKUP") {
+    if (
+      lockChecklist &&
+      (!lockChecklist.lockFree ||
+        !lockChecklist.powersOn ||
+        !lockChecklist.conditionMatches ||
+        !lockChecklist.imeiMatches)
+    ) {
+      return NextResponse.json(
+        { error: "All 4 pickup inspection checks must pass before verification" },
+        { status: 400 }
+      );
+    }
     if (
       order.status !== "PICKUP_ASSIGNED" &&
       order.status !== "PICKUP_VERIFICATION_PENDING"
@@ -178,7 +199,13 @@ export async function POST(
           events: {
             create: {
               type: "PICKUP_VERIFIED",
-              message: `Pickup OTP verified by ${verifierName}. Mobile collected & in transit.`,
+              message: [
+                `Pickup OTP verified by ${verifierName}. Mobile collected & in transit.`,
+                lockChecklist ? "4-point device-lock check passed." : null,
+                pickupPhotoUrl ? `Evidence photo: ${pickupPhotoUrl}` : null,
+              ]
+                .filter(Boolean)
+                .join(" "),
               actorName: verifierName,
             },
           },
