@@ -46,7 +46,7 @@ async function main() {
 
   await prisma.user.update({
     where: { username: "verma" },
-    data: { portalPinHash: null, portalPinEnc: null, acceptedTermsAt: null },
+    data: { portalPinHash: null, acceptedTermsAt: null },
   });
 
   const browser = await chromium.launch({ headless: true });
@@ -223,12 +223,11 @@ async function main() {
     const nairUser = await prisma.user.findUniqueOrThrow({ where: { username: "nair" } });
     const nairBackup = {
       portalPinHash: nairUser.portalPinHash,
-      portalPinEnc: nairUser.portalPinEnc,
       acceptedTermsAt: nairUser.acceptedTermsAt,
     };
     await prisma.user.update({
       where: { id: nairUser.id },
-      data: { portalPinHash: null, portalPinEnc: null, acceptedTermsAt: new Date() },
+      data: { portalPinHash: null, acceptedTermsAt: new Date() },
     });
 
     const anyBrand = await prisma.brand.findFirstOrThrow();
@@ -406,7 +405,7 @@ async function main() {
     await browser.close();
     await prisma.user.update({
       where: { username: "verma" },
-      data: { portalPinHash: null, portalPinEnc: null },
+      data: { portalPinHash: null },
     });
     await prisma.$disconnect();
   }

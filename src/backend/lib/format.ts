@@ -13,12 +13,13 @@ export function calculateOrderFees(productPrice: number, now: Date = new Date())
   const offerActive = isMonthlyOfferActive(now);
   const deliveryFee = offerActive ? PROMO_DELIVERY_FEE : DELIVERY_FEE;
   const platformFee = offerActive ? PROMO_PLATFORM_FEE : PLATFORM_FEE;
+  const sellerPayout = Math.max(0, productPrice - PLATFORM_FEE);
+  const maxSafeDiscount = deliveryFee + platformFee + Math.min(productPrice, PLATFORM_FEE);
   const promoDiscount = offerActive
-    ? Math.min(PROMO_MOBILE_DISCOUNT, productPrice)
+    ? Math.min(PROMO_MOBILE_DISCOUNT, productPrice, maxSafeDiscount)
     : 0;
   const discountedPrice = Math.max(0, productPrice - promoDiscount);
   const buyerTotal = discountedPrice + deliveryFee + platformFee;
-  const sellerPayout = Math.max(0, productPrice - PLATFORM_FEE);
   return {
     offerActive,
     deliveryFee,

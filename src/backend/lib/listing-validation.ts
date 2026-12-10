@@ -1,5 +1,6 @@
 import { ProductCondition } from "@prisma/client";
 import { z } from "zod";
+import { isValidImeiLuhn } from "./imei";
 
 export const listingSchema = z.object({
   brandId: z.string().min(1, "Brand is required"),
@@ -13,13 +14,29 @@ export const listingSchema = z.object({
   manufacturingDate: z.string().trim().optional().nullable(),
   hasBilling: z.boolean().default(false),
   billingPhoto: z.string().trim().optional().nullable(),
-  price: z.coerce.number().int().min(500, "Price must be at least ₹500"),
+  imei: z
+    .string()
+    .trim()
+    .refine((v) => !v || isValidImeiLuhn(v), "Enter a valid 15-digit IMEI")
+    .optional(),
+  price: z.coerce
+    .number()
+    .int()
+    .min(500, "Price must be at least ₹500")
+    .max(500000, "Price cannot exceed ₹5,00,000"),
   condition: z.nativeEnum(ProductCondition),
   description: z
     .string()
     .trim()
     .min(10, "Description must be at least 10 characters")
-    .max(3000),
+    .max(3000)
+    .refine(
+      (val) =>
+        !/(?:\+91[\s-]?)?[6-9]\d{9}/.test(val) &&
+        !/https?:\/\//i.test(val) &&
+        !/[a-z0-9._-]+@(?:upi|ybl|okhdfcbank|okicici|oksbi|axl|ibl)/i.test(val),
+      "Description must not contain phone numbers, UPI IDs, or external links"
+    ),
   specifications: z.string().trim().max(3000).optional().nullable(),
   portalPin: z.string().trim().optional(),
   images: z

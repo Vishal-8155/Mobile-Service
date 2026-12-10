@@ -8,6 +8,7 @@ import {
   getClientIp,
   verifyOtpCode,
 } from "@/backend/lib/security";
+import { SELLER_HOLD_DAYS } from "@/backend/lib/order-ledger";
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -88,13 +89,22 @@ export async function POST(
 
     const isMatch = verifyOtpCode(otp, order.pickupOtpEnc);
     if (!isMatch) {
-      const nextAttempts = order.pickupOtpAttempts + 1;
+      const claim = await prisma.order.updateMany({
+        where: { id: order.id, pickupOtpAttempts: { lt: 5 } },
+        data: { pickupOtpAttempts: { increment: 1 } },
+      });
+      if (claim.count === 0) {
+        return NextResponse.json(
+          {
+            error: "Maximum OTP attempts reached. Contact admin to regenerate Pickup OTP.",
+            remainingAttempts: 0,
+          },
+          { status: 429 }
+        );
+      }
+      const nextAttempts = Math.min(MAX_OTP_ATTEMPTS, order.pickupOtpAttempts + 1);
       const remainingAttempts = Math.max(0, MAX_OTP_ATTEMPTS - nextAttempts);
       await prisma.$transaction([
-        prisma.order.update({
-          where: { id: order.id },
-          data: { pickupOtpAttempts: nextAttempts },
-        }),
         prisma.otpVerification.create({
           data: {
             orderId: order.id,
@@ -211,13 +221,22 @@ export async function POST(
 
   const isMatch = verifyOtpCode(otp, order.handoverOtpEnc);
   if (!isMatch) {
-    const nextAttempts = order.handoverOtpAttempts + 1;
+    const claim = await prisma.order.updateMany({
+      where: { id: order.id, handoverOtpAttempts: { lt: 5 } },
+      data: { handoverOtpAttempts: { increment: 1 } },
+    });
+    if (claim.count === 0) {
+      return NextResponse.json(
+        {
+          error: "Maximum OTP attempts reached. Contact admin to regenerate Handover OTP.",
+          remainingAttempts: 0,
+        },
+        { status: 429 }
+      );
+    }
+    const nextAttempts = Math.min(MAX_OTP_ATTEMPTS, order.handoverOtpAttempts + 1);
     const remainingAttempts = Math.max(0, MAX_OTP_ATTEMPTS - nextAttempts);
     await prisma.$transaction([
-      prisma.order.update({
-        where: { id: order.id },
-        data: { handoverOtpAttempts: nextAttempts },
-      }),
       prisma.otpVerification.create({
         data: {
           orderId: order.id,
@@ -280,22 +299,40 @@ export async function POST(
         },
       ],
     });
-    return tx.order.update({
+    const handoverAt = new Date();
+    const holdUntil = new Date(
+      handoverAt.getTime() + SELLER_HOLD_DAYS * 24 * 60 * 60 * 1000
+    );
+    const updatedOrder = await tx.order.update({
       where: { id: order.id },
       data: {
         status: "COMPLETED",
+        paymentStatus: "COLLECTED",
         handoverOtpAttempts: 0,
-        handoverVerifiedAt: new Date(),
+        handoverVerifiedAt: handoverAt,
         handoverVerifiedBy: verifierName,
         events: {
           create: {
             type: "ORDER_COMPLETED",
-            message: `Handover OTP verified by ${verifierName}. Delivery completed.`,
+            message: `Handover OTP verified by ${verifierName}. COD collected & delivery completed.`,
             actorName: verifierName,
           },
         },
       },
     });
+    await tx.sellerPayout.upsert({
+      where: { orderId: order.id },
+      update: {},
+      create: {
+        orderId: order.id,
+        sellerId: order.sellerId,
+        amountPaise: order.sellerPayout * 100,
+        holdUntil,
+        status: "HELD",
+        note: `Held for ${SELLER_HOLD_DAYS}-day checking warranty window`,
+      },
+    });
+    return updatedOrder;
   });
 
   return NextResponse.json({ order: updated });

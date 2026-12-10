@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import {
   getVerifiedSession,
   isAdminRole,
-  requireActivePageUser,
+  requireDealerUnlockedPage,
 } from "@/backend/lib/auth";
 import { getCatalogData, type CatalogSearchParams } from "@/backend/lib/catalog";
 import { AppHeader } from "@/frontend/components/AppHeader";
@@ -22,7 +22,7 @@ export default async function MobilesPage({
     session && !isAdminRole(session.accountType) ? session.sub : undefined;
 
   const [user, catalog] = await Promise.all([
-    requireActivePageUser(),
+    requireDealerUnlockedPage(),
     session ? getCatalogData(sp, excludeSellerId) : Promise.resolve(null),
   ]);
 

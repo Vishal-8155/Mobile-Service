@@ -4,6 +4,9 @@ export async function verifyTurnstileToken(
 ): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      return { ok: false, error: "Bot verification is not configured" };
+    }
     return { ok: true, skipped: true };
   }
 

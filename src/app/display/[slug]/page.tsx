@@ -28,9 +28,24 @@ export default async function CustomerDisplayProductPage({
     requireActivePageUser(),
     prisma.product.findUnique({
       where: { slug },
-      include: {
-        brand: true,
-        images: { orderBy: { sortOrder: "asc" } },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        modelName: true,
+        ram: true,
+        storage: true,
+        networkType: true,
+        condition: true,
+        status: true,
+        usageDuration: true,
+        buyingDate: true,
+        manufacturingDate: true,
+        hasBilling: true,
+        description: true,
+        specifications: true,
+        brand: { select: { name: true, slug: true } },
+        images: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true } },
       },
     }),
     session
@@ -49,7 +64,6 @@ export default async function CustomerDisplayProductPage({
             ram: true,
             storage: true,
             networkType: true,
-            price: true,
             condition: true,
             status: true,
             brand: { select: { name: true, slug: true } },
@@ -205,10 +219,10 @@ export default async function CustomerDisplayProductPage({
         </div>
 
         <SimilarPhonesTabs
-          currentPrice={product.price}
+          currentPrice={0}
           currentBrandSlug={product.brand.slug}
           currentBrandName={product.brand.name}
-          phones={otherPhones}
+          phones={otherPhones.map((p) => ({ ...p, price: 0 }))}
           cardBasePath="/display"
           hidePrice
         />

@@ -75,20 +75,46 @@ export async function POST(
     parsed.data.reason || (isBuyer ? "Cancelled by buyer before pickup" : "Cancelled by admin");
 
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+    const claimed = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        status: { in: ["RECEIVED", "PICKUP_ASSIGNED", "PICKUP_VERIFICATION_PENDING"] },
+        pickupVerifiedAt: null,
+      },
       data: {
         status: "CANCELLED",
         cancelReason: reason,
-        events: {
-          create: {
-            type: "ORDER_CANCELLED",
-            message: `Order cancelled before pickup. Reason: ${reason}`,
-            actorName: auth.user.shopName || auth.user.name,
-          },
-        },
       },
     });
+    if (claimed.count !== 1) {
+      throw new Error("CONFLICT");
+    }
+
+    await tx.orderEvent.create({
+      data: {
+        orderId: order.id,
+        type: "ORDER_CANCELLED",
+        message: `Order cancelled before pickup. Reason: ${reason}`,
+        actorName: auth.user.shopName || auth.user.name,
+      },
+    });
+
+    const existingLedger = await tx.ledgerEntry.findMany({
+      where: { orderId: order.id },
+      select: { userId: true, entryType: true, direction: true, amountPaise: true },
+    });
+    if (existingLedger.length > 0) {
+      await tx.ledgerEntry.createMany({
+        data: existingLedger.map((entry) => ({
+          orderId: order.id,
+          userId: entry.userId,
+          entryType: `${entry.entryType}_REVERSAL`,
+          direction: entry.direction === "DEBIT" ? "CREDIT" : "DEBIT",
+          amountPaise: entry.amountPaise,
+          note: `Reversal for cancelled order ${order.orderNumber}: ${reason}`,
+        })),
+      });
+    }
 
     if (order.productId) {
       await tx.product.updateMany({

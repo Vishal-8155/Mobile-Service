@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
-import { decryptOtp } from "@/backend/lib/security";
 import { buildGoogleMapsDirectionsUrl } from "@/backend/lib/maps";
 import { formatINR } from "@/backend/lib/format";
 import { effectiveSubscriptionStatus } from "@/backend/lib/subscription";
@@ -60,22 +59,6 @@ export default async function AdminUserDetailPage({
 
   const eff = effectiveSubscriptionStatus(user.subscription);
   const sStyle = SUBSCRIPTION_STATUS_STYLES[eff];
-  let decryptedPassword: string | null = null;
-  if (user.passwordEnc) {
-    try {
-      decryptedPassword = decryptOtp(user.passwordEnc);
-    } catch {
-      decryptedPassword = null;
-    }
-  }
-  let decryptedPortalPin: string | null = null;
-  if (user.portalPinEnc) {
-    try {
-      decryptedPortalPin = decryptOtp(user.portalPinEnc);
-    } catch {
-      decryptedPortalPin = null;
-    }
-  }
   const directionsUrl = buildGoogleMapsDirectionsUrl({
     googleMapsUrl: user.googleMapsUrl,
     latitude: user.latitude,
@@ -179,12 +162,12 @@ export default async function AdminUserDetailPage({
         <UserCredentialsCard
           userId={user.id}
           username={user.username}
-          initialPassword={decryptedPassword}
+          initialPassword={null}
         />
 
         <AdminPortalPinCard
           userId={user.id}
-          initialPin={decryptedPortalPin}
+          initialPin={null}
           hasPin={Boolean(user.portalPinHash)}
         />
 

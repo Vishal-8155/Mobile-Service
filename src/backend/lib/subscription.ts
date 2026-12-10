@@ -33,7 +33,7 @@ export function computeRenewalDates(
       ? new Date(currentExpiry)
       : now;
   return {
-    startDate: now,
+    startDate: base,
     expiryDate: subscriptionExpiry(base, SUBSCRIPTION_DAYS),
   };
 }

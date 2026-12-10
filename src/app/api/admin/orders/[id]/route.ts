@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
+import { logAdminAction } from "@/backend/lib/admin-audit";
 import {
   encryptOtp,
   generateOtpCode,
@@ -20,6 +21,8 @@ const orderActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("reassign_delivery"),
     deliveryPartnerId: z.string().min(1, "Select a delivery partner"),
+    reason: z.string().trim().max(300).optional(),
+    forceOffline: z.boolean().optional(),
   }),
   z.object({
     action: z.literal("begin_pickup_verification"),
@@ -168,7 +171,7 @@ export async function POST(
     }
     const partner = await prisma.user.findUnique({
       where: { id: data.deliveryPartnerId },
-      select: { id: true, name: true, accountType: true, isActive: true },
+      select: { id: true, name: true, accountType: true, isActive: true, isOnline: true },
     });
     if (!partner || partner.accountType !== "DELIVERY" || !partner.isActive) {
       return NextResponse.json(
@@ -176,6 +179,13 @@ export async function POST(
         { status: 400 }
       );
     }
+    if (!partner.isOnline && !data.forceOffline) {
+      return NextResponse.json(
+        { error: "Selected delivery partner is currently OFFLINE. Pass forceOffline to override." },
+        { status: 409 }
+      );
+    }
+    const previousPartnerId = order.deliveryPartnerId;
     const updated = await prisma.order.update({
       where: { id: order.id },
       data: {
@@ -185,12 +195,42 @@ export async function POST(
         events: {
           create: {
             type: "DELIVERY_REASSIGNED",
-            message: `Delivery assigned to ${partner.name}.`,
+            message: `Delivery assigned to ${partner.name}.${data.reason ? ` Reason: ${data.reason}` : ""}`,
             actorName: actor,
           },
         },
       },
     });
+    const notifications = [
+      {
+        userId: partner.id,
+        title: "New Delivery Assigned",
+        message: `Order ${order.orderNumber} (${order.productTitle}) has been assigned to you.`,
+        link: `/delivery/orders/${order.id}`,
+      },
+    ];
+    if (previousPartnerId && previousPartnerId !== partner.id) {
+      notifications.push({
+        userId: previousPartnerId,
+        title: "Delivery Reassigned",
+        message: `Order ${order.orderNumber} (${order.productTitle}) was reassigned to another partner.`,
+        link: `/delivery`,
+      });
+    }
+    await Promise.all([
+      prisma.notification.createMany({ data: notifications }),
+      logAdminAction({
+        actorId: auth.user.id,
+        actorName: actor,
+        actorRole: auth.user.accountType,
+        action: "REASSIGN_DELIVERY",
+        targetType: "Order",
+        targetId: order.id,
+        reason: data.reason,
+        req,
+        metadata: { previousPartnerId, newPartnerId: partner.id },
+      }),
+    ]);
     return NextResponse.json({ order: updated });
   }
 
@@ -520,36 +560,77 @@ export async function POST(
     return NextResponse.json({ order: updated });
   }
 
-  // cancel
-  if (order.status === "COMPLETED" || order.status === "CANCELLED") {
+  if (data.action === "cancel") {
+  if (
+    order.status === "COLLECTED" ||
+    order.status === "HANDOVER_PENDING" ||
+    order.status === "COMPLETED" ||
+    order.status === "CANCELLED"
+  ) {
     return NextResponse.json(
-      { error: "Order is already closed" },
+      {
+        error:
+          order.status === "COLLECTED" || order.status === "HANDOVER_PENDING"
+            ? "Cannot cancel an order after pickup (COLLECTED / HANDOVER_PENDING). Use the return flow instead."
+            : "Order is already closed",
+      },
       { status: 409 }
     );
   }
 
   const updated = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        status: { in: ["RECEIVED", "PICKUP_ASSIGNED", "PICKUP_VERIFICATION_PENDING"] },
+        pickupVerifiedAt: null,
+      },
+      data: {
+        status: "CANCELLED",
+        cancelReason: data.reason,
+      },
+    });
+    if (claimed.count !== 1) {
+      throw new Error("CONFLICT");
+    }
+
+    await tx.orderEvent.create({
+      data: {
+        orderId: order.id,
+        type: "ORDER_CANCELLED",
+        message: `Order cancelled: ${data.reason}`,
+        actorName: actor,
+      },
+    });
+
+    const existingLedger = await tx.ledgerEntry.findMany({
+      where: { orderId: order.id },
+      select: { userId: true, entryType: true, direction: true, amountPaise: true },
+    });
+    if (existingLedger.length > 0) {
+      await tx.ledgerEntry.createMany({
+        data: existingLedger.map((entry) => ({
+          orderId: order.id,
+          userId: entry.userId,
+          entryType: `${entry.entryType}_REVERSAL`,
+          direction: entry.direction === "DEBIT" ? "CREDIT" : "DEBIT",
+          amountPaise: entry.amountPaise,
+          note: `Admin cancel reversal for ${order.orderNumber}: ${data.reason}`,
+        })),
+      });
+    }
+
     if (order.productId) {
       await tx.product.updateMany({
         where: { id: order.productId, status: "RESERVED" },
         data: { status: "PUBLISHED" },
       });
     }
-    return tx.order.update({
-      where: { id: order.id },
-      data: {
-        status: "CANCELLED",
-        cancelReason: data.reason,
-        events: {
-          create: {
-            type: "ORDER_CANCELLED",
-            message: `Order cancelled: ${data.reason}`,
-            actorName: actor,
-          },
-        },
-      },
-    });
+    return tx.order.findUniqueOrThrow({ where: { id: order.id } });
   });
 
   return NextResponse.json({ order: updated });
+  }
+
+  return NextResponse.json({ error: "Unsupported action" }, { status: 400 });
 }

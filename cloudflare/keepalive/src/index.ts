@@ -16,7 +16,9 @@ async function pingHealth(baseUrl: string): Promise<Response> {
 
 async function runSubscriptionCron(baseUrl: string): Promise<void> {
 	const secret = env.CRON_SECRET?.trim();
-	if (!secret) return;
+	if (!secret) {
+		throw new Error("CRON_SECRET is missing in keepalive worker environment");
+	}
 
 	const res = await fetch(`${baseUrl}/api/cron/subscriptions`, {
 		method: "POST",

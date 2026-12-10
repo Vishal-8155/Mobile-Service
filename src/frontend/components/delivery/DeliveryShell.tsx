@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PackageCheck, Truck, User } from "lucide-react";
 import type { CurrentUser } from "@/backend/lib/auth";
 import { LogoutButton } from "../LogoutButton";
+import { NotificationBell } from "../NotificationBell";
 
 export function DeliveryShell({
   user,
@@ -60,6 +61,7 @@ export function DeliveryShell({
           </div>
 
           <div className="flex items-center gap-3">
+            <NotificationBell />
             <span className="hidden text-xs font-medium text-zinc-600 sm:inline">
               {user.name}
             </span>

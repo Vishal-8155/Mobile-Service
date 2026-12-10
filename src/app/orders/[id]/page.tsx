@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, KeyRound } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
 import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
+import { isReturnWindowOpen } from "@/backend/lib/order-ledger";
 import { encryptOtp, generateOtpCode, safeDecryptOtp } from "@/backend/lib/security";
 import { formatIST } from "@/backend/lib/time";
 import { AppHeader } from "@/frontend/components/AppHeader";
@@ -93,11 +94,10 @@ export default async function OrderDetailPage({
     handoverExpiresAt = fresh.expiresAt;
   }
 
-  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-  const canReturnWithin7Days =
-    order.status === "COMPLETED" &&
-    Boolean(order.handoverVerifiedAt) &&
-    Date.now() - (order.handoverVerifiedAt?.getTime() ?? 0) <= SEVEN_DAYS_MS;
+  const canReturnWithin7Days = isReturnWindowOpen({
+    status: order.status,
+    handoverVerifiedAt: order.handoverVerifiedAt,
+  });
 
   const returnPickupOtpCode =
     (isBuyer || isAdmin) && order.returnStatus === "PICKUP_ASSIGNED"

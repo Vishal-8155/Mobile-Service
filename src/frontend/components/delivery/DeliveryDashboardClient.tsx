@@ -26,6 +26,7 @@ export interface DeliveryCardOrder {
   ram: string;
   storage: string;
   status: string;
+  returnStatus?: string;
   statusLabel: string;
   statusBadgeClass: string;
   pickupDone: boolean;
@@ -53,7 +54,7 @@ export function DeliveryDashboardClient({
   orders: DeliveryCardOrder[];
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"ASSIGNED" | "IN_PROGRESS" | "DELIVERED">(
+  const [tab, setTab] = useState<"ASSIGNED" | "IN_PROGRESS" | "RETURNS" | "DELIVERED">(
     "ASSIGNED"
   );
   const [showSupport, setShowSupport] = useState(false);
@@ -91,14 +92,24 @@ export function DeliveryDashboardClient({
   const inProgressList = orders.filter(
     (o) => o.status === "COLLECTED" || o.status === "HANDOVER_PENDING"
   );
-  const deliveredList = orders.filter((o) => o.status === "COMPLETED");
+  const returnsList = orders.filter(
+    (o) => o.returnStatus === "PICKUP_ASSIGNED" || o.returnStatus === "PICKED_UP"
+  );
+  const deliveredList = orders.filter(
+    (o) =>
+      o.status === "COMPLETED" &&
+      o.returnStatus !== "PICKUP_ASSIGNED" &&
+      o.returnStatus !== "PICKED_UP"
+  );
 
   const activeItems =
     tab === "ASSIGNED"
       ? assignedList
       : tab === "IN_PROGRESS"
         ? inProgressList
-        : deliveredList;
+        : tab === "RETURNS"
+          ? returnsList
+          : deliveredList;
 
   const firstOtpOrder = assignedList[0] ?? inProgressList[0] ?? null;
 
@@ -247,6 +258,7 @@ export function DeliveryDashboardClient({
                 key: "IN_PROGRESS",
                 label: `In Progress (${inProgressList.length})`,
               },
+              { key: "RETURNS", label: `Returns (${returnsList.length})` },
               { key: "DELIVERED", label: `Delivered (${deliveredList.length})` },
             ] as const
           ).map((t) => (

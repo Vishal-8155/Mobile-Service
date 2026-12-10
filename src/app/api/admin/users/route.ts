@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { hashPassword, requireAdminApi, verifyPassword } from "@/backend/lib/auth";
-import { encryptOtp, generatePersonalisedPassword, safeDecryptOtp } from "@/backend/lib/security";
+import { generatePersonalisedPassword } from "@/backend/lib/security";
 import {
   SUBSCRIPTION_DAYS,
   SUBSCRIPTION_PRICE,
@@ -31,7 +31,16 @@ const createUserSchema = z.object({
   latitude: z.coerce.number().optional().nullable(),
   longitude: z.coerce.number().optional().nullable(),
   gstNumber: z.string().trim().max(30).optional().nullable(),
-  idProof: z.string().trim().max(50).optional().nullable(),
+  idProof: z
+    .string()
+    .trim()
+    .max(50)
+    .refine(
+      (val) => !/^\d{4}[\s-]?\d{4}[\s-]?\d{4}$/.test(val),
+      "Do not store unmasked 12-digit Aadhaar numbers; mask first 8 digits or use PAN/GSTIN."
+    )
+    .optional()
+    .nullable(),
   idProofPhoto: z.string().trim().optional().nullable(),
   qcFrontPhoto: z.string().trim().optional().nullable(),
   shopBackPhoto: z.string().trim().optional().nullable(),
@@ -104,7 +113,6 @@ export async function GET() {
       name: true,
       shopName: true,
       username: true,
-      passwordEnc: true,
       email: true,
       phone: true,
       address: true,
@@ -133,9 +141,8 @@ export async function GET() {
     },
   });
 
-  const enriched = users.map(({ passwordEnc, ...u }) => ({
+  const enriched = users.map((u) => ({
     ...u,
-    password: safeDecryptOtp(passwordEnc),
     subscription: u.subscription
       ? {
           ...u.subscription,
@@ -269,7 +276,6 @@ export async function POST(req: Request) {
       cashVerifiedAt: now,
       acceptedTermsAt: null,
       passwordHash,
-      passwordEnc: encryptOtp(rawPassword),
       accountType: "USER",
       isActive: true,
       subscription: {

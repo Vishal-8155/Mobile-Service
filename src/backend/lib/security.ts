@@ -73,11 +73,13 @@ export function generateSecurePassword(length = 12): string {
 
 export function generatePersonalisedPassword(
   ownerName: string,
-  shopName: string
+  shopName = ""
 ): string {
-  const firstRaw = ownerName.trim().split(/\s+/)[0]?.replace(/[^a-zA-Z]/g, "") || "Trade";
+  const firstRaw =
+    ownerName.trim().split(/\s+/)[0]?.replace(/[^a-zA-Z]/g, "") || "Trade";
   const prefixBase = firstRaw.length >= 3 ? firstRaw.slice(0, 8) : "Trade";
-  const prefix = prefixBase.charAt(0).toUpperCase() + prefixBase.slice(1).toLowerCase();
+  const prefix =
+    prefixBase.charAt(0).toUpperCase() + prefixBase.slice(1).toLowerCase();
 
   const shopTokens = shopName
     .trim()
@@ -89,8 +91,12 @@ export function generatePersonalisedPassword(
       ? `${shopTokens[0][0]}${shopTokens[1][0]}`.toUpperCase()
       : (shopTokens[0]?.slice(0, 2) || "TR").toUpperCase();
 
-  const digits = crypto.randomInt(10, 100);
-  return `${prefix}@${initials}${digits}#`;
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  let suffix = "";
+  for (let i = 0; i < 6; i++) {
+    suffix += chars[crypto.randomInt(0, chars.length)];
+  }
+  return `${prefix}@${initials}${suffix}`;
 }
 
 export function getClientIp(req: Request): string {

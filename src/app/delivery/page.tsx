@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
+import { shouldMaskCompletedContacts } from "@/backend/lib/order-ledger";
 import { buildGoogleMapsDirectionsUrl } from "@/backend/lib/maps";
 import { formatIST } from "@/backend/lib/time";
 import { DeliveryShell } from "@/frontend/components/delivery/DeliveryShell";
@@ -28,6 +29,7 @@ export default async function DeliveryDashboardPage() {
       OR: [{ deliveryPartnerId: user.id }, { returnDeliveryPartnerId: user.id }],
     },
     orderBy: { updatedAt: "desc" },
+    take: 50,
     include: {
       seller: {
         select: {
@@ -62,6 +64,7 @@ export default async function DeliveryDashboardPage() {
       ord.status === "COLLECTED" ||
       ord.status === "HANDOVER_PENDING" ||
       ord.status === "COMPLETED";
+    const hideOldContacts = shouldMaskCompletedContacts(ord.status, ord.updatedAt);
     return {
       id: ord.id,
       orderNumber: ord.orderNumber,
@@ -69,6 +72,7 @@ export default async function DeliveryDashboardPage() {
       ram: ord.ram,
       storage: ord.storage,
       status: ord.status,
+      returnStatus: ord.returnStatus,
       statusLabel: oStyle.label,
       statusBadgeClass: oStyle.badgeClass,
       pickupDone,
@@ -78,14 +82,20 @@ export default async function DeliveryDashboardPage() {
       assignedDateFormatted: formatIST(ord.createdAt),
       sellerShop: ord.seller.shopName,
       sellerName: ord.seller.name,
-      sellerAddress: ord.seller.address,
-      sellerPhone: ord.seller.phone,
-      sellerMapUrl: buildGoogleMapsDirectionsUrl(ord.seller),
+      sellerAddress: hideOldContacts ? "Masked (>24h completed)" : ord.seller.address,
+      sellerPhone: hideOldContacts ? null : ord.seller.phone,
+      sellerMapUrl: hideOldContacts ? null : buildGoogleMapsDirectionsUrl(ord.seller),
       buyerShop: pickupDone ? ord.buyer.shopName : "Locked until pickup",
       buyerName: pickupDone ? ord.buyer.name : "",
-      buyerAddress: pickupDone ? ord.buyer.address : null,
-      buyerPhone: pickupDone ? ord.buyerPhone || ord.buyer.phone : null,
-      buyerMapUrl: pickupDone ? buildGoogleMapsDirectionsUrl(ord.buyer) : null,
+      buyerAddress: pickupDone
+        ? hideOldContacts
+          ? "Masked (>24h completed)"
+          : ord.buyer.address
+        : null,
+      buyerPhone:
+        pickupDone && !hideOldContacts ? ord.buyerPhone || ord.buyer.phone : null,
+      buyerMapUrl:
+        pickupDone && !hideOldContacts ? buildGoogleMapsDirectionsUrl(ord.buyer) : null,
     };
   });
 

@@ -86,12 +86,15 @@ model User {
   cashVerifiedAt  DateTime?
   acceptedTermsAt DateTime?
   portalPinHash   String?
-  portalPinEnc    String?
+  portalPinAttempts Int    @default(0)
+  portalPinLockedUntil DateTime?
   altPhone        String?
   bloodGroup      String?
+  emergencyContactName     String?
+  emergencyContactPhone    String?
+  riderAgreementAcceptedAt DateTime?
   livePhoto       String?
   passwordHash String
-  passwordEnc  String?
   accountType  AccountType @default(USER)
   isActive     Boolean     @default(true)
   isOnline     Boolean     @default(true)
@@ -109,6 +112,9 @@ model User {
   otpVerifications OtpVerification[]
   notifications    Notification[]
   ledgerEntries    LedgerEntry[]
+  sellerPayouts    SellerPayout[]
+  riderCashSettlements RiderCashSettlement[]
+  consentLogs      ConsentLog[]
 
   @@index([accountType, isActive])
 }
@@ -169,6 +175,9 @@ model Product {
   manufacturingDate DateTime?
   hasBilling     Boolean          @default(false)
   billingPhoto   String?
+  imeiHash       String?
+  imeiLast4      String?
+  imeiCheckStatus String          @default("UNCHECKED")
   verificationNote String?
   price          Int
   condition      ProductCondition
@@ -180,6 +189,7 @@ model Product {
 
   images ProductImage[]
   orders Order[]
+  imeiChecks ImeiCheckLog[]
 
   @@index([status, createdAt])
   @@index([brandId, status])
@@ -201,7 +211,7 @@ model ProductImage {
 model Order {
   id                     String      @id @default(cuid())
   orderNumber            String      @unique
-  idempotencyKey         String?     @unique
+  idempotencyKey         String?
   buyerId                String
   buyer                  User        @relation("BuyerOrders", fields: [buyerId], references: [id])
   sellerId               String
@@ -260,7 +270,9 @@ model Order {
   events        OrderEvent[]
   otpEvents     OtpVerification[]
   ledgerEntries LedgerEntry[]
+  payoutRecord  SellerPayout?
 
+  @@unique([buyerId, idempotencyKey])
   @@index([buyerId])
   @@index([sellerId])
   @@index([productId])
@@ -342,4 +354,88 @@ model LedgerEntry {
   @@index([orderId, createdAt])
   @@index([userId, createdAt])
   @@index([entryType, createdAt])
+}
+
+enum SellerPayoutStatus {
+  HELD
+  READY
+  PAID
+  CLAWED_BACK
+}
+
+model SellerPayout {
+  id          String             @id @default(cuid())
+  orderId     String             @unique
+  order       Order              @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  sellerId    String
+  seller      User               @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  amountPaise Int
+  holdUntil   DateTime
+  status      SellerPayoutStatus @default(HELD)
+  paidAt      DateTime?
+  note        String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([sellerId, status])
+  @@index([status, holdUntil])
+}
+
+model RiderCashSettlement {
+  id          String   @id @default(cuid())
+  riderId     String
+  rider       User     @relation(fields: [riderId], references: [id], onDelete: Restrict)
+  amountPaise Int
+  reference   String?
+  recordedBy  String
+  createdAt   DateTime @default(now())
+
+  @@index([riderId, createdAt])
+}
+
+model ImeiCheckLog {
+  id        String   @id @default(cuid())
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  imeiHash  String
+  imeiLast4 String
+  status    String
+  provider  String
+  reference String?
+  checkedBy String?
+  createdAt DateTime @default(now())
+
+  @@index([imeiHash, createdAt])
+  @@index([productId])
+}
+
+model ConsentLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  docType    String
+  docVersion String
+  docSha256  String
+  acceptedAt DateTime @default(now())
+  ipAddress  String?
+  userAgent  String?
+
+  @@index([userId, docType, acceptedAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actorName  String
+  actorRole  String
+  action     String
+  targetType String
+  targetId   String
+  reason     String?
+  ipAddress  String?
+  metadata   String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId, createdAt])
 }

@@ -2,7 +2,24 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+/** Refuse to run against anything that looks like a remote/production database. */
+function assertLocalDatabase() {
+  const url = process.env.DATABASE_URL ?? "";
+  const isLocal =
+    url.includes("127.0.0.1") ||
+    url.includes("localhost") ||
+    url.includes("@local");
+  if (!isLocal) {
+    console.error(
+      "ERROR: clean-for-production.ts may only run against a local database.\n" +
+        "DATABASE_URL does not look local. Aborting to protect production data."
+    );
+    process.exit(1);
+  }
+}
+
 async function main() {
+  assertLocalDatabase();
   const result = await prisma.$transaction(
     async (tx) => {
       const otpVerifications = await tx.otpVerification.deleteMany({});

@@ -583,8 +583,8 @@ async function main() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "setup", pin: "5678" }),
   });
-  const pinStored = await prisma.user.findUnique({ where: { id: newUserId }, select: { portalPinEnc: true } });
-  assert(pinSetupRes.res.status === 200 && Boolean(pinStored?.portalPinEnc), "Portal PIN setup stores portalPinEnc for Admin view");
+  const pinStored = await prisma.user.findUnique({ where: { id: newUserId }, select: { portalPinHash: true } });
+  assert(pinSetupRes.res.status === 200 && Boolean(pinStored?.portalPinHash), "Portal PIN setup stores hashed portalPinHash");
 
   const healthRes = await admin1.json("/api/health");
   assert(healthRes.res.status === 200, "/api/health returns 200");

@@ -74,21 +74,34 @@ export async function POST(
     );
   }
 
-  await prisma.order.update({
-    where: { id: order.id },
+  const updated = await prisma.order.updateMany({
+    where: {
+      id: order.id,
+      status: "COMPLETED",
+      returnStatus: "NONE",
+    },
     data: {
       returnStatus: "REQUESTED",
       returnReason: parsed.data.reason,
       returnNotes: parsed.data.notes || null,
       returnPhotoUrl: parsed.data.photoUrl || null,
       returnRequestedAt: new Date(),
-      events: {
-        create: {
-          type: "RETURN_REQUESTED",
-          message: `Buyer requested a 7-day checking warranty return. Reason: ${parsed.data.reason}`,
-          actorName: auth.user.shopName || auth.user.name,
-        },
-      },
+    },
+  });
+
+  if (updated.count !== 1) {
+    return NextResponse.json(
+      { error: "A return request has already been submitted for this order" },
+      { status: 409 }
+    );
+  }
+
+  await prisma.orderEvent.create({
+    data: {
+      orderId: order.id,
+      type: "RETURN_REQUESTED",
+      message: `Buyer requested a 7-day checking warranty return. Reason: ${parsed.data.reason}`,
+      actorName: auth.user.shopName || auth.user.name,
     },
   });
 

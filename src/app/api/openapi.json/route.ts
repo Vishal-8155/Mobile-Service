@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/backend/lib/auth";
 
 export async function GET() {
+  if (process.env.NODE_ENV === "production") {
+    const auth = await requireAdminApi();
+    if (auth.error) return auth.error;
+  }
+
   const spec = {
     openapi: "3.1.0",
     info: {

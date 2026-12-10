@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
-import { safeDecryptOtp } from "@/backend/lib/security";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { DeliveryPartnerManager } from "@/frontend/components/admin/DeliveryPartnerManager";
 
@@ -37,7 +36,6 @@ export default async function AdminDeliveryPartnersPage() {
       address: true,
       bloodGroup: true,
       livePhoto: true,
-      passwordEnc: true,
       isActive: true,
       isOnline: true,
       assignedDeliveries: {
@@ -46,7 +44,7 @@ export default async function AdminDeliveryPartnersPage() {
     },
   });
 
-  const rows = partners.map(({ passwordEnc, assignedDeliveries, ...rest }, idx) => {
+  const rows = partners.map(({ assignedDeliveries, ...rest }, idx) => {
     const total = assignedDeliveries.length;
     const completedTrips = assignedDeliveries.filter(
       (o) => o.status === "COMPLETED"
@@ -73,7 +71,7 @@ export default async function AdminDeliveryPartnersPage() {
       activeTrips,
       totalTrips: total,
       performancePct,
-      password: safeDecryptOtp(passwordEnc),
+      password: null,
     };
   });
 

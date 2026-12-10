@@ -3,11 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { hashPassword, requireAdminApi } from "@/backend/lib/auth";
-import {
-  encryptOtp,
-  generateSecurePassword,
-  safeDecryptOtp,
-} from "@/backend/lib/security";
+import { generatePersonalisedPassword } from "@/backend/lib/security";
 
 const createPartnerSchema = z.object({
   name: z.string().trim().min(2, "Partner name is required").max(80),
@@ -53,7 +49,6 @@ export async function GET() {
       address: true,
       bloodGroup: true,
       livePhoto: true,
-      passwordEnc: true,
       isActive: true,
       lastLoginAt: true,
       createdAt: true,
@@ -62,10 +57,7 @@ export async function GET() {
   });
 
   return NextResponse.json({
-    partners: partners.map(({ passwordEnc, ...rest }) => ({
-      ...rest,
-      password: safeDecryptOtp(passwordEnc),
-    })),
+    partners: partners.map((rest) => ({ ...rest })),
   });
 }
 
@@ -122,7 +114,7 @@ export async function POST(req: Request) {
   const rawPassword =
     data.password && data.password.length >= 6
       ? data.password
-      : generateSecurePassword(10);
+      : generatePersonalisedPassword(data.name, "TRADe Delivery");
   const passwordHash = await hashPassword(rawPassword);
 
   const created = await prisma.user.create({
@@ -137,7 +129,6 @@ export async function POST(req: Request) {
       bloodGroup: data.bloodGroup?.trim() || null,
       livePhoto: data.livePhoto?.trim() || null,
       passwordHash,
-      passwordEnc: encryptOtp(rawPassword),
       accountType: "DELIVERY",
       isActive: true,
     },

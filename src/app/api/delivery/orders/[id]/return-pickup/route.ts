@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryApi } from "@/backend/lib/auth";
-import { safeDecryptOtp } from "@/backend/lib/security";
+import { verifyOtpCode } from "@/backend/lib/security";
 
 const returnPickupSchema = z.object({
   otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit Return Pickup OTP"),
@@ -70,7 +70,8 @@ export async function POST(
   }
 
   if (
-    order.returnPickupOtpExpiresAt &&
+    !order.returnPickupOtpEnc ||
+    !order.returnPickupOtpExpiresAt ||
     order.returnPickupOtpExpiresAt.getTime() < Date.now()
   ) {
     return NextResponse.json(
@@ -79,27 +80,31 @@ export async function POST(
     );
   }
 
-  const expectedOtp = safeDecryptOtp(order.returnPickupOtpEnc);
   const ipAddress =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
 
-  if (!expectedOtp || expectedOtp !== parsed.data.otp) {
-    await prisma.$transaction([
-      prisma.order.update({
-        where: { id: order.id },
-        data: { returnPickupOtpAttempts: { increment: 1 } },
-      }),
-      prisma.otpVerification.create({
-        data: {
-          orderId: order.id,
-          type: "RETURN_PICKUP",
-          verifierId: auth.user.id,
-          verifierName: auth.user.name,
-          success: false,
-          ipAddress,
-        },
-      }),
-    ]);
+  const isMatch = verifyOtpCode(parsed.data.otp, order.returnPickupOtpEnc);
+  if (!isMatch) {
+    const claimed = await prisma.order.updateMany({
+      where: { id: order.id, returnPickupOtpAttempts: { lt: 5 } },
+      data: { returnPickupOtpAttempts: { increment: 1 } },
+    });
+    if (claimed.count === 0) {
+      return NextResponse.json(
+        { error: "Maximum OTP attempts reached. Contact Admin." },
+        { status: 429 }
+      );
+    }
+    await prisma.otpVerification.create({
+      data: {
+        orderId: order.id,
+        type: "RETURN_PICKUP",
+        verifierId: auth.user.id,
+        verifierName: auth.user.name,
+        success: false,
+        ipAddress,
+      },
+    });
     return NextResponse.json({ error: "Incorrect Return Pickup OTP" }, { status: 400 });
   }
 

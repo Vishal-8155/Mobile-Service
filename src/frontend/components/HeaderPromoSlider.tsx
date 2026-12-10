@@ -31,7 +31,7 @@ const BASE_SLIDES: BannerSlide[] = [
 const MONTHLY_SALE_SLIDE: BannerSlide = {
   id: "monthly-sale",
   src: "/images/banners/banner-monthly-sale.png",
-  alt: "Monthly Mega Sale (1st to 2nd Sunday) — 50% OFF Delivery (₹99) & Platform Fee (₹125) + ₹1,000 OFF Mobile Purchase",
+  alt: "Monthly Mega Sale (1st to 2nd Sunday) — 50% OFF Delivery (₹99) & Platform Fee (₹125)",
   href: "/mobiles",
   bgClass: "bg-rose-950",
 };

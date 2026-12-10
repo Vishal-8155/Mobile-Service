@@ -1,12 +1,13 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/backend/lib/prisma";
-import { requireActiveUserApi, verifyPassword } from "@/backend/lib/auth";
+import { requireDealerUnlockedApi, verifyPassword } from "@/backend/lib/auth";
 import { slugify } from "@/backend/lib/format";
+import { checkImeiBlacklist, getImeiLast4, hashImei } from "@/backend/lib/imei";
 import { listingSchema } from "@/backend/lib/listing-validation";
 
 export async function POST(req: Request) {
-  const auth = await requireActiveUserApi();
+  const auth = await requireDealerUnlockedApi();
   if (auth.error) return auth.error;
 
   let body: unknown;
@@ -71,6 +72,42 @@ export async function POST(req: Request) {
     ? new Date(data.manufacturingDate)
     : null;
 
+  let imeiHash: string | null = null;
+  let imeiLast4: string | null = null;
+  let imeiCheckStatus = "UNCHECKED";
+  let imeiCheckProvider = "";
+  let imeiCheckReference = "";
+
+  if (data.imei) {
+    imeiHash = hashImei(data.imei);
+    imeiLast4 = getImeiLast4(data.imei);
+
+    const existingActive = await prisma.product.findFirst({
+      where: {
+        imeiHash,
+        status: { in: ["PENDING_VERIFICATION", "PUBLISHED", "RESERVED"] },
+      },
+      select: { id: true },
+    });
+    if (existingActive) {
+      return NextResponse.json(
+        { error: "A listing with this IMEI is already active on TRADe." },
+        { status: 409 }
+      );
+    }
+
+    const check = await checkImeiBlacklist(data.imei);
+    if (check.status === "BLACKLISTED") {
+      return NextResponse.json(
+        { error: "This IMEI is flagged on the blacklist and cannot be listed." },
+        { status: 400 }
+      );
+    }
+    imeiCheckStatus = check.status;
+    imeiCheckProvider = check.provider;
+    imeiCheckReference = check.reference;
+  }
+
   const product = await prisma.product.create({
     data: {
       slug,
@@ -89,6 +126,9 @@ export async function POST(req: Request) {
           : null,
       hasBilling: data.hasBilling,
       billingPhoto: data.hasBilling ? data.billingPhoto || null : null,
+      imeiHash,
+      imeiLast4,
+      imeiCheckStatus,
       price: data.price,
       condition: data.condition,
       description: data.description,
@@ -103,6 +143,20 @@ export async function POST(req: Request) {
     },
     select: { id: true, slug: true, status: true },
   });
+
+  if (imeiHash && imeiLast4) {
+    await prisma.imeiCheckLog.create({
+      data: {
+        productId: product.id,
+        imeiHash,
+        imeiLast4,
+        status: imeiCheckStatus,
+        provider: imeiCheckProvider,
+        reference: imeiCheckReference,
+        checkedBy: auth.user.id,
+      },
+    });
+  }
 
   // Notify admins of new listing awaiting verification
   const admins = await prisma.user.findMany({

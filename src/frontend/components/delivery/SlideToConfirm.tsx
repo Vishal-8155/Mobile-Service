@@ -73,6 +73,24 @@ export function SlideToConfirm({
     }
   }
 
+  async function handleKeyDown(e: React.KeyboardEvent) {
+    if (disabled || confirmed || busy) return;
+    if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
+      e.preventDefault();
+      setProgress(1);
+      setConfirmed(true);
+      setBusy(true);
+      try {
+        await onConfirm();
+      } catch {
+        setConfirmed(false);
+        setProgress(0);
+      } finally {
+        setBusy(false);
+      }
+    }
+  }
+
   const translateX = progress * maxTravel;
   const readyToRelease = progress >= 0.78 && !confirmed;
 
@@ -100,6 +118,7 @@ export function SlideToConfirm({
         onPointerMove={handlePointerMove}
         onPointerUp={finishSlide}
         onPointerCancel={finishSlide}
+        onKeyDown={handleKeyDown}
         style={{ transform: `translateX(${translateX}px)` }}
         className={`relative z-10 flex h-12 w-12 cursor-grab items-center justify-center rounded-full bg-white shadow-md transition-transform active:cursor-grabbing ${
           dragging ? "duration-0" : "duration-200"

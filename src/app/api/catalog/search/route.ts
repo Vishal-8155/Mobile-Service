@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/backend/lib/prisma";
-import { isAdminRole, requireActiveUserApi } from "@/backend/lib/auth";
+import { isAdminRole, isDealerUnlocked, requireActiveUserApi } from "@/backend/lib/auth";
 
 export async function GET(req: Request) {
   const auth = await requireActiveUserApi();
@@ -8,9 +8,12 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q")?.trim() || "";
-  if (!q) {
+  if (q.length < 2) {
     return NextResponse.json({ items: [] });
   }
+
+  // Check trade_dealer_unlocked so Display mode does not expose wholesale prices.
+  const dealerUnlocked = await isDealerUnlocked(auth.user);
 
   const excludeSellerFilter = !isAdminRole(auth.user.accountType)
     ? { sellerId: { not: auth.user.id } }
@@ -45,18 +48,21 @@ export async function GET(req: Request) {
     },
   });
 
-  return NextResponse.json({
-    items: products.map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      title: p.title,
-      modelName: p.modelName,
-      ram: p.ram,
-      storage: p.storage,
-      networkType: p.networkType,
-      price: p.price,
-      brandName: p.brand.name,
-      imageUrl: p.images[0]?.url || null,
-    })),
-  });
+  return NextResponse.json(
+    {
+      items: products.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        title: p.title,
+        modelName: p.modelName,
+        ram: p.ram,
+        storage: p.storage,
+        networkType: p.networkType,
+        price: dealerUnlocked ? p.price : null,
+        brandName: p.brand.name,
+        imageUrl: p.images[0]?.url || null,
+      })),
+    },
+    { headers: { "Cache-Control": "private, max-age=30" } }
+  );
 }

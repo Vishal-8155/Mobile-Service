@@ -21,20 +21,20 @@ export function proxy(request: NextRequest) {
   const hasDelivery = Boolean(request.cookies.get(DELIVERY_SESSION_COOKIE)?.value);
 
   if (pathname.startsWith("/admin")) {
-    if (!hasAdmin && !hasUser) {
+    if (!hasAdmin) {
       return NextResponse.redirect(new URL("/admin/login", request.url));
     }
     return NextResponse.next();
   }
 
   if (pathname.startsWith("/delivery")) {
-    if (!hasDelivery && !hasUser) {
+    if (!hasDelivery) {
       return NextResponse.redirect(new URL("/delivery/login", request.url));
     }
     return NextResponse.next();
   }
 
-  if (!hasUser && !hasAdmin) {
+  if (!hasUser) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 

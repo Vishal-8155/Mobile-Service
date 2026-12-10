@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { hashPassword, requireAdminApi } from "@/backend/lib/auth";
-import { encryptOtp, generatePersonalisedPassword } from "@/backend/lib/security";
+import { generatePersonalisedPassword } from "@/backend/lib/security";
 
 const resetSchema = z.object({
   password: z.string().trim().optional(),
@@ -39,15 +39,16 @@ export async function POST(
       : generatePersonalisedPassword(user.name, user.shopName);
 
   const passwordHash = await hashPassword(rawPassword);
-  const passwordEnc = encryptOtp(rawPassword);
 
+  // Bump tokenVersion to invalidate all existing sessions on password reset.
   await prisma.user.update({
     where: { id: user.id },
     data: {
       passwordHash,
-      passwordEnc,
+      tokenVersion: { increment: 1 },
     },
   });
 
   return NextResponse.json({ password: rawPassword });
 }
+

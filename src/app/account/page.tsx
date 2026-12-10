@@ -94,6 +94,16 @@ export default async function AccountPage({
               <p className="mt-0.5 text-xs text-amber-800">
                 Your 30-day shop subscription is not active. Please contact TRADe admin to renew (₹1,999 / 30 days) and regain access to buying and selling.
               </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <a
+                  href="https://wa.me/?text=Hi%20TRADe%20Admin%2C%20please%20renew%20my%20monthly%20shop%20subscription."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-lg bg-amber-900 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-800"
+                >
+                  Request Renewal via WhatsApp
+                </a>
+              </div>
             </div>
           </div>
         )}

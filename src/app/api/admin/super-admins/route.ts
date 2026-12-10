@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { hashPassword, requireOwnerApi } from "@/backend/lib/auth";
-import { encryptOtp, generateSecurePassword, safeDecryptOtp } from "@/backend/lib/security";
+import { generateSecurePassword } from "@/backend/lib/security";
 
 const createSuperAdminSchema = z.object({
   name: z.string().trim().min(2, "Name is required").max(80),
@@ -40,7 +40,6 @@ export async function GET() {
         id: true,
         name: true,
         username: true,
-        passwordEnc: true,
         isActive: true,
         lastLoginAt: true,
         createdAt: true,
@@ -53,7 +52,6 @@ export async function GET() {
         id: true,
         name: true,
         username: true,
-        passwordEnc: true,
         isActive: true,
         lastLoginAt: true,
         createdAt: true,
@@ -61,16 +59,8 @@ export async function GET() {
     }),
   ]);
 
-  return NextResponse.json({
-    owners: owners.map(({ passwordEnc, ...rest }) => ({
-      ...rest,
-      password: safeDecryptOtp(passwordEnc),
-    })),
-    admins: admins.map(({ passwordEnc, ...rest }) => ({
-      ...rest,
-      password: safeDecryptOtp(passwordEnc),
-    })),
-  });
+  // Credentials are never returned; use the password-reset endpoint to issue a new one.
+  return NextResponse.json({ owners, admins });
 }
 
 export async function POST(req: Request) {
@@ -127,7 +117,6 @@ export async function POST(req: Request) {
       shopName: "TRADe Operations",
       username: data.username,
       passwordHash,
-      passwordEnc: encryptOtp(rawPassword),
       accountType: "SUPER_ADMIN",
       isActive: true,
     },
@@ -170,14 +159,15 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Account not found" }, { status: 404 });
     }
     const passwordHash = await hashPassword(pwdParsed.data.password);
+    // Bump tokenVersion to invalidate all existing sessions.
     await prisma.user.update({
       where: { id: target.id },
       data: {
         passwordHash,
-        passwordEnc: encryptOtp(pwdParsed.data.password),
+        tokenVersion: { increment: 1 },
       },
     });
-    return NextResponse.json({ ok: true, password: pwdParsed.data.password });
+    return NextResponse.json({ ok: true });
   }
 
   const parsed = toggleSuperAdminSchema.safeParse(body);

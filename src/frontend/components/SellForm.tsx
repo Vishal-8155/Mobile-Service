@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Sparkles, Upload, X } from "lucide-react";
 import { compressImageFile } from "@/frontend/lib/image-compress";
-import { DELIVERY_FEE, PLATFORM_FEE, formatINR } from "@/backend/lib/format";
+import { calculateOrderFees, PLATFORM_FEE, formatINR } from "@/backend/lib/format";
 
 interface BrandOption {
   id: string;
@@ -442,9 +442,9 @@ export function SellForm({
           />
           {!isAdminMode && Number(price) >= 500 && (
             <p className="mt-1.5 text-xs text-zinc-600">
-              Seller Receivable after deductions (-{formatINR(DELIVERY_FEE)} Delivery, -{formatINR(PLATFORM_FEE)} Platform):{" "}
+              Seller Receivable after deductions (-{formatINR(PLATFORM_FEE)} Platform Fee):{" "}
               <strong className="text-emerald-700">
-                {formatINR(Math.max(0, Number(price) - DELIVERY_FEE - PLATFORM_FEE))}
+                {formatINR(calculateOrderFees(Number(price)).sellerPayout)}
               </strong>
             </p>
           )}

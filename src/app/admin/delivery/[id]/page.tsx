@@ -5,7 +5,6 @@ import { ArrowLeft, CheckCircle2, Clock, Mail, MapPin, Phone } from "lucide-reac
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
-import { safeDecryptOtp } from "@/backend/lib/security";
 import { formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
@@ -46,7 +45,6 @@ export default async function AdminDeliveryPartnerDetailPage({
   const pending = partner.assignedDeliveries.filter(
     (o) => o.status !== "COMPLETED" && o.status !== "CANCELLED"
   );
-  const password = safeDecryptOtp(partner.passwordEnc);
 
   return (
     <AdminShell user={admin} activePath="/admin/delivery">
@@ -92,7 +90,7 @@ export default async function AdminDeliveryPartnerDetailPage({
                 )}
               </div>
               <p className="font-mono text-xs text-zinc-500">
-                @{partner.username} • Password: {password || "—"}
+                @{partner.username}
               </p>
               <div className="flex flex-wrap gap-3 text-xs text-zinc-600">
                 {partner.phone && (

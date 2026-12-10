@@ -2,7 +2,7 @@ const IST_OFFSET_MS = 330 * 60 * 1000;
 
 export const PROMO_DELIVERY_FEE = 99;
 export const PROMO_PLATFORM_FEE = 125;
-export const PROMO_MOBILE_DISCOUNT = 1000;
+export const PROMO_MOBILE_DISCOUNT = 0;
 
 function getIstParts(now: Date = new Date()) {
   const ist = new Date(now.getTime() + IST_OFFSET_MS);

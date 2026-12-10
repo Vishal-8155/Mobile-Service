@@ -28,11 +28,17 @@ export default async function AdminReportsPage() {
       : Promise.resolve({ _sum: { amount: 0 }, _count: { id: 0 } }),
     canQuery
       ? prisma.order.aggregate({
-          where: { status: { not: "CANCELLED" } },
-          _sum: { deliveryFee: true, platformFee: true },
+          where: {
+            status: "COMPLETED",
+            returnStatus: { in: ["NONE", "REJECTED"] },
+          },
+          _sum: { deliveryFee: true, buyerTotal: true, sellerPayout: true },
           _count: { id: true },
         })
-      : Promise.resolve({ _sum: { deliveryFee: 0, platformFee: 0 }, _count: { id: 0 } }),
+      : Promise.resolve({
+          _sum: { deliveryFee: 0, buyerTotal: 0, sellerPayout: 0 },
+          _count: { id: 0 },
+        }),
     canQuery
       ? prisma.subscriptionRenewal.findMany({
           orderBy: { createdAt: "desc" },
@@ -51,7 +57,10 @@ export default async function AdminReportsPage() {
       : Promise.resolve([]),
     canQuery
       ? prisma.order.findMany({
-          where: { status: { not: "CANCELLED" } },
+          where: {
+            status: "COMPLETED",
+            returnStatus: { in: ["NONE", "REJECTED"] },
+          },
           orderBy: { createdAt: "desc" },
           take: 50,
           select: {
@@ -61,6 +70,8 @@ export default async function AdminReportsPage() {
             price: true,
             deliveryFee: true,
             platformFee: true,
+            buyerTotal: true,
+            sellerPayout: true,
             buyer: { select: { shopName: true } },
             seller: { select: { shopName: true } },
           },
@@ -71,9 +82,10 @@ export default async function AdminReportsPage() {
   const renewalCount = renewalAgg._count.id;
   const orderCount = orderAgg._count.id;
   const subscriptionRevenue = renewalAgg._sum.amount ?? 0;
-  // Delivery fee (₹199) is charged on buyer; Platform fee (₹250) is charged on both buyer & seller
   const deliveryFeeRevenue = orderAgg._sum.deliveryFee ?? 0;
-  const platformFeeRevenue = (orderAgg._sum.platformFee ?? 0) * 2;
+  const netOrderRevenue =
+    (orderAgg._sum.buyerTotal ?? 0) - (orderAgg._sum.sellerPayout ?? 0);
+  const platformFeeRevenue = netOrderRevenue - deliveryFeeRevenue;
 
   const totalRevenue =
     subscriptionRevenue + deliveryFeeRevenue + platformFeeRevenue;

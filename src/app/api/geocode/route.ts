@@ -11,33 +11,8 @@ export async function GET(req: Request) {
   const lngParam = searchParams.get("lng");
   const q = searchParams.get("q")?.trim() || "";
 
-  // 1. IP-based approximate current location fallback (useful on HTTP LAN or desktop)
+  // 1. Default approximate center fallback (avoids leaking server IP to third parties)
   if (mode === "ip") {
-    try {
-      const ipRes = await fetch("https://ipapi.co/json/", {
-        headers: { "User-Agent": "TRADe-MobileMarketplace/1.0" },
-        cache: "no-store",
-      });
-      if (ipRes.ok) {
-        const d = (await ipRes.json()) as {
-          latitude?: number;
-          longitude?: number;
-          city?: string;
-          region?: string;
-          country_name?: string;
-        };
-        if (typeof d.latitude === "number" && typeof d.longitude === "number") {
-          return NextResponse.json({
-            lat: Number(d.latitude.toFixed(6)),
-            lng: Number(d.longitude.toFixed(6)),
-            label: [d.city, d.region, d.country_name].filter(Boolean).join(", ") || "Approximate Current Area",
-            approximate: true,
-          });
-        }
-      }
-    } catch {
-      // fall through to default India center
-    }
     return NextResponse.json({
       lat: 28.6139,
       lng: 77.209,

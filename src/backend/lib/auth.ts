@@ -12,7 +12,9 @@ export type AuthPortal = "user" | "admin" | "delivery";
 export const SESSION_COOKIE_NAME = "ms_session";
 export const ADMIN_SESSION_COOKIE_NAME = "ms_admin_session";
 export const DELIVERY_SESSION_COOKIE_NAME = "ms_delivery_session";
+export const DEALER_UNLOCKED_COOKIE_NAME = "trade_dealer_unlocked";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+const DEALER_UNLOCK_TTL_SECONDS = 12 * 60 * 60;
 
 export function getCookieNameForPortal(portal: AuthPortal): string {
   if (portal === "admin") return ADMIN_SESSION_COOKIE_NAME;
@@ -104,6 +106,41 @@ export async function createSessionToken(
     .sign(getJwtSecret());
 }
 
+export async function createDealerUnlockToken(payload: {
+  id: string;
+  tokenVersion: number;
+}): Promise<string> {
+  return new SignJWT({
+    purpose: "dealer_unlock",
+    tokenVersion: payload.tokenVersion,
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(payload.id)
+    .setIssuedAt()
+    .setExpirationTime(`${DEALER_UNLOCK_TTL_SECONDS}s`)
+    .sign(getJwtSecret());
+}
+
+export async function isDealerUnlocked(user: CurrentUser): Promise<boolean> {
+  if (isAdminRole(user.accountType)) return true;
+  if (!user.hasPortalPin) return false;
+  try {
+    const cookieStore = await cookies();
+    const raw = cookieStore.get(DEALER_UNLOCKED_COOKIE_NAME)?.value;
+    if (!raw) return false;
+    const { payload } = await jwtVerify(raw, getJwtSecret(), {
+      algorithms: ["HS256"],
+    });
+    return (
+      payload.purpose === "dealer_unlock" &&
+      payload.sub === user.id &&
+      payload.tokenVersion === user.tokenVersion
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function verifySessionToken(
   token: string
 ): Promise<SessionPayload | null> {
@@ -166,10 +203,10 @@ export const getVerifiedSession = cache(
     const cookieStore = await cookies();
     const candidateNames: string[] =
       portal === "admin"
-        ? [ADMIN_SESSION_COOKIE_NAME, SESSION_COOKIE_NAME]
+        ? [ADMIN_SESSION_COOKIE_NAME]
         : portal === "delivery"
-          ? [DELIVERY_SESSION_COOKIE_NAME, SESSION_COOKIE_NAME]
-          : [SESSION_COOKIE_NAME, ADMIN_SESSION_COOKIE_NAME];
+          ? [DELIVERY_SESSION_COOKIE_NAME]
+          : [SESSION_COOKIE_NAME];
 
     for (const name of candidateNames) {
       const token = cookieStore.get(name)?.value;
@@ -313,6 +350,23 @@ export async function requireActiveUserApi(): Promise<
   return { user };
 }
 
+export async function requireDealerUnlockedApi(): Promise<
+  { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  const auth = await requireActiveUserApi();
+  if (auth.error) return auth;
+  const unlocked = await isDealerUnlocked(auth.user);
+  if (!unlocked) {
+    return {
+      error: NextResponse.json(
+        { error: "Dealer Portal PIN unlock required." },
+        { status: 403 }
+      ),
+    };
+  }
+  return { user: auth.user };
+}
+
 export async function requireAdminApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
@@ -374,6 +428,17 @@ export async function requireActivePageUser(): Promise<CurrentUser> {
   }
   if (!isAdminRole(user.accountType) && !user.subscriptionActive) {
     redirect("/account?expired=1");
+  }
+  return user;
+}
+
+export async function requireDealerUnlockedPage(): Promise<CurrentUser> {
+  const user = await requireActivePageUser();
+  if (!isAdminRole(user.accountType)) {
+    const unlocked = await isDealerUnlocked(user);
+    if (!unlocked) {
+      redirect("/?unlock=1");
+    }
   }
   return user;
 }

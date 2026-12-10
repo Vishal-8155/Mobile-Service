@@ -6,7 +6,7 @@ import { prisma } from "@/backend/lib/prisma";
 import {
   getVerifiedSession,
   isAdminRole,
-  requireActivePageUser,
+  requireDealerUnlockedPage,
 } from "@/backend/lib/auth";
 import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
 import { formatDateIST } from "@/backend/lib/time";
@@ -34,7 +34,7 @@ export default async function ProductDetailPage({
       : {};
 
   const [user, product, otherPhones] = await Promise.all([
-    requireActivePageUser(),
+    requireDealerUnlockedPage(),
     prisma.product.findUnique({
       where: { slug },
       include: {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/backend/lib/prisma";
-import { requireActivePageUser } from "@/backend/lib/auth";
+import { requireDealerUnlockedPage } from "@/backend/lib/auth";
 import { AppHeader } from "@/frontend/components/AppHeader";
 import { SellForm } from "@/frontend/components/SellForm";
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SellPage() {
-  const user = await requireActivePageUser();
+  const user = await requireDealerUnlockedPage();
   const brands = await prisma.brand.findMany({
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true },

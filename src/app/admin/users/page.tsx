@@ -3,11 +3,9 @@ import Link from "next/link";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
 import { effectiveSubscriptionStatus } from "@/backend/lib/subscription";
-import { safeDecryptOtp } from "@/backend/lib/security";
 import { formatDateIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { AdminCreateUserForm } from "@/frontend/components/admin/AdminCreateUserForm";
-import { PasswordRevealCell } from "@/frontend/components/admin/PasswordRevealCell";
 import { SUBSCRIPTION_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
@@ -115,14 +113,11 @@ export default async function AdminUsersPage({
                     <td className="px-4 py-3 font-mono text-zinc-700">
                       @{u.username}
                     </td>
-                    <td className="px-4 py-3">
-                      <PasswordRevealCell password={safeDecryptOtp(u.passwordEnc)} />
+                    <td className="px-4 py-3 text-zinc-500">
+                      Hashed (reset in detail)
                     </td>
-                    <td className="px-4 py-3">
-                      <PasswordRevealCell
-                        password={safeDecryptOtp(u.portalPinEnc)}
-                        fallbackText={u.portalPinHash ? "Set (manage)" : "Not set"}
-                      />
+                    <td className="px-4 py-3 text-zinc-500">
+                      {u.portalPinHash ? "Set (manage)" : "Not set"}
                     </td>
                     <td className="px-4 py-3">
                       <span

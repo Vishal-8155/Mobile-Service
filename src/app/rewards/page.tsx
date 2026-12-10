@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Award, CheckCircle2, Info, Lock, ShoppingBag, Tablet } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
-import { requireActivePageUser } from "@/backend/lib/auth";
+import { requireDealerUnlockedPage } from "@/backend/lib/auth";
 import { AppHeader } from "@/frontend/components/AppHeader";
 
 export const metadata: Metadata = {
@@ -32,10 +32,15 @@ const REWARD_TIERS = [
 ];
 
 export default async function RewardsPage() {
-  const user = await requireActivePageUser();
+  const user = await requireDealerUnlockedPage();
 
   const completedBuys = await prisma.order.count({
-    where: { buyerId: user.id, status: "COMPLETED" },
+    where: {
+      buyerId: user.id,
+      status: "COMPLETED",
+      returnStatus: "NONE",
+      price: { gte: 3000 },
+    },
   });
 
   const currentTarget = 100;

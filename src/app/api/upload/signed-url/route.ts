@@ -1,0 +1,63 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  requireActiveUserApi,
+  requireAdminApi,
+  requireDeliveryApi,
+} from "@/backend/lib/auth";
+import {
+  createSignedStorageUploadUrl,
+  isSupabaseStorageConfigured,
+} from "@/backend/lib/integrations";
+
+const requestSchema = z.object({
+  ext: z.enum(["jpg", "jpeg", "png", "webp"]),
+  scope: z.enum(["catalog", "kyc", "evidence"]).default("catalog"),
+});
+
+export async function POST(req: Request) {
+  const auth = await requireActiveUserApi();
+  if (auth.error) {
+    const deliveryAuth = await requireDeliveryApi();
+    if (deliveryAuth.error) {
+      const adminAuth = await requireAdminApi();
+      if (adminAuth.error) return auth.error;
+    }
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid upload request" },
+      { status: 400 }
+    );
+  }
+
+  if (parsed.data.scope === "kyc") {
+    const adminAuth = await requireAdminApi();
+    if (adminAuth.error) return adminAuth.error;
+  }
+
+  if (!isSupabaseStorageConfigured()) {
+    return NextResponse.json(
+      { error: "Direct cloud storage upload is not configured" },
+      { status: 503 }
+    );
+  }
+
+  const objectPath = `${parsed.data.scope}/${crypto.randomUUID()}.${parsed.data.ext}`;
+  const signed = await createSignedStorageUploadUrl(objectPath);
+
+  return NextResponse.json({
+    ...signed,
+    readUrl: `/api/upload/${objectPath}`,
+  });
+}

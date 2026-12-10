@@ -80,8 +80,7 @@ export async function GET(
   }
   if (
     order.handoverVerifiedAt ||
-    order.status === "CANCELLED" ||
-    order.status === "COMPLETED" ||
+    (order.status !== "COLLECTED" && order.status !== "HANDOVER_PENDING") ||
     !order.handoverOtpEnc ||
     !order.handoverOtpExpiresAt
   ) {

@@ -3,13 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { KeyRound, ShieldPlus } from "lucide-react";
-import { PasswordRevealCell } from "@/frontend/components/admin/PasswordRevealCell";
 
 interface StaffAccount {
   id: string;
   name: string;
   username: string;
-  password: string | null;
   isActive: boolean;
 }
 
@@ -141,7 +139,6 @@ export function SuperAdminManager({
             <tr>
               <th className="px-4 py-3 font-semibold">Name</th>
               <th className="px-4 py-3 font-semibold">Username</th>
-              <th className="px-4 py-3 font-semibold">Password</th>
               <th className="px-4 py-3 font-semibold text-right">Action</th>
             </tr>
           </thead>
@@ -150,9 +147,6 @@ export function SuperAdminManager({
               <tr key={o.id}>
                 <td className="px-4 py-3 font-semibold text-zinc-900">{o.name}</td>
                 <td className="px-4 py-3 font-mono text-zinc-700">@{o.username}</td>
-                <td className="px-4 py-3">
-                  <PasswordRevealCell password={o.password} />
-                </td>
                 <td className="px-4 py-3 text-right">
                   {editingId === o.id ? (
                     <div className="inline-flex items-center gap-1.5">
@@ -287,7 +281,6 @@ export function SuperAdminManager({
             <tr>
               <th className="px-4 py-3 font-semibold">Name</th>
               <th className="px-4 py-3 font-semibold">Username</th>
-              <th className="px-4 py-3 font-semibold">Password</th>
               <th className="px-4 py-3 font-semibold">Status</th>
               <th className="px-4 py-3 font-semibold text-right">Action</th>
             </tr>
@@ -297,9 +290,6 @@ export function SuperAdminManager({
               <tr key={a.id}>
                 <td className="px-4 py-3 font-semibold text-zinc-900">{a.name}</td>
                 <td className="px-4 py-3 font-mono text-zinc-700">@{a.username}</td>
-                <td className="px-4 py-3">
-                  <PasswordRevealCell password={a.password} />
-                </td>
                 <td className="px-4 py-3">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
@@ -367,7 +357,7 @@ export function SuperAdminManager({
             ))}
             {admins.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                <td colSpan={4} className="px-4 py-8 text-center text-zinc-500">
                   No Admins created yet.
                 </td>
               </tr>

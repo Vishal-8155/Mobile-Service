@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
-import { safeDecryptOtp } from "@/backend/lib/security";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { SuperAdminManager } from "@/frontend/components/admin/SuperAdminManager";
 
@@ -24,7 +23,6 @@ export default async function SuperAdminsPage() {
         id: true,
         name: true,
         username: true,
-        passwordEnc: true,
         isActive: true,
       },
     }),
@@ -35,7 +33,6 @@ export default async function SuperAdminsPage() {
         id: true,
         name: true,
         username: true,
-        passwordEnc: true,
         isActive: true,
       },
     }),
@@ -49,20 +46,11 @@ export default async function SuperAdminsPage() {
             Super Admin &amp; Admin Management
           </h1>
           <p className="text-xs text-zinc-500">
-            Super Admin controls to view and update Super Admin and Admin credentials
+            Manage Super Admin and Admin accounts. Use &ldquo;Change Password&rdquo; to issue new credentials.
           </p>
         </div>
 
-        <SuperAdminManager
-          owners={owners.map(({ passwordEnc, ...rest }) => ({
-            ...rest,
-            password: safeDecryptOtp(passwordEnc),
-          }))}
-          admins={admins.map(({ passwordEnc, ...rest }) => ({
-            ...rest,
-            password: safeDecryptOtp(passwordEnc),
-          }))}
-        />
+        <SuperAdminManager owners={owners} admins={admins} />
       </div>
     </AdminShell>
   );

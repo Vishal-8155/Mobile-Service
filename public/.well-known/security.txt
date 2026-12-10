@@ -1,0 +1,3 @@
+Contact: mailto:security@trademobiles.example
+Preferred-Languages: en, hi
+Canonical: /.well-known/security.txt

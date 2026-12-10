@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { hashPassword, requireAdminApi } from "@/backend/lib/auth";
-import { encryptOtp } from "@/backend/lib/security";
 
 const pinSchema = z.object({
   pin: z
@@ -47,11 +46,10 @@ export async function POST(
   const portalPinHash = await hashPassword(pin);
   await prisma.user.update({
     where: { id: target.id },
-    data: {
-      portalPinHash,
-      portalPinEnc: encryptOtp(pin),
-    },
+    data: { portalPinHash, tokenVersion: { increment: 1 } },
   });
 
-  return NextResponse.json({ ok: true, pin });
+  // Return success without echoing or storing the PIN in plaintext.
+  return NextResponse.json({ ok: true });
 }
+

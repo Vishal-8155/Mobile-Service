@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
-import { requireActiveUserApi, verifyPassword } from "@/backend/lib/auth";
+import { requireDealerUnlockedApi, verifyPassword } from "@/backend/lib/auth";
 import { encryptOtp, generateOtpCode } from "@/backend/lib/security";
 import { CONDITION_LABELS, calculateOrderFees } from "@/backend/lib/format";
 
@@ -15,7 +15,8 @@ const createOrderSchema = z.object({
 });
 
 export async function GET() {
-  const auth = await requireActiveUserApi();
+  // Requires trade_dealer_unlocked cookie when Portal PIN is configured.
+  const auth = await requireDealerUnlockedApi();
   if (auth.error) return auth.error;
 
   const orders = await prisma.order.findMany({
@@ -23,6 +24,7 @@ export async function GET() {
       OR: [{ buyerId: auth.user.id }, { sellerId: auth.user.id }],
     },
     orderBy: { createdAt: "desc" },
+    take: 50,
     select: {
       id: true,
       orderNumber: true,
@@ -51,7 +53,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const auth = await requireActiveUserApi();
+  const auth = await requireDealerUnlockedApi();
   if (auth.error) return auth.error;
 
   let body: unknown;
@@ -87,6 +89,27 @@ export async function POST(req: Request) {
         { status: 200 }
       );
     }
+  }
+
+  // Pre-check product availability before expensive bcrypt PIN verification
+  const preCheck = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { id: true, status: true, sellerId: true },
+  });
+  if (!preCheck) {
+    return NextResponse.json({ error: "Product not found" }, { status: 404 });
+  }
+  if (preCheck.sellerId === auth.user.id) {
+    return NextResponse.json(
+      { error: "You cannot order your own listing" },
+      { status: 400 }
+    );
+  }
+  if (preCheck.status !== "PUBLISHED") {
+    return NextResponse.json(
+      { error: "This device is no longer available" },
+      { status: 409 }
+    );
   }
 
   // Verify Portal PIN if set
@@ -237,6 +260,24 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ order: { id: order.id, orderNumber: order.orderNumber } }, { status: 201 });
   } catch (err) {
+    if (
+      idempotencyKey &&
+      typeof err === "object" &&
+      err !== null &&
+      "code" in err &&
+      (err as { code?: string }).code === "P2002"
+    ) {
+      const existing = await prisma.order.findFirst({
+        where: { buyerId: auth.user.id, idempotencyKey },
+        select: { id: true, orderNumber: true },
+      });
+      if (existing) {
+        return NextResponse.json(
+          { order: existing, idempotentReplay: true },
+          { status: 200 }
+        );
+      }
+    }
     const code = err instanceof Error ? err.message : "";
     if (code === "NOT_FOUND") {
       return NextResponse.json({ error: "Product not found" }, { status: 404 });

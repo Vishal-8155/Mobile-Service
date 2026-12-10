@@ -31,6 +31,12 @@ export async function PATCH(
 
   // Full inventory edit from Admin Edit Form
   if (body && typeof body === "object" && "title" in body) {
+    if (product.status === "RESERVED" || product.status === "SOLD") {
+      return NextResponse.json(
+        { error: "Cannot edit a listing that is already RESERVED or SOLD." },
+        { status: 409 }
+      );
+    }
     const parsedEdit = listingSchema.safeParse(body);
     if (!parsedEdit.success) {
       return NextResponse.json(

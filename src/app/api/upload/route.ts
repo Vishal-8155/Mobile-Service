@@ -2,14 +2,14 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { requireActiveUserApi, requireDeliveryApi } from "@/backend/lib/auth";
+import { requireActiveUserApi, requireAdminApi, requireDeliveryApi } from "@/backend/lib/auth";
 import { stripImageMetadata } from "@/backend/lib/image-metadata";
 import {
   isSupabaseStorageConfigured,
   uploadToSupabaseStorage,
 } from "@/backend/lib/integrations";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
 
 function detectImageType(
   buf: Buffer
@@ -60,9 +60,18 @@ export async function POST(req: Request) {
 
   if (file.size === 0 || file.size > MAX_BYTES) {
     return NextResponse.json(
-      { error: "Image must be between 1 byte and 5MB" },
+      { error: "Image must be between 1 byte and 4MB" },
       { status: 400 }
     );
+  }
+
+  const rawScope = String(formData.get("scope") || "catalog").trim().toLowerCase();
+  const opaqueFolder =
+    rawScope === "kyc" || rawScope === "evidence" ? rawScope : "catalog";
+
+  if (opaqueFolder === "kyc") {
+    const adminAuth = await requireAdminApi();
+    if (adminAuth.error) return adminAuth.error;
   }
 
   const rawBuffer = Buffer.from(await file.arrayBuffer());
@@ -74,9 +83,12 @@ export async function POST(req: Request) {
     );
   }
 
-  const buffer = stripImageMetadata(rawBuffer, detected.ext);
+  const sha256 = crypto.createHash("sha256").update(rawBuffer).digest("hex");
+  const buffer =
+    opaqueFolder === "catalog"
+      ? stripImageMetadata(rawBuffer, detected.ext)
+      : rawBuffer;
   const filename = `${crypto.randomUUID()}.${detected.ext}`;
-  const opaqueFolder = "catalog";
 
   if (isSupabaseStorageConfigured()) {
     try {
@@ -85,7 +97,11 @@ export async function POST(req: Request) {
         objectPath: `${opaqueFolder}/${filename}`,
         contentType: detected.mime,
       });
-      return NextResponse.json({ url: uploaded.url });
+      return NextResponse.json({
+        url: uploaded.url,
+        sha256,
+        capturedAt: new Date().toISOString(),
+      });
     } catch (err) {
       console.error("Supabase upload error:", err);
       return NextResponse.json(
@@ -95,11 +111,20 @@ export async function POST(req: Request) {
     }
   }
 
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { error: "Cloud storage is not configured in production" },
+      { status: 503 }
+    );
+  }
+
   const dir = path.join(process.cwd(), "public", "uploads", opaqueFolder);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, filename), buffer);
 
   return NextResponse.json({
     url: `/api/upload/${opaqueFolder}/${filename}`,
+    sha256,
+    capturedAt: new Date().toISOString(),
   });
 }
