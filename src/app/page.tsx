@@ -8,7 +8,7 @@ import { PortalCatalog } from "@/frontend/components/PortalCatalog";
 import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
 
 export const metadata: Metadata = {
-  title: "Customer View",
+  title: "Smartphones",
 };
 
 export default async function HomePage({
@@ -36,9 +36,6 @@ export default async function HomePage({
             >
               TRAD<span className="text-[#0142FC]">e</span>
             </Link>
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-              Customer View
-            </span>
           </div>
 
           <div className="hidden max-w-xs flex-1 items-center md:flex">

@@ -91,9 +91,6 @@ export default async function CustomerDisplayProductPage({
             >
               TRAD<span className="text-[#0142FC]">e</span>
             </Link>
-            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-              Customer Display
-            </span>
           </div>
 
           <PortalSwitchButton hasPortalPin={user.hasPortalPin} />
@@ -106,7 +103,7 @@ export default async function CustomerDisplayProductPage({
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Customer View
+          Back to Smartphones
         </Link>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
