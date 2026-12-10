@@ -69,20 +69,27 @@ export function NotificationBell() {
 
     fetchNotifications();
     const timer = setInterval(() => {
-      if (typeof document === "undefined" || !document.hidden) {
-        fetchNotifications();
+      if (
+        typeof document === "undefined" ||
+        document.hidden ||
+        (typeof navigator !== "undefined" && !navigator.onLine)
+      ) {
+        return;
       }
-    }, 8000);
+      fetchNotifications();
+    }, 20000);
     const onVisibilityChange = () => {
-      if (!document.hidden) {
+      if (!document.hidden && (typeof navigator === "undefined" || navigator.onLine)) {
         fetchNotifications();
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("online", onVisibilityChange);
     return () => {
       active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("online", onVisibilityChange);
     };
   }, []);
 

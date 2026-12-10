@@ -50,29 +50,25 @@ export default async function AdminDashboardPage({
       ? new Date(0)
       : new Date(now.getTime() - windowDays * 24 * 60 * 60 * 1000);
   const prevStart = new Date(periodStart.getTime() - windowDays * 24 * 60 * 60 * 1000);
+  const chartStart =
+    daysParam === "all"
+      ? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+      : periodStart;
+  const bucketCount = 8;
+  const spanMs = Math.max(1, now.getTime() - chartStart.getTime());
+  const stepMs = spanMs / bucketCount;
+  const bucketEnds = Array.from({ length: bucketCount }, (_, i) =>
+    new Date(chartStart.getTime() + (i + 1) * stepMs)
+  );
 
-  const [
-    totalOwners,
-    prevOwners,
-    subscriptions,
-    pendingListings,
-    incompleteShops,
-    allOrdersInPeriod,
-    prevOrders,
-    recentUsers,
-    recentOrders,
-    auditLogs,
-    orderEvents,
-  ] = await Promise.all([
+  // Batch queries (<=4 concurrent) to avoid saturating PgBouncer connection_limit=5
+  const [totalOwners, prevOwners, pendingListings, incompleteShops] = await Promise.all([
     prisma.user.count({ where: { accountType: "USER" } }),
     daysParam !== "all"
       ? prisma.user.count({
           where: { accountType: "USER", createdAt: { lt: periodStart } },
         })
       : Promise.resolve(0),
-    prisma.subscription.findMany({
-      select: { status: true, expiryDate: true, createdAt: true },
-    }),
     prisma.product.count({ where: { status: "PENDING_VERIFICATION" } }),
     prisma.user.count({
       where: {
@@ -80,22 +76,72 @@ export default async function AdminDashboardPage({
         OR: [{ address: null }, { address: "" }, { qcFrontPhoto: null }],
       },
     }),
-    prisma.order.findMany({
-      where: daysParam === "all" ? undefined : { createdAt: { gte: periodStart } },
-      select: {
-        id: true,
-        status: true,
-        buyerTotal: true,
-        price: true,
-        createdAt: true,
-      },
-    }),
+  ]);
+
+  const [subSummaryRows, orderKpiRows, prevOrderAgg, orderBucketRows] = await Promise.all([
+    prisma.$queryRaw<
+      Array<{ active_shops: bigint | number; attention_subs: bigint | number }>
+    >`
+      SELECT
+        COUNT(*) FILTER (WHERE status <> 'CANCELLED' AND "expiryDate" > ${now})::bigint AS active_shops,
+        COUNT(*) FILTER (WHERE status = 'CANCELLED' OR "expiryDate" <= ${soon})::bigint AS attention_subs
+      FROM "Subscription"
+    `,
+    prisma.$queryRaw<
+      Array<{
+        placed_count: bigint | number;
+        assigned_count: bigint | number;
+        transit_count: bigint | number;
+        delivered_count: bigint | number;
+        gmv_total: bigint | number;
+      }>
+    >`
+      SELECT
+        COUNT(*)::bigint AS placed_count,
+        COUNT(*) FILTER (WHERE status IN ('PICKUP_ASSIGNED','PICKUP_VERIFICATION_PENDING','COLLECTED','HANDOVER_PENDING','COMPLETED'))::bigint AS assigned_count,
+        COUNT(*) FILTER (WHERE status IN ('COLLECTED','HANDOVER_PENDING','COMPLETED'))::bigint AS transit_count,
+        COUNT(*) FILTER (WHERE status = 'COMPLETED')::bigint AS delivered_count,
+        COALESCE(SUM(CASE WHEN "buyerTotal" > 0 THEN "buyerTotal" ELSE price END), 0)::bigint AS gmv_total
+      FROM "Order"
+      WHERE "createdAt" >= ${periodStart}
+    `,
     daysParam !== "all"
-      ? prisma.order.findMany({
-          where: { createdAt: { gte: prevStart, lt: periodStart } },
-          select: { buyerTotal: true, price: true },
-        })
-      : Promise.resolve([]),
+      ? prisma.$queryRaw<Array<{ prev_gmv: bigint | number; prev_placed: bigint | number }>>`
+          SELECT
+            COALESCE(SUM(CASE WHEN "buyerTotal" > 0 THEN "buyerTotal" ELSE price END), 0)::bigint AS prev_gmv,
+            COUNT(*)::bigint AS prev_placed
+          FROM "Order"
+          WHERE "createdAt" >= ${prevStart} AND "createdAt" < ${periodStart}
+        `
+      : Promise.resolve([{ prev_gmv: 0, prev_placed: 0 }]),
+    prisma.$queryRaw<
+      Array<{
+        idx: number;
+        order_count: bigint | number;
+        bucket_gmv: bigint | number;
+        shop_count: bigint | number;
+      }>
+    >`
+      WITH buckets AS (
+        SELECT
+          gs AS idx,
+          (${chartStart}::timestamptz + (gs * (${stepMs}::double precision) / 1000.0) * interval '1 second') AS b_start,
+          (${chartStart}::timestamptz + ((gs + 1) * (${stepMs}::double precision) / 1000.0) * interval '1 second') AS b_end
+        FROM generate_series(0, 7) AS gs
+      )
+      SELECT
+        b.idx,
+        COUNT(o.id)::bigint AS order_count,
+        COALESCE(SUM(CASE WHEN o."buyerTotal" > 0 THEN o."buyerTotal" ELSE o.price END), 0)::bigint AS bucket_gmv,
+        (SELECT COUNT(*)::bigint FROM "Subscription" s WHERE s."createdAt" <= b.b_end) AS shop_count
+      FROM buckets b
+      LEFT JOIN "Order" o ON o."createdAt" >= b.b_start AND o."createdAt" <= b.b_end
+      GROUP BY b.idx, b.b_end
+      ORDER BY b.idx ASC
+    `,
+  ]);
+
+  const [recentUsers, recentOrders, auditLogs, orderEvents] = await Promise.all([
     prisma.user.findMany({
       where: { accountType: "USER" },
       orderBy: { createdAt: "desc" },
@@ -146,50 +192,20 @@ export default async function AdminDashboardPage({
     }),
   ]);
 
-  let activeShops = 0;
-  let attentionSubs = 0;
-  for (const s of subscriptions) {
-    const eff = effectiveSubscriptionStatus(s, now);
-    if (eff === "ACTIVE") {
-      activeShops += 1;
-      if (s.expiryDate <= soon) attentionSubs += 1;
-    } else {
-      attentionSubs += 1;
-    }
-  }
+  const activeShops = Number(subSummaryRows[0]?.active_shops ?? 0);
+  const attentionSubs = Number(subSummaryRows[0]?.attention_subs ?? 0);
 
-  const gmvTotal = allOrdersInPeriod.reduce(
-    (sum, o) => sum + (o.buyerTotal > 0 ? o.buyerTotal : o.price),
-    0
-  );
-  const prevGmv = prevOrders.reduce(
-    (sum, o) => sum + (o.buyerTotal > 0 ? o.buyerTotal : o.price),
-    0
-  );
+  const gmvTotal = Number(orderKpiRows[0]?.gmv_total ?? 0);
+  const prevGmv = Number(prevOrderAgg[0]?.prev_gmv ?? 0);
+  const prevPlacedCount = Number(prevOrderAgg[0]?.prev_placed ?? 0);
 
-  // Build 8 chart buckets across the selected window
-  const bucketCount = 8;
-  const chartStart =
-    daysParam === "all"
-      ? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-      : periodStart;
-  const spanMs = Math.max(1, now.getTime() - chartStart.getTime());
-  const stepMs = spanMs / bucketCount;
-  const series: OverviewSeriesPoint[] = Array.from({ length: bucketCount }, (_, i) => {
-    const bStart = new Date(chartStart.getTime() + i * stepMs);
-    const bEnd = new Date(chartStart.getTime() + (i + 1) * stepMs);
-    const inBucket = allOrdersInPeriod.filter(
-      (o) => o.createdAt >= bStart && o.createdAt <= bEnd
-    );
-    const shopsInBucket = subscriptions.filter((s) => s.createdAt <= bEnd).length;
+  const series: OverviewSeriesPoint[] = bucketEnds.map((bEnd, i) => {
+    const row = orderBucketRows.find((r) => Number(r.idx) === i);
     return {
       dateLabel: bEnd.toLocaleDateString("en-IN", { month: "short", day: "numeric" }),
-      orders: inBucket.length,
-      gmv: inBucket.reduce(
-        (sum, o) => sum + (o.buyerTotal > 0 ? o.buyerTotal : o.price),
-        0
-      ),
-      shops: shopsInBucket,
+      orders: Number(row?.order_count ?? 0),
+      gmv: Number(row?.bucket_gmv ?? 0),
+      shops: Number(row?.shop_count ?? 0),
     };
   });
 
@@ -216,14 +232,10 @@ export default async function AdminDashboardPage({
     .slice(0, 6);
 
   // Funnel counts
-  const placedCount = allOrdersInPeriod.length;
-  const assignedCount = allOrdersInPeriod.filter((o) =>
-    ["PICKUP_ASSIGNED", "PICKUP_VERIFICATION_PENDING", "COLLECTED", "HANDOVER_PENDING", "COMPLETED"].includes(o.status)
-  ).length;
-  const transitCount = allOrdersInPeriod.filter((o) =>
-    ["COLLECTED", "HANDOVER_PENDING", "COMPLETED"].includes(o.status)
-  ).length;
-  const deliveredCount = allOrdersInPeriod.filter((o) => o.status === "COMPLETED").length;
+  const placedCount = Number(orderKpiRows[0]?.placed_count ?? 0);
+  const assignedCount = Number(orderKpiRows[0]?.assigned_count ?? 0);
+  const transitCount = Number(orderKpiRows[0]?.transit_count ?? 0);
+  const deliveredCount = Number(orderKpiRows[0]?.delivered_count ?? 0);
   const pctOf = (n: number) =>
     placedCount > 0 ? Math.round((n / placedCount) * 100) : 0;
 
@@ -292,14 +304,14 @@ export default async function AdminDashboardPage({
         kpis={{
           activeShops,
           totalOwners,
-          ordersCount: allOrdersInPeriod.length,
+          ordersCount: placedCount,
           gmvTotal,
           shopsDelta: daysParam === "all" ? "Active" : activeShops > 0 ? "+100%" : "0%",
           ownersDelta: daysParam === "all" ? "Total" : calcDelta(totalOwners, prevOwners),
           ordersDelta:
             daysParam === "all"
               ? "Total"
-              : calcDelta(allOrdersInPeriod.length, prevOrders.length),
+              : calcDelta(placedCount, prevPlacedCount),
           gmvDelta: daysParam === "all" ? "Total" : calcDelta(gmvTotal, prevGmv),
         }}
         series={series}

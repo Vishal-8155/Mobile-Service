@@ -1,9 +1,20 @@
 "use client";
 
 let audioCtx: AudioContext | null = null;
+let unlockBound = false;
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
+  if (!unlockBound) {
+    unlockBound = true;
+    const unlock = () => {
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    };
+    window.addEventListener("pointerdown", unlock, { once: true, passive: true });
+    window.addEventListener("keydown", unlock, { once: true, passive: true });
+  }
   const Ctx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext })

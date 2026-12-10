@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Info, Sparkles, Upload, X } from "lucide-react";
-import { compressImageFile } from "@/frontend/lib/image-compress";
+import { uploadImageFile } from "@/frontend/lib/image-compress";
 import { calculateOrderFees, PLATFORM_FEE, formatINR } from "@/backend/lib/format";
 
 function isValidImeiLuhnClient(digits: string): boolean {
@@ -144,15 +144,8 @@ export function SellForm({
       const nextUrls: string[] = [];
       for (const rawFile of Array.from(files)) {
         if (images.length + nextUrls.length >= 10) break;
-        const file = await compressImageFile(rawFile);
-        const fd = new FormData();
-        fd.append("file", file);
-        const res = await fetch("/api/upload", { method: "POST", body: fd });
-        const json = await res.json();
-        if (!res.ok) {
-          throw new Error(json.error || "Upload failed");
-        }
-        nextUrls.push(json.url);
+        const { url } = await uploadImageFile(rawFile, "catalog");
+        nextUrls.push(url);
       }
       setImages((prev) => [...prev, ...nextUrls]);
     } catch (err) {
@@ -475,18 +468,8 @@ export function SellForm({
                       setError(null);
                       setUploadingBill(true);
                       try {
-                        const file = await compressImageFile(rawFile);
-                        const fd = new FormData();
-                        fd.append("file", file);
-                        const res = await fetch("/api/upload", {
-                          method: "POST",
-                          body: fd,
-                        });
-                        const json = await res.json();
-                        if (!res.ok) {
-                          throw new Error(json.error || "Bill photo upload failed");
-                        }
-                        setBillingPhoto(json.url);
+                        const { url } = await uploadImageFile(rawFile, "evidence");
+                        setBillingPhoto(url);
                       } catch (err) {
                         setError(
                           err instanceof Error

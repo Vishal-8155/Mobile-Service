@@ -8,7 +8,7 @@ import {
 } from "@/backend/lib/auth";
 import {
   createSignedStorageReadUrl,
-  isSupabaseStorageConfigured,
+  isCloudStorageConfigured,
 } from "@/backend/lib/integrations";
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -56,7 +56,7 @@ export async function GET(
     return NextResponse.json({ error: "Unsupported file type" }, { status: 400 });
   }
 
-  if (isSupabaseStorageConfigured()) {
+  if (isCloudStorageConfigured()) {
     try {
       const signedUrl = await createSignedStorageReadUrl(segments.join("/"), 60);
       return NextResponse.redirect(signedUrl, {

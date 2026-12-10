@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, RefreshCw, Upload, X } from "lucide-react";
+import { uploadImageFile } from "@/frontend/lib/image-compress";
 
 export function CameraSelfieCapture({
   value,
@@ -63,17 +64,13 @@ export function CameraSelfieCapture({
     setUploading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.append("file", new File([blob], filename, { type: "image/jpeg" }));
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || "Upload failed");
-        return;
-      }
-      onChange(json.url);
-    } catch {
-      setError("Failed to upload photo");
+      const { url } = await uploadImageFile(
+        new File([blob], filename, { type: "image/jpeg" }),
+        "kyc"
+      );
+      onChange(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload photo");
     } finally {
       setUploading(false);
     }

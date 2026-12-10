@@ -42,6 +42,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# aws cdk generated/deps
+/aws/node_modules
+/aws/cdk.out
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

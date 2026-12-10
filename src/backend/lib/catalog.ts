@@ -3,22 +3,86 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import type { ProductCardItem } from "@/frontend/components/ProductCard";
 
+const FIXED_PRICE_RANGES: Array<{
+  id: string;
+  label: string;
+  minPrice: number;
+  maxPrice: number;
+}> = [
+  { id: "5000-6999", label: "₹5,000 – ₹6,999", minPrice: 5000, maxPrice: 6999 },
+  { id: "7000-9999", label: "₹7,000 – ₹9,999", minPrice: 7000, maxPrice: 9999 },
+  { id: "10000-11999", label: "₹10,000 – ₹11,999", minPrice: 10000, maxPrice: 11999 },
+  { id: "12000-14999", label: "₹12,000 – ₹14,999", minPrice: 12000, maxPrice: 14999 },
+  { id: "15000-19999", label: "₹15,000 – ₹19,999", minPrice: 15000, maxPrice: 19999 },
+];
+
 const getCachedBrands = unstable_cache(
   () => prisma.brand.findMany({ orderBy: { sortOrder: "asc" } }),
   ["catalog-brands"],
   { revalidate: 300 }
 );
 
-const getCachedStockSummary = unstable_cache(
-  (excludeSellerId: string) =>
-    prisma.product.findMany({
-      where: {
-        status: "PUBLISHED",
-        ...(excludeSellerId ? { sellerId: { not: excludeSellerId } } : {}),
-      },
-      select: { price: true, brandId: true, storage: true, ram: true, networkType: true },
-    }),
-  ["catalog-stock-summary"],
+/**
+ * Aggregates filter counts in Postgres so the cached payload stays tiny (< 5 KB)
+ * regardless of catalog size (avoids Next.js 2 MB unstable_cache cliff).
+ */
+const getCachedCatalogFacets = unstable_cache(
+  async () => {
+    const [priceAggRows, brandCountsRaw, storageRows, ramRows] = await Promise.all([
+      prisma.$queryRaw<
+        Array<{
+          total_in_stock: bigint | number;
+          b0: bigint | number;
+          b1: bigint | number;
+          b2: bigint | number;
+          b3: bigint | number;
+          b4: bigint | number;
+        }>
+      >`
+        SELECT
+          COUNT(*)::bigint AS total_in_stock,
+          COUNT(*) FILTER (WHERE price >= 5000 AND price <= 6999)::bigint AS b0,
+          COUNT(*) FILTER (WHERE price >= 7000 AND price <= 9999)::bigint AS b1,
+          COUNT(*) FILTER (WHERE price >= 10000 AND price <= 11999)::bigint AS b2,
+          COUNT(*) FILTER (WHERE price >= 12000 AND price <= 14999)::bigint AS b3,
+          COUNT(*) FILTER (WHERE price >= 15000 AND price <= 19999)::bigint AS b4
+        FROM "Product"
+        WHERE status = 'PUBLISHED'
+      `,
+      prisma.product.groupBy({
+        by: ["brandId"],
+        where: { status: "PUBLISHED" },
+        _count: { _all: true },
+      }),
+      prisma.product.groupBy({
+        by: ["storage"],
+        where: { status: "PUBLISHED" },
+      }),
+      prisma.product.groupBy({
+        by: ["ram"],
+        where: { status: "PUBLISHED" },
+      }),
+    ]);
+
+    const agg = priceAggRows[0];
+    return {
+      totalInStock: Number(agg?.total_in_stock ?? 0),
+      priceBucketCounts: [
+        Number(agg?.b0 ?? 0),
+        Number(agg?.b1 ?? 0),
+        Number(agg?.b2 ?? 0),
+        Number(agg?.b3 ?? 0),
+        Number(agg?.b4 ?? 0),
+      ],
+      brandCounts: brandCountsRaw.map((row) => ({
+        brandId: row.brandId,
+        count: row._count._all,
+      })),
+      storageValues: storageRows.map((r) => r.storage).filter(Boolean),
+      ramValues: ramRows.map((r) => r.ram).filter(Boolean),
+    };
+  },
+  ["catalog-facets-v2"],
   { revalidate: 30 }
 );
 
@@ -50,33 +114,6 @@ export interface DynamicBrandOption {
 }
 
 const PAGE_SIZE = 12;
-
-const FIXED_PRICE_RANGES: Array<{
-  id: string;
-  label: string;
-  minPrice: number;
-  maxPrice: number;
-}> = [
-  { id: "5000-6999", label: "₹5,000 – ₹6,999", minPrice: 5000, maxPrice: 6999 },
-  { id: "7000-9999", label: "₹7,000 – ₹9,999", minPrice: 7000, maxPrice: 9999 },
-  { id: "10000-11999", label: "₹10,000 – ₹11,999", minPrice: 10000, maxPrice: 11999 },
-  { id: "12000-14999", label: "₹12,000 – ₹14,999", minPrice: 12000, maxPrice: 14999 },
-  { id: "15000-19999", label: "₹15,000 – ₹19,999", minPrice: 15000, maxPrice: 19999 },
-];
-
-function buildDynamicPriceBuckets(
-  stockSummary: { price: number }[]
-): DynamicPriceBucket[] {
-  return FIXED_PRICE_RANGES.map((range) => ({
-    id: range.id,
-    label: range.label,
-    minPrice: range.minPrice,
-    maxPrice: range.maxPrice,
-    count: stockSummary.filter(
-      (item) => item.price >= range.minPrice && item.price <= range.maxPrice
-    ).length,
-  }));
-}
 
 export async function getCatalogData(
   sp: CatalogSearchParams,
@@ -137,9 +174,15 @@ export async function getCatalogData(
         ? { price: "desc" }
         : { createdAt: "desc" };
 
-  const [allBrands, stockSummary, total, rawProducts] = await Promise.all([
+  const [allBrands, facets, sellerOwnPublished, total, rawProducts] = await Promise.all([
     getCachedBrands(),
-    getCachedStockSummary(excludeSellerId ?? ""),
+    getCachedCatalogFacets(),
+    excludeSellerId
+      ? prisma.product.findMany({
+          where: { status: "PUBLISHED", sellerId: excludeSellerId },
+          select: { price: true, brandId: true },
+        })
+      : Promise.resolve([] as Array<{ price: number; brandId: string }>),
     prisma.product.count({ where }),
     prisma.product.findMany({
       where,
@@ -172,12 +215,26 @@ export async function getCatalogData(
     };
   });
 
-  const priceBuckets = buildDynamicPriceBuckets(stockSummary);
-
-  const brandCounts = new Map<string, number>();
-  for (const item of stockSummary) {
-    brandCounts.set(item.brandId, (brandCounts.get(item.brandId) ?? 0) + 1);
+  const bucketCounts = [...facets.priceBucketCounts];
+  const brandCounts = new Map<string, number>(
+    facets.brandCounts.map((bc) => [bc.brandId, bc.count])
+  );
+  for (const own of sellerOwnPublished) {
+    brandCounts.set(own.brandId, Math.max(0, (brandCounts.get(own.brandId) ?? 0) - 1));
+    FIXED_PRICE_RANGES.forEach((r, idx) => {
+      if (own.price >= r.minPrice && own.price <= r.maxPrice) {
+        bucketCounts[idx] = Math.max(0, (bucketCounts[idx] ?? 0) - 1);
+      }
+    });
   }
+
+  const priceBuckets: DynamicPriceBucket[] = FIXED_PRICE_RANGES.map((range, idx) => ({
+    id: range.id,
+    label: range.label,
+    minPrice: range.minPrice,
+    maxPrice: range.maxPrice,
+    count: bucketCounts[idx] ?? 0,
+  }));
 
   const brands: DynamicBrandOption[] = allBrands
     .map((b) => ({
@@ -188,18 +245,12 @@ export async function getCatalogData(
     }))
     .filter((b) => b.count > 0 || b.slug === brandSlug);
 
-  const storageSet = new Set<string>(["32GB", "64GB", "128GB", "256GB"]);
-  for (const item of stockSummary) {
-    if (item.storage) storageSet.add(item.storage);
-  }
+  const storageSet = new Set<string>(["32GB", "64GB", "128GB", "256GB", ...facets.storageValues]);
   const storageOptions = Array.from(storageSet).sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true })
   );
 
-  const ramSet = new Set<string>(["2GB", "3GB", "4GB", "6GB", "8GB"]);
-  for (const item of stockSummary) {
-    if (item.ram) ramSet.add(item.ram);
-  }
+  const ramSet = new Set<string>(["2GB", "3GB", "4GB", "6GB", "8GB", ...facets.ramValues]);
   const ramOptions = Array.from(ramSet).sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true })
   );
@@ -207,7 +258,7 @@ export async function getCatalogData(
   return {
     products: products as ProductCardItem[],
     total,
-    totalInStock: stockSummary.length,
+    totalInStock: Math.max(0, facets.totalInStock - sellerOwnPublished.length),
     page,
     totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
     priceBuckets,

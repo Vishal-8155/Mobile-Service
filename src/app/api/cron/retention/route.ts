@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { prisma } from "@/backend/lib/prisma";
+import { runOtpIpRetentionJob } from "@/backend/lib/maintenance-jobs";
 
 export const dynamic = "force-dynamic";
 
@@ -23,17 +23,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-  const redacted = await prisma.otpVerification.updateMany({
-    where: {
-      createdAt: { lt: ninetyDaysAgo },
-      ipAddress: { not: null },
-    },
-    data: { ipAddress: null },
-  });
-
+  const result = await runOtpIpRetentionJob();
   return NextResponse.json({
     ok: true,
-    redactedOtpIps: redacted.count,
+    ...result,
   });
 }

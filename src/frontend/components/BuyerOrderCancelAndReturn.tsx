@@ -10,7 +10,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { compressImageFile } from "@/frontend/lib/image-compress";
+import { uploadImageFile } from "@/frontend/lib/image-compress";
 
 export function BuyerOrderCancelAndReturn({
   orderId,
@@ -88,18 +88,10 @@ export function BuyerOrderCancelAndReturn({
     setError(null);
     setUploading(true);
     try {
-      const compressed = await compressImageFile(file);
-      const fd = new FormData();
-      fd.append("file", compressed);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || "Failed to upload photo");
-        return;
-      }
-      setPhotoUrl(json.url);
-    } catch {
-      setError("Photo upload failed");
+      const { url } = await uploadImageFile(file, "evidence");
+      setPhotoUrl(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Photo upload failed");
     } finally {
       setUploading(false);
     }

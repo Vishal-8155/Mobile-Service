@@ -22,9 +22,9 @@ flowchart LR
 
 ### What lives outside the main app
 - **Saved Records Database (Supabase):** Stores users/shops, delivery partners, phones, pre-filled phone specs, orders, OTP logs, returns, notifications, money ledger entries, and yearly subscriptions.
-- **Photo Storage Vault (Supabase Bucket `trade-uploads`):** Stores phone photos, shop/ID verification photos, delivery partner live selfies, and return condition photos (automatically strips hidden EXIF/camera/GPS data before saving). Falls back to local folder storage in development.
+- **Photo Storage Vault (AWS S3 `ap-south-1` + CloudFront CDN, or Supabase Bucket `trade-uploads`):** Stores phone photos, shop/ID verification photos, delivery partner live selfies, and return condition photos via direct browser presigned uploads (async S3 worker strips EXIF/GPS metadata on catalog images). Falls back to Supabase Storage or local folder storage cleanly.
 - **Map and Pin Lookup:** Shops drop a map pin on their address using OpenStreetMap search + IP-based area detection so delivery partners get accurate Google Maps directions.
-- **12-Hour Timer Worker (Cloudflare Worker):** Runs independently every 12 hours, pings `/api/health` to prevent cold/paused state, and calls `/api/cron/subscriptions` to mark expired yearly memberships.
+- **AWS Mumbai Hybrid Backend (`backend/` + `aws/` CDK stack):** API Gateway HTTP API + Node.js `arm64` Lambda handlers (`/api/health`, `/api/catalog/search`, `/api/upload/*`), S3 EXIF worker, and EventBridge 12-hour maintenance scheduler (can replace Cloudflare Keepalive cleanly via `BACKEND_API_URL` rewrites while keeping Vercel as the frontend).
 - **Optional Future Connectors (placeholders in `.env.example`, not active yet):** Razorpay payments, WhatsApp Business alerts, Email SMTP, and Cloudinary media storage.
 
 ---
@@ -58,7 +58,7 @@ flowchart TD
 ### Behind-the-Scenes Helpers
 - **First-Time Legal & Consent (`/welcome`, `/privacy`, `/terms`, `/policies/*`):** New shop owners review draft Terms, Privacy Notice (DPDP), Return Policy, and IMEI Policy with unbundled consent + 18+ confirmation logged in `ConsentLog`.
 - **IMEI & Rewards Anti-Abuse:** Listings validate 15-digit Luhn IMEIs (`imeiHash` partial unique index + `ImeiCheckLog`), and `/rewards` counts only completed, non-returned orders `>= ₹3,000`.
-- **Auto DB Sync Script (`scripts/ensure-db.mjs`) & Versioned Migrations (`prisma/migrations/`):** Schema changes are tracked via versioned Prisma migrations (`0001_init` through `0008_product_bill_number`) with default-deny Postgres RLS enabled.
+- **Auto DB Sync Script (`scripts/ensure-db.mjs`) & Versioned Migrations (`prisma/migrations/`):** Schema changes are tracked via versioned Prisma migrations (`0001_init` through `0009_perf_indexes`) with default-deny Postgres RLS enabled.
 - **Offline Local Database (`scripts/local-pg.ts`):** Built-in local PostgreSQL mode for offline testing without touching live Supabase data.
 - **Rate Limits, Security Headers & Health/Retention (`/api/health`, `/api/cron/retention`, `/api/account/export`, `/api/openapi.json`):** Protects login/OTP forms against spam, enforces HSTS/CSP headers, gates `/api/openapi.json` to admins in production, supports user DPDP data export + 90-day OTP IP redaction, and logs admin mutations to `AdminAuditLog`.
 
@@ -140,8 +140,8 @@ flowchart TD
 | Module | Today | If Deployed Separately | Effort & Best Reason to Split |
 | :--- | :--- | :--- | :--- |
 | **Database (`Supabase`)** | Separate (Mumbai) | Keep as single shared source of truth | Already done; ensures stock, orders, and OTPs never go out of sync |
-| **Photo Vault (`Supabase Storage`)** | Separate bucket, uploads pass through `/api/upload` | Keep on Supabase; optionally switch to direct browser upload | Prevents large photo uploads from slowing down the main web server |
-| **Timer Worker (`Cloudflare Keepalive`)** | Separate Cloudflare Worker | Expand with background queues for WhatsApp, Email, Razorpay | Keeps notifications/invoices fast without slowing down user clicks |
+| **Photo Vault (`AWS S3 + CloudFront` / `Supabase`)** | Supports direct presigned PUT + CloudFront CDN (`/catalog/*`) & fallback `/api/upload` | Deploy `aws/` CDK stack (`ap-south-1`) and set `AWS_S3_BUCKET` | Zero Vercel bandwidth/4.5 MB cap on uploads; async EXIF cleaning; fast CloudFront image caching |
+| **AWS Backend & Crons (`backend/` + `aws/`)** | Phase 1 scaffolded in `backend/` + AWS CDK (`ap-south-1`) | Enable via `BACKEND_API_URL` + `BACKEND_PROXY_PATHS` on Vercel | Gradually shifts API & 12h maintenance load to AWS Graviton Lambda while keeping Vercel frontend |
 | **Customer + Dealer Portals** | Inside Main Vercel App | Keep together on Vercel | Same catalog, same login, fast shared page cache |
 | **Delivery Partner Portal** | Inside Main Vercel App (`/delivery` + `/api/delivery/*`) | Own subdomain (e.g. `delivery.yourdomain.com`) or mobile app/PWA | **Easiest & highest payoff split:** lighter mobile app for riders with separate cookie (`ms_delivery_session`) |
 | **Admin Control Room** | Inside Main Vercel App (`/admin` + `/api/admin/*`) | Private subdomain (e.g. `admin.yourdomain.com`) | Stronger staff security—isolates back-office tools and reports away from customer traffic |
@@ -150,7 +150,6 @@ flowchart TD
 
 ## 6. Recommended Next Improvements (When Ready)
 
-1. **First Split — Delivery Portal (`delivery.yourdomain.com`):** Because `/delivery`, `/api/delivery/*`, and `ms_delivery_session` are already cleanly separated, moving Delivery into its own lightweight mobile app or subdomain is straightforward while keeping the same Supabase database.
-2. **Second Split — Notification & Payment Worker:** When enabling Razorpay, WhatsApp, or Email SMTP (currently placeholders in `.env.example`), trigger them from a background worker rather than blocking checkout.
-3. **Private Admin Subdomain:** Put `/admin` behind its own domain/access rule so staff tools (`OWNER` reports, user passwords, return approvals) are isolated from public traffic.
-4. **Direct-to-Storage Uploads:** Right now `/api/upload` strips image metadata on the Vercel server before forwarding to Supabase; direct signed uploads would scale better under heavy traffic.
+1. **Deploy AWS Phase 1 Stack (`cd aws && cdk deploy`):** Provisions private encrypted S3 + CloudFront OAC + HTTP API Lambda + EventBridge 12h maintenance in `ap-south-1` Mumbai, then wire `AWS_S3_BUCKET`, `CLOUDFRONT_MEDIA_URL`, and `BACKEND_API_URL` in Vercel.
+2. **Notification & Payment Worker:** When enabling Razorpay, WhatsApp, or Email SMTP (or replacing polling with Upstash Redis + Web Push), run them from AWS SQS + Event Functions rather than blocking checkout.
+3. **Decouple Remaining 23 SSR Pages (Option B Phase 3):** Migrate `src/app/**/page.tsx` off direct Prisma imports toward backend fetches if you ever want pure static/edge hosting independent of direct DB access from Next.js.

@@ -5,8 +5,8 @@ import { NextResponse } from "next/server";
 import { requireActiveUserApi, requireAdminApi, requireDeliveryApi } from "@/backend/lib/auth";
 import { stripImageMetadata } from "@/backend/lib/image-metadata";
 import {
-  isSupabaseStorageConfigured,
-  uploadToSupabaseStorage,
+  isCloudStorageConfigured,
+  uploadToCloudStorage,
 } from "@/backend/lib/integrations";
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -90,9 +90,9 @@ export async function POST(req: Request) {
       : rawBuffer;
   const filename = `${crypto.randomUUID()}.${detected.ext}`;
 
-  if (isSupabaseStorageConfigured()) {
+  if (isCloudStorageConfigured()) {
     try {
-      const uploaded = await uploadToSupabaseStorage({
+      const uploaded = await uploadToCloudStorage({
         buffer,
         objectPath: `${opaqueFolder}/${filename}`,
         contentType: detected.mime,
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
         capturedAt: new Date().toISOString(),
       });
     } catch (err) {
-      console.error("Supabase upload error:", err);
+      console.error("Cloud upload error:", err);
       return NextResponse.json(
         { error: "Image upload failed" },
         { status: 500 }

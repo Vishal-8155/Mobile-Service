@@ -8,12 +8,13 @@ import {
 } from "@/backend/lib/auth";
 import {
   createSignedStorageUploadUrl,
-  isSupabaseStorageConfigured,
+  isCloudStorageConfigured,
 } from "@/backend/lib/integrations";
 
 const requestSchema = z.object({
   ext: z.enum(["jpg", "jpeg", "png", "webp"]),
   scope: z.enum(["catalog", "kyc", "evidence"]).default("catalog"),
+  contentType: z.string().optional(),
 });
 
 export async function POST(req: Request) {
@@ -46,18 +47,18 @@ export async function POST(req: Request) {
     if (adminAuth.error) return adminAuth.error;
   }
 
-  if (!isSupabaseStorageConfigured()) {
+  if (!isCloudStorageConfigured()) {
     return NextResponse.json(
       { error: "Direct cloud storage upload is not configured" },
       { status: 503 }
     );
   }
 
-  const objectPath = `${parsed.data.scope}/${crypto.randomUUID()}.${parsed.data.ext}`;
-  const signed = await createSignedStorageUploadUrl(objectPath);
+  const ext = parsed.data.ext;
+  const contentType =
+    ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const objectPath = `${parsed.data.scope}/${crypto.randomUUID()}.${ext}`;
+  const signed = await createSignedStorageUploadUrl(objectPath, contentType);
 
-  return NextResponse.json({
-    ...signed,
-    readUrl: `/api/upload/${objectPath}`,
-  });
+  return NextResponse.json(signed);
 }

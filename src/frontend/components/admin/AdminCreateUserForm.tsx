@@ -14,7 +14,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { buildGoogleMapsPinUrl } from "@/backend/lib/maps";
-import { compressImageFile } from "@/frontend/lib/image-compress";
+import { uploadImageFile } from "@/frontend/lib/image-compress";
 import { LocationPickerModal } from "@/frontend/components/admin/LocationPickerModal";
 
 type PhotoField = "qcFrontPhoto" | "shopBackPhoto" | "innerPhoto" | "idProofPhoto";
@@ -61,16 +61,11 @@ export function AdminCreateUserForm() {
     setError(null);
     setUploadingField(field);
     try {
-      const compressed = await compressImageFile(file);
-      const fd = new FormData();
-      fd.append("file", compressed);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Upload failed");
-      if (field === "qcFrontPhoto") setQcFrontPhoto(json.url);
-      if (field === "shopBackPhoto") setShopBackPhoto(json.url);
-      if (field === "innerPhoto") setInnerPhoto(json.url);
-      if (field === "idProofPhoto") setIdProofPhoto(json.url);
+      const { url } = await uploadImageFile(file, "kyc");
+      if (field === "qcFrontPhoto") setQcFrontPhoto(url);
+      if (field === "shopBackPhoto") setShopBackPhoto(url);
+      if (field === "innerPhoto") setInnerPhoto(url);
+      if (field === "idProofPhoto") setIdProofPhoto(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Photo upload failed");
     } finally {

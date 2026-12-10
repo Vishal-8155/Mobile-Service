@@ -1,5 +1,42 @@
 "use client";
 
+export type UploadScope = "catalog" | "kyc" | "evidence";
+
+const MAX_FALLBACK_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+async function decodeImageSource(
+  file: File
+): Promise<{ width: number; height: number; draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void; close: () => void }> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    return {
+      width: bitmap.width,
+      height: bitmap.height,
+      draw: (ctx, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
+      close: () => bitmap.close(),
+    };
+  } catch {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Image decode failed"));
+        el.src = objectUrl;
+      });
+      return {
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height,
+        draw: (ctx, w, h) => ctx.drawImage(img, 0, 0, w, h),
+        close: () => URL.revokeObjectURL(objectUrl),
+      };
+    } catch (err) {
+      URL.revokeObjectURL(objectUrl);
+      throw err;
+    }
+  }
+}
+
 /**
  * Compresses an uploaded image client-side using Canvas so all device & KYC
  * photos are automatically resized (max 1280px) and compressed before upload.
@@ -13,9 +50,10 @@ export async function compressImageFile(
     return file;
   }
 
+  let source: Awaited<ReturnType<typeof decodeImageSource>> | null = null;
   try {
-    const bitmap = await createImageBitmap(file);
-    let { width, height } = bitmap;
+    source = await decodeImageSource(file);
+    let { width, height } = source;
 
     if (width > maxDimension || height > maxDimension) {
       if (width >= height) {
@@ -32,12 +70,10 @@ export async function compressImageFile(
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      bitmap.close();
       return file;
     }
 
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
+    source.draw(ctx, width, height);
 
     const targetMime =
       file.type === "image/png" ? "image/webp" : "image/jpeg";
@@ -58,5 +94,68 @@ export async function compressImageFile(
     });
   } catch {
     return file;
+  } finally {
+    source?.close();
   }
+}
+
+function inferImageExt(file: File): "jpg" | "jpeg" | "png" | "webp" {
+  if (file.type === "image/png") return "png";
+  if (file.type === "image/webp") return "webp";
+  return "jpg";
+}
+
+/**
+ * Compresses the image, prefers direct-to-cloud presigned PUT (/api/upload/signed-url)
+ * to bypass serverless payload limits, and falls back to multipart /api/upload in local dev.
+ */
+export async function uploadImageFile(
+  rawFile: File,
+  scope: UploadScope = "catalog"
+): Promise<{ url: string }> {
+  const file = await compressImageFile(rawFile);
+  const ext = inferImageExt(file);
+  const contentType =
+    ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+
+  try {
+    const signRes = await fetch("/api/upload/signed-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ext, scope, contentType }),
+    });
+    if (signRes.ok) {
+      const signed = (await signRes.json()) as {
+        signedUrl?: string;
+        readUrl?: string;
+        contentType?: string;
+      };
+      if (signed.signedUrl && signed.readUrl) {
+        const putRes = await fetch(signed.signedUrl, {
+          method: "PUT",
+          headers: { "Content-Type": signed.contentType || contentType },
+          body: file,
+        });
+        if (putRes.ok) {
+          return { url: signed.readUrl };
+        }
+      }
+    }
+  } catch {
+    // Fall back to multipart upload below
+  }
+
+  if (file.size > MAX_FALLBACK_UPLOAD_BYTES) {
+    throw new Error("Image exceeds 4MB limit after compression");
+  }
+
+  const fd = new FormData();
+  fd.append("scope", scope);
+  fd.append("file", file);
+  const res = await fetch("/api/upload", { method: "POST", body: fd });
+  const json = (await res.json()) as { url?: string; error?: string };
+  if (!res.ok || !json.url) {
+    throw new Error(json.error || "Failed to upload image");
+  }
+  return { url: json.url };
 }

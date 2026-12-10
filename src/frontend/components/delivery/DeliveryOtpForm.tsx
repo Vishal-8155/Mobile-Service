@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
-import { compressImageFile } from "@/frontend/lib/image-compress";
+import { uploadImageFile } from "@/frontend/lib/image-compress";
 import { playDeliveredSound, playPickupConfirmSound } from "@/frontend/lib/sound";
 
 export function DeliveryOtpForm({
@@ -45,15 +45,8 @@ export function DeliveryOtpForm({
     setError(null);
     setUploadingPhoto(true);
     try {
-      const file = await compressImageFile(rawFile);
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error || "Pickup photo upload failed");
-      }
-      setPickupPhotoUrl(json.url);
+      const { url } = await uploadImageFile(rawFile, "evidence");
+      setPickupPhotoUrl(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Pickup photo upload failed");
     } finally {

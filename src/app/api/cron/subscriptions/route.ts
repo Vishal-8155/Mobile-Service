@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { prisma } from "@/backend/lib/prisma";
+import { runSubscriptionExpiryJob } from "@/backend/lib/maintenance-jobs";
 
 export const dynamic = "force-dynamic";
 
@@ -31,35 +31,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const now = new Date();
-  const overdue = await prisma.subscription.findMany({
-    where: {
-      status: "ACTIVE",
-      expiryDate: { lte: now },
-    },
-    select: { id: true, userId: true },
-  });
-
-  if (overdue.length === 0) {
-    return NextResponse.json({ ok: true, expiredCount: 0 });
-  }
-
-  const ids = overdue.map((s) => s.id);
-  await prisma.$transaction([
-    prisma.subscription.updateMany({
-      where: { id: { in: ids }, status: "ACTIVE" },
-      data: { status: "EXPIRED" },
-    }),
-    prisma.notification.createMany({
-      data: overdue.map((s) => ({
-        userId: s.userId,
-        title: "Subscription Expired",
-        message:
-          "Your seller subscription has expired. Contact admin to renew and keep listings active.",
-        link: "/account",
-      })),
-    }),
-  ]);
-
-  return NextResponse.json({ ok: true, expiredCount: overdue.length });
+  const result = await runSubscriptionExpiryJob();
+  return NextResponse.json({ ok: true, ...result });
 }
