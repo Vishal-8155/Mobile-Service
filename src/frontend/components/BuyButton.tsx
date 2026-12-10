@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ShoppingBag, Loader2 } from "lucide-react";
 import {
+  calculateOrderFees,
   DELIVERY_FEE,
   PLATFORM_FEE,
   formatINR,
@@ -28,7 +29,8 @@ export function BuyButton({
   const [error, setError] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
 
-  const buyerTotal = productPrice + DELIVERY_FEE + PLATFORM_FEE;
+  const fees = calculateOrderFees(productPrice);
+  const buyerTotal = fees.buyerTotal;
 
   async function handleOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -85,22 +87,47 @@ export function BuyButton({
       </div>
 
       <div className="space-y-1 rounded-xl border border-zinc-200 bg-white p-3 text-xs">
+        {fees.offerActive && (
+          <div className="mb-1.5 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
+            Monthly Offer Active: 50% OFF Fees + {formatINR(fees.promoDiscount)} OFF Mobile
+          </div>
+        )}
         <div className="flex justify-between text-zinc-600">
           <span>Mobile Price</span>
           <span className="tabular-nums font-medium text-zinc-900">
             {formatINR(productPrice)}
           </span>
         </div>
+        {fees.promoDiscount > 0 && (
+          <div className="flex justify-between font-medium text-emerald-700">
+            <span>Monthly Sale Discount</span>
+            <span className="tabular-nums">-{formatINR(fees.promoDiscount)}</span>
+          </div>
+        )}
         <div className="flex justify-between text-zinc-600">
-          <span>+ Delivery Fee</span>
+          <span>
+            + Delivery Fee{" "}
+            {fees.offerActive && (
+              <span className="text-[10px] font-semibold text-rose-600">
+                (50% OFF, was {formatINR(DELIVERY_FEE)})
+              </span>
+            )}
+          </span>
           <span className="tabular-nums font-medium text-zinc-900">
-            +{formatINR(DELIVERY_FEE)}
+            +{formatINR(fees.deliveryFee)}
           </span>
         </div>
         <div className="flex justify-between text-zinc-600">
-          <span>+ Platform Fee</span>
+          <span>
+            + Platform Fee{" "}
+            {fees.offerActive && (
+              <span className="text-[10px] font-semibold text-rose-600">
+                (50% OFF, was {formatINR(PLATFORM_FEE)})
+              </span>
+            )}
+          </span>
           <span className="tabular-nums font-medium text-zinc-900">
-            +{formatINR(PLATFORM_FEE)}
+            +{formatINR(fees.platformFee)}
           </span>
         </div>
         <div className="flex justify-between border-t border-zinc-100 pt-1.5 font-bold text-zinc-900">

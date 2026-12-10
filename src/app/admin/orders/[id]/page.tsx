@@ -8,6 +8,7 @@ import { formatINR } from "@/backend/lib/format";
 import { formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { AdminOrderActions } from "@/frontend/components/admin/AdminOrderActions";
+import { AdminReturnReviewCard } from "@/frontend/components/admin/AdminReturnReviewCard";
 import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
@@ -119,6 +120,17 @@ export default async function AdminOrderDetailPage({
             </div>
           </div>
         </div>
+
+        <AdminReturnReviewCard
+          orderId={order.id}
+          returnStatus={order.returnStatus}
+          returnReason={order.returnReason}
+          returnNotes={order.returnNotes}
+          returnPhotoUrl={order.returnPhotoUrl}
+          returnConditionPhotoUrl={order.returnConditionPhotoUrl}
+          deliveryPartners={deliveryPartners}
+          currentReturnPartnerId={order.returnDeliveryPartnerId}
+        />
 
         <AdminOrderActions
           orderId={order.id}

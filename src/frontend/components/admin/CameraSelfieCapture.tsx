@@ -6,9 +6,15 @@ import { Camera, RefreshCw, Upload, X } from "lucide-react";
 export function CameraSelfieCapture({
   value,
   onChange,
+  title = "Real-Time Face Photo (No Mask)",
+  subtitle = "Capture live photo via camera with face clearly visible",
+  facingMode = "user",
 }: {
   value: string;
   onChange: (url: string) => void;
+  title?: string;
+  subtitle?: string;
+  facingMode?: "user" | "environment";
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -39,7 +45,7 @@ export function CameraSelfieCapture({
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 640 } },
+        video: { facingMode, width: { ideal: 640 }, height: { ideal: 640 } },
       });
       streamRef.current = stream;
       setCameraOpen(true);
@@ -100,10 +106,10 @@ export function CameraSelfieCapture({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-zinc-800">
-            Real-Time Face Photo (No Mask)
+            {title}
           </p>
           <p className="text-[11px] text-zinc-500">
-            Capture live photo via camera with face clearly visible
+            {subtitle}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -122,7 +128,7 @@ export function CameraSelfieCapture({
             <input
               type="file"
               accept="image/*"
-              capture="user"
+              capture={facingMode}
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];

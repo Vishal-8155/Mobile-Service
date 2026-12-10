@@ -7,6 +7,7 @@ import { getVerifiedSession, requireActivePageUser } from "@/backend/lib/auth";
 import { CONDITION_LABELS } from "@/backend/lib/format";
 import { formatDateIST } from "@/backend/lib/time";
 import { ImageCarousel } from "@/frontend/components/ImageCarousel";
+import { CheckingWarrantyBadge } from "@/frontend/components/CheckingWarrantyBadge";
 import { NetworkTitle } from "@/frontend/components/NetworkTitle";
 import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
 import { SimilarPhonesTabs } from "@/frontend/components/SimilarPhonesTabs";
@@ -172,6 +173,10 @@ export default async function CustomerDisplayProductPage({
                     {product.hasBilling ? "Available" : "Not Available"}
                   </p>
                 </div>
+              </div>
+
+              <div className="mt-4">
+                <CheckingWarrantyBadge />
               </div>
             </div>
 

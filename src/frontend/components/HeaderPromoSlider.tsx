@@ -1,0 +1,102 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+interface BannerSlide {
+  id: string;
+  src: string;
+  alt: string;
+  href: string;
+  bgClass: string;
+}
+
+const BASE_SLIDES: BannerSlide[] = [
+  {
+    id: "rewards-tablet",
+    src: "/images/banners/banner-rewards-tablet.png",
+    alt: "100 Buy Mobiles — Receive a Business Tablet to Grow Your Mobile Shop",
+    href: "/rewards",
+    bgClass: "bg-emerald-950",
+  },
+  {
+    id: "membership-offer",
+    src: "/images/banners/banner-membership.png",
+    alt: "First 1 Month Free Membership — From 2nd Month ₹1,000 OFF (₹2,999 → ₹1,999)",
+    href: "/account",
+    bgClass: "bg-blue-950",
+  },
+];
+
+const MONTHLY_SALE_SLIDE: BannerSlide = {
+  id: "monthly-sale",
+  src: "/images/banners/banner-monthly-sale.png",
+  alt: "Monthly Mega Sale (1st to 2nd Sunday) — 50% OFF Delivery (₹99) & Platform Fee (₹125) + ₹1,000 OFF Mobile Purchase",
+  href: "/mobiles",
+  bgClass: "bg-rose-950",
+};
+
+export function HeaderPromoSlider({
+  monthlyOfferActive = false,
+}: {
+  monthlyOfferActive?: boolean;
+}) {
+  const slides = monthlyOfferActive
+    ? [...BASE_SLIDES, MONTHLY_SALE_SLIDE]
+    : BASE_SLIDES;
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const safeIndex = activeIndex % slides.length;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [slides.length]);
+
+  return (
+    <div
+      className="relative w-full overflow-hidden border-b border-zinc-200 bg-zinc-950"
+      role="region"
+      aria-label="Promotional Offers"
+    >
+      <div
+        className="flex transition-transform duration-500 ease-out"
+        style={{ transform: `translateX(-${safeIndex * 100}%)` }}
+      >
+        {slides.map((slide) => (
+          <Link
+            key={slide.id}
+            href={slide.href}
+            className={`relative block h-11 w-full shrink-0 overflow-hidden sm:h-12 md:h-14 ${slide.bgClass}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={slide.src}
+              alt={slide.alt}
+              className="mx-auto h-full w-full max-w-7xl object-cover object-center"
+            />
+          </Link>
+        ))}
+      </div>
+
+      {/* Compact dot indicators */}
+      <div className="pointer-events-auto absolute bottom-1 right-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2 py-0.5 backdrop-blur-sm">
+        {slides.map((slide, idx) => (
+          <button
+            key={slide.id}
+            type="button"
+            aria-label={`Show banner ${idx + 1}: ${slide.alt}`}
+            onClick={() => setActiveIndex(idx)}
+            className={`h-1.5 rounded-full transition-all ${
+              idx === safeIndex
+                ? "w-4 bg-white"
+                : "w-1.5 bg-white/50 hover:bg-white/80"
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}

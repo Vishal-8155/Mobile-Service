@@ -10,6 +10,7 @@ import { formatIST } from "@/backend/lib/time";
 import { DeliveryShell } from "@/frontend/components/delivery/DeliveryShell";
 import { DeliveryAcceptSheet } from "@/frontend/components/delivery/DeliveryAcceptSheet";
 import { DeliveryOtpForm } from "@/frontend/components/delivery/DeliveryOtpForm";
+import { DeliveryReturnPickupForm } from "@/frontend/components/delivery/DeliveryReturnPickupForm";
 import { OrderProgressStepper } from "@/frontend/components/OrderProgressStepper";
 import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
@@ -54,7 +55,10 @@ export default async function DeliveryOrderDetailPage({
     },
   });
 
-  if (!order || order.deliveryPartnerId !== user.id) {
+  if (
+    !order ||
+    (order.deliveryPartnerId !== user.id && order.returnDeliveryPartnerId !== user.id)
+  ) {
     notFound();
   }
 
@@ -245,6 +249,11 @@ export default async function DeliveryOrderDetailPage({
         {needsHandoverOtp && (
           <DeliveryOtpForm orderId={order.id} step="HANDOVER" />
         )}
+
+        {order.returnDeliveryPartnerId === user.id &&
+          order.returnStatus === "PICKUP_ASSIGNED" && (
+            <DeliveryReturnPickupForm orderId={order.id} />
+          )}
 
         {order.status === "COMPLETED" && (
           <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">

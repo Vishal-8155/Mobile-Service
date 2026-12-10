@@ -1,0 +1,93 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { prisma } from "@/backend/lib/prisma";
+import { requireAdminApi } from "@/backend/lib/auth";
+import { slugify } from "@/backend/lib/format";
+import { listingSchema } from "@/backend/lib/listing-validation";
+
+export async function POST(req: Request) {
+  const auth = await requireAdminApi();
+  if (auth.error) return auth.error;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = listingSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Validation failed" },
+      { status: 400 }
+    );
+  }
+
+  const data = parsed.data;
+
+  const duplicateModel = await prisma.product.findFirst({
+    where: {
+      modelName: { equals: data.modelName, mode: "insensitive" },
+      status: { in: ["PENDING_VERIFICATION", "PUBLISHED", "RESERVED"] },
+    },
+    select: { id: true },
+  });
+  if (duplicateModel) {
+    return NextResponse.json(
+      {
+        error: `Model number "${data.modelName}" is already used by an active listing.`,
+      },
+      { status: 409 }
+    );
+  }
+
+  const brand = await prisma.brand.findUnique({ where: { id: data.brandId } });
+  if (!brand) {
+    return NextResponse.json({ error: "Selected brand not found" }, { status: 404 });
+  }
+
+  const baseSlug = slugify(`${brand.name}-${data.title}-${data.storage}`);
+  const suffix = crypto.randomBytes(3).toString("hex");
+  const slug = `${baseSlug || "device"}-${suffix}`;
+
+  const buyingDate = data.buyingDate ? new Date(data.buyingDate) : null;
+  const manufacturingDate = data.manufacturingDate
+    ? new Date(data.manufacturingDate)
+    : null;
+
+  const product = await prisma.product.create({
+    data: {
+      slug,
+      sellerId: auth.user.id,
+      brandId: brand.id,
+      title: data.title,
+      modelName: data.modelName,
+      ram: data.ram,
+      storage: data.storage,
+      networkType: data.networkType,
+      usageDuration: data.usageDuration,
+      buyingDate: buyingDate && !Number.isNaN(buyingDate.getTime()) ? buyingDate : null,
+      manufacturingDate:
+        manufacturingDate && !Number.isNaN(manufacturingDate.getTime())
+          ? manufacturingDate
+          : null,
+      hasBilling: data.hasBilling,
+      billingPhoto: data.hasBilling ? data.billingPhoto || null : null,
+      price: data.price,
+      condition: data.condition,
+      description: data.description,
+      specifications: data.specifications || null,
+      status: "PUBLISHED",
+      images: {
+        create: data.images.map((url, idx) => ({
+          url,
+          sortOrder: idx,
+        })),
+      },
+    },
+    select: { id: true, slug: true, status: true },
+  });
+
+  return NextResponse.json({ product }, { status: 201 });
+}

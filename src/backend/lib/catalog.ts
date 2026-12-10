@@ -51,57 +51,31 @@ export interface DynamicBrandOption {
 
 const PAGE_SIZE = 12;
 
+const FIXED_PRICE_RANGES: Array<{
+  id: string;
+  label: string;
+  minPrice: number;
+  maxPrice: number;
+}> = [
+  { id: "5000-6999", label: "₹5,000 – ₹6,999", minPrice: 5000, maxPrice: 6999 },
+  { id: "7000-9999", label: "₹7,000 – ₹9,999", minPrice: 7000, maxPrice: 9999 },
+  { id: "10000-11999", label: "₹10,000 – ₹11,999", minPrice: 10000, maxPrice: 11999 },
+  { id: "12000-14999", label: "₹12,000 – ₹14,999", minPrice: 12000, maxPrice: 14999 },
+  { id: "15000-19999", label: "₹15,000 – ₹19,999", minPrice: 15000, maxPrice: 19999 },
+];
+
 function buildDynamicPriceBuckets(
   stockSummary: { price: number }[]
 ): DynamicPriceBucket[] {
-  const buckets = new Map<
-    string,
-    { sortKey: number; label: string; minPrice?: number; maxPrice?: number; count: number }
-  >();
-
-  for (const item of stockSummary) {
-    if (item.price < 4000) {
-      const id = "under-4000";
-      const existing = buckets.get(id);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        buckets.set(id, {
-          sortKey: 0,
-          label: "Under ₹4,000",
-          maxPrice: 3999,
-          count: 1,
-        });
-      }
-      continue;
-    }
-
-    const base = Math.floor(item.price / 1000) * 1000;
-    const max = base + 999;
-    const id = `${base}-${max}`;
-    const existing = buckets.get(id);
-    if (existing) {
-      existing.count += 1;
-    } else {
-      buckets.set(id, {
-        sortKey: base,
-        label: `₹${base.toLocaleString("en-IN")} – ₹${max.toLocaleString("en-IN")}`,
-        minPrice: base,
-        maxPrice: max,
-        count: 1,
-      });
-    }
-  }
-
-  return Array.from(buckets.entries())
-    .sort((a, b) => a[1].sortKey - b[1].sortKey)
-    .map(([id, b]) => ({
-      id,
-      label: b.label,
-      minPrice: b.minPrice,
-      maxPrice: b.maxPrice,
-      count: b.count,
-    }));
+  return FIXED_PRICE_RANGES.map((range) => ({
+    id: range.id,
+    label: range.label,
+    minPrice: range.minPrice,
+    maxPrice: range.maxPrice,
+    count: stockSummary.filter(
+      (item) => item.price >= range.minPrice && item.price <= range.maxPrice
+    ).length,
+  }));
 }
 
 export async function getCatalogData(

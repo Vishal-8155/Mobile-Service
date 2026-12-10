@@ -1,14 +1,30 @@
 import type { OrderStatus, ProductCondition } from "@prisma/client";
+import {
+  isMonthlyOfferActive,
+  PROMO_DELIVERY_FEE,
+  PROMO_MOBILE_DISCOUNT,
+  PROMO_PLATFORM_FEE,
+} from "./promo";
 
 export const DELIVERY_FEE = 199;
 export const PLATFORM_FEE = 250;
 
-export function calculateOrderFees(productPrice: number) {
-  const buyerTotal = productPrice + DELIVERY_FEE + PLATFORM_FEE;
+export function calculateOrderFees(productPrice: number, now: Date = new Date()) {
+  const offerActive = isMonthlyOfferActive(now);
+  const deliveryFee = offerActive ? PROMO_DELIVERY_FEE : DELIVERY_FEE;
+  const platformFee = offerActive ? PROMO_PLATFORM_FEE : PLATFORM_FEE;
+  const promoDiscount = offerActive
+    ? Math.min(PROMO_MOBILE_DISCOUNT, productPrice)
+    : 0;
+  const discountedPrice = Math.max(0, productPrice - promoDiscount);
+  const buyerTotal = discountedPrice + deliveryFee + platformFee;
   const sellerPayout = Math.max(0, productPrice - PLATFORM_FEE);
   return {
-    deliveryFee: DELIVERY_FEE,
-    platformFee: PLATFORM_FEE,
+    offerActive,
+    deliveryFee,
+    platformFee,
+    promoDiscount,
+    discountedPrice,
     buyerTotal,
     sellerPayout,
   };

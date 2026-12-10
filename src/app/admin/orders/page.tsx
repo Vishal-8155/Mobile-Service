@@ -22,6 +22,7 @@ const FILTER_OPTIONS = [
   { value: "HANDOVER_PENDING", label: "Handover Pending" },
   { value: "COMPLETED", label: "Completed" },
   { value: "CANCELLED", label: "Cancelled" },
+  { value: "RETURNS", label: "Return Requests" },
 ];
 
 const PAGE_SIZE = 50;
@@ -39,9 +40,11 @@ export default async function AdminOrdersPage({
   const where: Prisma.OrderWhereInput = {
     ...(status === "ACTIVE"
       ? { status: { notIn: ["COMPLETED", "CANCELLED"] } }
-      : status && status in ORDER_STATUS_STYLES
-        ? { status: status as OrderStatus }
-        : {}),
+      : status === "RETURNS"
+        ? { returnStatus: { not: "NONE" } }
+        : status && status in ORDER_STATUS_STYLES
+          ? { status: status as OrderStatus }
+          : {}),
     ...(q
       ? {
           OR: [
@@ -156,6 +159,11 @@ export default async function AdminOrdersPage({
                       >
                         {oStyle.label}
                       </span>
+                      {ord.returnStatus !== "NONE" && (
+                        <span className="ml-1.5 inline-block rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                          Return: {ord.returnStatus.replace(/_/g, " ")}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-zinc-500">
                       {formatIST(ord.createdAt)}

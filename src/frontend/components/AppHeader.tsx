@@ -9,6 +9,8 @@ import {
   Shield,
 } from "lucide-react";
 import { isAdminRole, type CurrentUser } from "@/backend/lib/auth";
+import { isMonthlyOfferActive } from "@/backend/lib/promo";
+import { HeaderPromoSlider } from "./HeaderPromoSlider";
 import { HeaderSearchBar } from "./HeaderSearchBar";
 import { NotificationBell } from "./NotificationBell";
 import { ProfileAvatarMenu } from "./ProfileAvatarMenu";
@@ -25,9 +27,11 @@ export async function AppHeader({
   const needsPinSetup =
     user.accountType === "USER" && !user.hasPortalPin;
   const admin = isAdminRole(user.accountType);
+  const monthlyOfferActive = isMonthlyOfferActive();
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
+      <HeaderPromoSlider monthlyOfferActive={monthlyOfferActive} />
       {needsPinSetup && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
           <Link

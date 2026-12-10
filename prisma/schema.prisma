@@ -48,9 +48,20 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum ReturnStatus {
+  NONE
+  REQUESTED
+  APPROVED
+  REJECTED
+  PICKUP_ASSIGNED
+  PICKED_UP
+  COMPLETED
+}
+
 enum OtpType {
   PICKUP
   HANDOVER
+  RETURN_PICKUP
 }
 
 model User {
@@ -94,6 +105,7 @@ model User {
   purchases        Order[]           @relation("BuyerOrders")
   sales            Order[]           @relation("SellerOrders")
   assignedDeliveries Order[]         @relation("DeliveryPartnerOrders")
+  returnDeliveries   Order[]         @relation("ReturnDeliveryPartnerOrders")
   otpVerifications OtpVerification[]
   notifications    Notification[]
   ledgerEntries    LedgerEntry[]
@@ -205,6 +217,7 @@ model Order {
   price                  Int
   deliveryFee            Int         @default(199)
   platformFee            Int         @default(250)
+  promoDiscount          Int         @default(0)
   buyerTotal             Int         @default(0)
   sellerPayout           Int         @default(0)
   paymentMethod          String      @default("COD")
@@ -226,6 +239,21 @@ model Order {
   handoverVerifiedAt     DateTime?
   handoverVerifiedBy     String?
   cancelReason           String?
+  returnStatus           ReturnStatus @default(NONE)
+  returnReason           String?
+  returnNotes            String?      @db.Text
+  returnPhotoUrl         String?
+  returnRequestedAt      DateTime?
+  returnReviewedAt       DateTime?
+  returnReviewedBy       String?
+  returnDeliveryPartnerId String?
+  returnDeliveryPartner  User?        @relation("ReturnDeliveryPartnerOrders", fields: [returnDeliveryPartnerId], references: [id], onDelete: SetNull)
+  returnPickupOtpEnc     String?
+  returnPickupOtpExpiresAt DateTime?
+  returnPickupOtpAttempts Int         @default(0)
+  returnConditionPhotoUrl String?
+  returnPickedUpAt       DateTime?
+  returnPickedUpBy       String?
   createdAt              DateTime    @default(now())
   updatedAt              DateTime    @updatedAt
 
@@ -237,6 +265,8 @@ model Order {
   @@index([sellerId])
   @@index([productId])
   @@index([deliveryPartnerId])
+  @@index([returnDeliveryPartnerId])
+  @@index([returnStatus, returnRequestedAt])
   @@index([status, createdAt])
 }
 

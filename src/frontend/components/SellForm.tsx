@@ -25,6 +25,7 @@ export interface InitialListingData {
   modelName: string;
   ram: string;
   storage: string;
+  networkType?: "4G" | "5G";
   price: number;
   condition: string;
   description: string;
@@ -35,12 +36,15 @@ export interface InitialListingData {
 export function SellForm({
   brands,
   initialListing,
+  mode = "seller",
 }: {
   brands: BrandOption[];
   initialListing?: InitialListingData;
+  mode?: "seller" | "admin";
 }) {
   const router = useRouter();
   const isEdit = Boolean(initialListing);
+  const isAdminMode = mode === "admin";
   const [brandId, setBrandId] = useState(
     initialListing?.brandId || brands[0]?.id || ""
   );
@@ -48,7 +52,9 @@ export function SellForm({
   const [modelName, setModelName] = useState(initialListing?.modelName || "");
   const [ram, setRam] = useState(initialListing?.ram || "");
   const [storage, setStorage] = useState(initialListing?.storage || "");
-  const [networkType, setNetworkType] = useState<"4G" | "5G">("5G");
+  const [networkType, setNetworkType] = useState<"4G" | "5G">(
+    initialListing?.networkType || "5G"
+  );
   const [usageDuration, setUsageDuration] = useState("");
   const [buyingDate, setBuyingDate] = useState("");
   const [manufacturingDate, setManufacturingDate] = useState("");
@@ -151,9 +157,13 @@ export function SellForm({
 
     setSubmitting(true);
     try {
-      const endpoint = initialListing
-        ? `/api/seller/listings/${initialListing.id}`
-        : "/api/seller/listings";
+      const endpoint = isAdminMode
+        ? initialListing
+          ? `/api/admin/listings/${initialListing.id}`
+          : "/api/admin/listings"
+        : initialListing
+          ? `/api/seller/listings/${initialListing.id}`
+          : "/api/seller/listings";
       const method = initialListing ? "PATCH" : "POST";
 
       const res = await fetch(endpoint, {
@@ -187,7 +197,13 @@ export function SellForm({
         );
         return;
       }
-      router.push(isEdit ? `/product/${json.product.slug}` : "/account");
+      router.push(
+        isAdminMode
+          ? "/admin/listings"
+          : isEdit
+            ? `/product/${json.product.slug}`
+            : "/account"
+      );
       router.refresh();
     } catch {
       setError(
@@ -424,7 +440,7 @@ export function SellForm({
             placeholder="e.g. 45000"
             className="input"
           />
-          {Number(price) >= 500 && (
+          {!isAdminMode && Number(price) >= 500 && (
             <p className="mt-1.5 text-xs text-zinc-600">
               Seller Receivable after deductions (-{formatINR(DELIVERY_FEE)} Delivery, -{formatINR(PLATFORM_FEE)} Platform):{" "}
               <strong className="text-emerald-700">
@@ -434,7 +450,7 @@ export function SellForm({
           )}
         </div>
 
-        {!isEdit && (
+        {!isEdit && !isAdminMode && (
           <div className="sm:col-span-2">
             <label className="mb-1.5 block text-xs font-medium text-zinc-700">
               Portal PIN (required if PIN is enabled)

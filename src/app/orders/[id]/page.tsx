@@ -8,6 +8,7 @@ import { formatINR } from "@/backend/lib/format";
 import { encryptOtp, generateOtpCode, safeDecryptOtp } from "@/backend/lib/security";
 import { formatIST } from "@/backend/lib/time";
 import { AppHeader } from "@/frontend/components/AppHeader";
+import { BuyerOrderCancelAndReturn } from "@/frontend/components/BuyerOrderCancelAndReturn";
 import { OrderProgressStepper } from "@/frontend/components/OrderProgressStepper";
 import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
@@ -92,6 +93,17 @@ export default async function OrderDetailPage({
     handoverExpiresAt = fresh.expiresAt;
   }
 
+  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+  const canReturnWithin7Days =
+    order.status === "COMPLETED" &&
+    Boolean(order.handoverVerifiedAt) &&
+    Date.now() - (order.handoverVerifiedAt?.getTime() ?? 0) <= SEVEN_DAYS_MS;
+
+  const returnPickupOtpCode =
+    (isBuyer || isAdmin) && order.returnStatus === "PICKUP_ASSIGNED"
+      ? safeDecryptOtp(order.returnPickupOtpEnc)
+      : null;
+
   return (
     <div className="min-h-screen bg-zinc-50">
       <AppHeader user={user} />
@@ -149,6 +161,12 @@ export default async function OrderDetailPage({
                   <span>Product Price</span>
                   <span className="tabular-nums">{formatINR(order.price)}</span>
                 </div>
+                {order.promoDiscount > 0 && (
+                  <div className="flex justify-between font-medium text-emerald-700">
+                    <span>Monthly Sale Discount</span>
+                    <span className="tabular-nums">-{formatINR(order.promoDiscount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-zinc-600">
                   <span>+ Delivery Fee</span>
                   <span className="tabular-nums">+{formatINR(order.deliveryFee)}</span>
@@ -173,6 +191,12 @@ export default async function OrderDetailPage({
                   <span>Product Price</span>
                   <span className="tabular-nums">{formatINR(order.price)}</span>
                 </div>
+                {order.promoDiscount > 0 && (
+                  <div className="flex justify-between font-medium text-emerald-700">
+                    <span>Monthly Sale Discount</span>
+                    <span className="tabular-nums">-{formatINR(order.promoDiscount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-zinc-600">
                   <span>- Platform Fee</span>
                   <span className="tabular-nums text-rose-700">-{formatINR(order.platformFee)}</span>
@@ -244,6 +268,21 @@ export default async function OrderDetailPage({
         </div>
 
         <OrderProgressStepper status={order.status} />
+
+        <BuyerOrderCancelAndReturn
+          orderId={order.id}
+          status={order.status}
+          hasPickupVerified={Boolean(order.pickupVerifiedAt)}
+          isBuyer={isBuyer}
+          isAdmin={isAdmin}
+          canReturnWithin7Days={canReturnWithin7Days}
+          returnStatus={order.returnStatus}
+          returnReason={order.returnReason}
+          returnNotes={order.returnNotes}
+          returnPhotoUrl={order.returnPhotoUrl}
+          returnPickupOtp={returnPickupOtpCode}
+          returnConditionPhotoUrl={order.returnConditionPhotoUrl}
+        />
 
         {pickupOtpCode && (
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">

@@ -162,6 +162,7 @@ export async function POST(req: Request) {
           price: product.price,
           deliveryFee: fees.deliveryFee,
           platformFee: fees.platformFee,
+          promoDiscount: fees.promoDiscount,
           buyerTotal: fees.buyerTotal,
           sellerPayout: fees.sellerPayout,
           paymentMethod: "COD",

@@ -6,6 +6,7 @@ import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
 import { resolveProductImageUrl } from "@/backend/lib/phone-images";
 import { formatDateIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
+import { AdminListingDeleteButton } from "@/frontend/components/admin/AdminListingDeleteButton";
 import { AdminListingStatusButton } from "@/frontend/components/admin/AdminListingStatusButton";
 import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
 
@@ -41,13 +42,21 @@ export default async function AdminListingsPage({
   return (
     <AdminShell user={admin} activePath="/admin/listings">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
-            Marketplace Listings
-          </h1>
-          <p className="text-sm text-zinc-500">
-            Central catalog devices with private original listing shop attribution.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+              Marketplace Listings
+            </h1>
+            <p className="text-sm text-zinc-500">
+              Central catalog devices with private original listing shop attribution.
+            </p>
+          </div>
+          <Link
+            href="/admin/listings/new"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+          >
+            + Add Mobile to Inventory
+          </Link>
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
@@ -121,15 +130,28 @@ export default async function AdminListingsPage({
                         {formatDateIST(item.createdAt)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {(item.status === "PENDING_VERIFICATION" ||
-                          item.status === "PUBLISHED" ||
-                          item.status === "ARCHIVED" ||
-                          item.status === "REJECTED") && (
-                          <AdminListingStatusButton
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <Link
+                            href={`/admin/listings/${item.id}/edit`}
+                            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-50"
+                          >
+                            Edit
+                          </Link>
+                          <AdminListingDeleteButton
                             productId={item.id}
-                            currentStatus={item.status}
+                            productTitle={item.title}
+                            disabled={item.status === "RESERVED"}
                           />
-                        )}
+                          {(item.status === "PENDING_VERIFICATION" ||
+                            item.status === "PUBLISHED" ||
+                            item.status === "ARCHIVED" ||
+                            item.status === "REJECTED") && (
+                            <AdminListingStatusButton
+                              productId={item.id}
+                              currentStatus={item.status}
+                            />
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

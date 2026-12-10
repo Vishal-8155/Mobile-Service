@@ -1,0 +1,120 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/backend/lib/prisma";
+import { isAdminRole, requireActiveUserApi } from "@/backend/lib/auth";
+
+const cancelSchema = z.object({
+  reason: z.string().trim().max(300).optional(),
+});
+
+const PRE_PICKUP_STATUSES = new Set([
+  "RECEIVED",
+  "PICKUP_ASSIGNED",
+  "PICKUP_VERIFICATION_PENDING",
+]);
+
+export async function POST(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireActiveUserApi();
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  let body: unknown = {};
+  try {
+    body = await req.json();
+  } catch {
+    // Optional body
+  }
+
+  const parsed = cancelSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid cancel reason" },
+      { status: 400 }
+    );
+  }
+
+  const order = await prisma.order.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      orderNumber: true,
+      buyerId: true,
+      sellerId: true,
+      productId: true,
+      deliveryPartnerId: true,
+      status: true,
+      pickupVerifiedAt: true,
+      productTitle: true,
+    },
+  });
+
+  if (!order) {
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
+  }
+
+  const isBuyer = order.buyerId === auth.user.id;
+  const isAdmin = isAdminRole(auth.user.accountType);
+  if (!isBuyer && !isAdmin) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (!PRE_PICKUP_STATUSES.has(order.status) || order.pickupVerifiedAt) {
+    return NextResponse.json(
+      {
+        error:
+          "Order cannot be cancelled after the delivery partner has picked up the mobile.",
+      },
+      { status: 409 }
+    );
+  }
+
+  const reason =
+    parsed.data.reason || (isBuyer ? "Cancelled by buyer before pickup" : "Cancelled by admin");
+
+  await prisma.$transaction(async (tx) => {
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        status: "CANCELLED",
+        cancelReason: reason,
+        events: {
+          create: {
+            type: "ORDER_CANCELLED",
+            message: `Order cancelled before pickup. Reason: ${reason}`,
+            actorName: auth.user.shopName || auth.user.name,
+          },
+        },
+      },
+    });
+
+    if (order.productId) {
+      await tx.product.updateMany({
+        where: { id: order.productId, status: "RESERVED" },
+        data: { status: "PUBLISHED" },
+      });
+    }
+  });
+
+  const notifications = [
+    {
+      userId: order.sellerId,
+      title: "Order Cancelled",
+      message: `Order ${order.orderNumber} (${order.productTitle}) was cancelled before pickup. Your listing is live again.`,
+      link: `/orders/${order.id}`,
+    },
+  ];
+  if (order.deliveryPartnerId) {
+    notifications.push({
+      userId: order.deliveryPartnerId,
+      title: "Assigned Pickup Cancelled",
+      message: `Order ${order.orderNumber} (${order.productTitle}) was cancelled before pickup.`,
+      link: `/delivery`,
+    });
+  }
+  await prisma.notification.createMany({ data: notifications });
+
+  return NextResponse.json({ status: "CANCELLED" });
+}

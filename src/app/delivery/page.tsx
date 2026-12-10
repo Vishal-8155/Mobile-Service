@@ -24,7 +24,9 @@ export default async function DeliveryDashboardPage() {
       select: { isOnline: true },
     }),
     prisma.order.findMany({
-    where: { deliveryPartnerId: user.id },
+    where: {
+      OR: [{ deliveryPartnerId: user.id }, { returnDeliveryPartnerId: user.id }],
+    },
     orderBy: { updatedAt: "desc" },
     include: {
       seller: {

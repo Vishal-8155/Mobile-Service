@@ -14,6 +14,7 @@ import { AppHeader } from "@/frontend/components/AppHeader";
 import { ImageCarousel } from "@/frontend/components/ImageCarousel";
 import { NetworkTitle } from "@/frontend/components/NetworkTitle";
 import { BuyButton } from "@/frontend/components/BuyButton";
+import { CheckingWarrantyBadge } from "@/frontend/components/CheckingWarrantyBadge";
 import { SimilarPhonesTabs } from "@/frontend/components/SimilarPhonesTabs";
 import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
 
@@ -168,6 +169,10 @@ export default async function ProductDetailPage({
                     {product.hasBilling ? "Available" : "No"}
                   </p>
                 </div>
+              </div>
+
+              <div className="mt-4">
+                <CheckingWarrantyBadge />
               </div>
 
               <div className="mt-5">

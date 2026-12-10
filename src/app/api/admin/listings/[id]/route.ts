@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
+import { listingSchema } from "@/backend/lib/listing-validation";
 
 const statusSchema = z.object({
   status: z.enum(["PUBLISHED", "ARCHIVED", "REJECTED"]),
@@ -21,18 +22,79 @@ export async function PATCH(
     return NextResponse.json({ error: "Listing not found" }, { status: 404 });
   }
 
-  if (product.status === "RESERVED" || product.status === "SOLD") {
-    return NextResponse.json(
-      { error: `Cannot change status of a ${product.status.toLowerCase()} listing` },
-      { status: 409 }
-    );
-  }
-
   let body: unknown;
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  // Full inventory edit from Admin Edit Form
+  if (body && typeof body === "object" && "title" in body) {
+    const parsedEdit = listingSchema.safeParse(body);
+    if (!parsedEdit.success) {
+      return NextResponse.json(
+        { error: parsedEdit.error.issues[0]?.message || "Validation failed" },
+        { status: 400 }
+      );
+    }
+
+    const data = parsedEdit.data;
+    const duplicateModel = await prisma.product.findFirst({
+      where: {
+        id: { not: product.id },
+        modelName: { equals: data.modelName, mode: "insensitive" },
+        status: { in: ["PENDING_VERIFICATION", "PUBLISHED", "RESERVED"] },
+      },
+      select: { id: true },
+    });
+    if (duplicateModel) {
+      return NextResponse.json(
+        {
+          error: `Model number "${data.modelName}" is already used by another active listing.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    const brand = await prisma.brand.findUnique({ where: { id: data.brandId } });
+    if (!brand) {
+      return NextResponse.json({ error: "Selected brand not found" }, { status: 404 });
+    }
+
+    const updated = await prisma.product.update({
+      where: { id: product.id },
+      data: {
+        brandId: brand.id,
+        title: data.title,
+        modelName: data.modelName,
+        ram: data.ram,
+        storage: data.storage,
+        networkType: data.networkType,
+        usageDuration: data.usageDuration,
+        hasBilling: data.hasBilling,
+        billingPhoto: data.hasBilling ? data.billingPhoto || null : null,
+        price: data.price,
+        condition: data.condition,
+        description: data.description,
+        specifications: data.specifications || null,
+        images: {
+          deleteMany: {},
+          create: data.images.map((url, idx) => ({ url, sortOrder: idx })),
+        },
+      },
+      select: { id: true, slug: true, status: true },
+    });
+
+    return NextResponse.json({ product: updated });
+  }
+
+  // Status moderation
+  if (product.status === "RESERVED" || product.status === "SOLD") {
+    return NextResponse.json(
+      { error: `Cannot change status of a ${product.status.toLowerCase()} listing` },
+      { status: 409 }
+    );
   }
 
   const parsed = statusSchema.safeParse(body);
@@ -74,4 +136,32 @@ export async function PATCH(
   });
 
   return NextResponse.json({ product: updated });
+}
+
+export async function DELETE(
+  _req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireAdminApi();
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  const product = await prisma.product.findUnique({
+    where: { id },
+    select: { id: true, status: true, title: true },
+  });
+
+  if (!product) {
+    return NextResponse.json({ error: "Listing not found" }, { status: 404 });
+  }
+
+  if (product.status === "RESERVED") {
+    return NextResponse.json(
+      { error: "Cannot delete a reserved listing with an active order. Cancel the order first." },
+      { status: 409 }
+    );
+  }
+
+  await prisma.product.delete({ where: { id: product.id } });
+  return NextResponse.json({ deleted: true, id: product.id });
 }

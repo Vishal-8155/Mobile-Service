@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { requireActiveUserApi } from "@/backend/lib/auth";
+import { requireActiveUserApi, requireDeliveryApi } from "@/backend/lib/auth";
 import { stripImageMetadata } from "@/backend/lib/image-metadata";
 import {
   isSupabaseStorageConfigured,
@@ -41,7 +41,10 @@ function detectImageType(
 
 export async function POST(req: Request) {
   const auth = await requireActiveUserApi();
-  if (auth.error) return auth.error;
+  if (auth.error) {
+    const deliveryAuth = await requireDeliveryApi();
+    if (deliveryAuth.error) return auth.error;
+  }
 
   let formData: FormData;
   try {
