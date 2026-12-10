@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
-import { formatIST } from "@/backend/lib/time";
+import { formatDuration, formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { AdminOrderActions } from "@/frontend/components/admin/AdminOrderActions";
 import { AdminReturnReviewCard } from "@/frontend/components/admin/AdminReturnReviewCard";
@@ -79,6 +79,42 @@ export default async function AdminOrderDetailPage({
               </p>
               <p className="mt-0.5 text-[11px] text-zinc-500">
                 Buyer Payable: {formatINR(order.buyerTotal || order.price + order.deliveryFee + order.platformFee)} • Seller Receivable: {formatINR(order.sellerPayout || Math.max(0, order.price - order.platformFee))}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-zinc-100 bg-zinc-50/70 p-3 text-xs sm:grid-cols-4">
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">Order Placed</p>
+              <p className="mt-0.5 font-semibold text-zinc-900">
+                {formatIST(order.createdAt)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">Pickup Verified</p>
+              <p className="mt-0.5 font-semibold text-zinc-900">
+                {order.pickupVerifiedAt
+                  ? formatIST(order.pickupVerifiedAt)
+                  : "Pending"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">Delivered At</p>
+              <p className="mt-0.5 font-semibold text-zinc-900">
+                {order.handoverVerifiedAt
+                  ? formatIST(order.handoverVerifiedAt)
+                  : "Pending"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">
+                {order.handoverVerifiedAt ? "Delivery Time" : "Elapsed Time"}
+              </p>
+              <p className="mt-0.5 font-semibold text-emerald-700">
+                {formatDuration(
+                  order.createdAt,
+                  order.handoverVerifiedAt ?? new Date()
+                )}
               </p>
             </div>
           </div>

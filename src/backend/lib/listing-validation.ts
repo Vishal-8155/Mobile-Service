@@ -13,6 +13,7 @@ export const listingSchema = z.object({
   buyingDate: z.string().trim().optional().nullable(),
   manufacturingDate: z.string().trim().optional().nullable(),
   hasBilling: z.boolean().default(false),
+  billNumber: z.string().trim().max(80).optional().nullable(),
   billingPhoto: z.string().trim().optional().nullable(),
   imei: z
     .string()

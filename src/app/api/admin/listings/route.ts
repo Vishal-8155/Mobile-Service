@@ -73,6 +73,7 @@ export async function POST(req: Request) {
           ? manufacturingDate
           : null,
       hasBilling: data.hasBilling,
+      billNumber: data.hasBilling ? data.billNumber || null : null,
       billingPhoto: data.hasBilling ? data.billingPhoto || null : null,
       price: data.price,
       condition: data.condition,

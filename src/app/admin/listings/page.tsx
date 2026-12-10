@@ -59,7 +59,79 @@ export default async function AdminListingsPage({
           </Link>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+        {/* Mobile & Tablet Stacked Cards */}
+        <div className="space-y-3 lg:hidden">
+          {listings.length === 0 ? (
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs text-zinc-500">
+              No listings in the central catalog yet.
+            </div>
+          ) : (
+            listings.map((item) => {
+              const style = PRODUCT_STATUS_STYLES[item.status];
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3"
+                >
+                  <div className="flex items-start gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={resolveProductImageUrl(item.images[0]?.url, item.slug)}
+                      alt={item.title}
+                      className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="truncate text-sm font-semibold text-zinc-900">
+                          {item.title}
+                        </p>
+                        <span
+                          className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${style.badgeClass}`}
+                        >
+                          {style.label}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-zinc-500">
+                        {item.ram} / {item.storage} • {CONDITION_LABELS[item.condition]}
+                      </p>
+                      <div className="mt-1 flex items-center justify-between text-xs">
+                        <span className="text-zinc-600">{item.seller.shopName}</span>
+                        <span className="tabular-nums font-bold text-zinc-900">
+                          {formatINR(item.price)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-2.5">
+                    <Link
+                      href={`/admin/listings/${item.id}/edit`}
+                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                    >
+                      Edit
+                    </Link>
+                    <AdminListingDeleteButton
+                      productId={item.id}
+                      productTitle={item.title}
+                      disabled={item.status === "RESERVED"}
+                    />
+                    {(item.status === "PENDING_VERIFICATION" ||
+                      item.status === "PUBLISHED" ||
+                      item.status === "ARCHIVED" ||
+                      item.status === "REJECTED") && (
+                      <AdminListingStatusButton
+                        productId={item.id}
+                        currentStatus={item.status}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white lg:block">
           <table className="w-full min-w-[780px] text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-500">
               <tr>

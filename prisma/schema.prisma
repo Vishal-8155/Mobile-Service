@@ -175,6 +175,7 @@ model Product {
   buyingDate     DateTime?
   manufacturingDate DateTime?
   hasBilling     Boolean          @default(false)
+  billNumber     String?
   billingPhoto   String?
   imeiHash       String?
   imeiLast4      String?

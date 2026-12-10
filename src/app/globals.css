@@ -1,20 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafafa;
+  --background: #faf8f4;
   --surface: #ffffff;
-  --surface-muted: #f4f4f5;
+  --surface-muted: #f3f1ec;
+  --surface-admin: #f5f7f6;
   --foreground: #18181b;
   --muted-foreground: #52525b;
   --border: #e4e4e7;
-  --accent: #059669;
-  --accent-soft: #ecfdf5;
+  --brand-forest: #0a2e23;
+  --accent: #0b3b2b;
+  --brand-emerald: #047857;
+  --brand-blue: #0142fc;
+  --accent-soft: #e6f4ee;
+}
+
+:where(button, a, select, input, textarea):focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 1px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-jakarta);
+  --font-display: var(--font-display);
   --font-mono: var(--font-jetbrains);
 }
 
@@ -30,8 +40,27 @@ body {
   overflow-x: clip;
 }
 
+@media (max-width: 767px) {
+  body:has([aria-label="Dealer Mobile Navigation"]) {
+    padding-bottom: 4.5rem;
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
 }
 
 .input {

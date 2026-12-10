@@ -113,22 +113,17 @@ export default async function CustomerDisplayProductPage({
             slug={product.slug}
           />
 
-          <div className="space-y-6">
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6">
+          <div className="space-y-3">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                   {product.brand.name}
                 </span>
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-zinc-900 px-2.5 py-0.5 text-xs font-bold text-white">
-                    {product.networkType}
-                  </span>
-                  <span
-                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
-                  >
-                    {statusStyle.label}
-                  </span>
-                </div>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
+                >
+                  {statusStyle.label}
+                </span>
               </div>
 
               <h1 className="mt-2 text-2xl font-bold text-zinc-900">
@@ -138,60 +133,60 @@ export default async function CustomerDisplayProductPage({
                 Model: {product.modelName}
               </p>
 
-              <div className="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-zinc-50 p-4 sm:grid-cols-4">
-                <div>
+              <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 sm:grid-cols-4">
+                <div className="bg-zinc-50 px-3 py-2.5">
                   <p className="text-[11px] text-zinc-500">Network</p>
-                  <p className="text-sm font-bold text-zinc-900">
+                  <p className="mt-0.5 text-sm font-bold text-zinc-900">
                     {product.networkType}
                   </p>
                 </div>
-                <div>
+                <div className="bg-zinc-50 px-3 py-2.5">
                   <p className="text-[11px] text-zinc-500">Storage</p>
-                  <p className="text-sm font-bold text-emerald-700">
+                  <p className="mt-0.5 text-sm font-bold text-emerald-700">
                     {product.storage}
                   </p>
                 </div>
-                <div>
+                <div className="bg-zinc-50 px-3 py-2.5">
                   <p className="text-[11px] text-zinc-500">RAM</p>
-                  <p className="text-sm font-semibold text-zinc-900">
+                  <p className="mt-0.5 text-sm font-semibold text-zinc-900">
                     {product.ram}
                   </p>
                 </div>
-                <div>
+                <div className="bg-zinc-50 px-3 py-2.5">
                   <p className="text-[11px] text-zinc-500">Condition</p>
-                  <p className="text-sm font-semibold text-zinc-900">
+                  <p className="mt-0.5 text-sm font-semibold text-zinc-900">
                     {CONDITION_LABELS[product.condition]}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-zinc-100 bg-zinc-50/70 p-3.5 text-xs sm:grid-cols-3">
-                <div>
-                  <p className="text-zinc-500">Phone Used</p>
-                  <p className="font-semibold text-zinc-900">
+              <div className="mt-3 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 text-xs sm:grid-cols-3">
+                <div className="bg-white px-3 py-2.5">
+                  <p className="text-[11px] text-zinc-500">Phone Used</p>
+                  <p className="mt-0.5 font-semibold text-zinc-900">
                     {product.usageDuration || "Not specified"}
                   </p>
                 </div>
-                <div>
-                  <p className="text-zinc-500">Buying Date</p>
-                  <p className="font-semibold text-zinc-900">
+                <div className="bg-white px-3 py-2.5">
+                  <p className="text-[11px] text-zinc-500">Buying Date</p>
+                  <p className="mt-0.5 font-semibold text-zinc-900">
                     {product.buyingDate ? formatDateIST(product.buyingDate) : "—"}
                   </p>
                 </div>
-                <div>
-                  <p className="text-zinc-500">Billing / Invoice</p>
-                  <p className="font-semibold text-zinc-900">
+                <div className="bg-white px-3 py-2.5">
+                  <p className="text-[11px] text-zinc-500">Billing / Invoice</p>
+                  <p className="mt-0.5 font-semibold text-zinc-900">
                     {product.hasBilling ? "Available" : "Not Available"}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-4">
+              <div className="mt-3">
                 <CheckingWarrantyBadge />
               </div>
             </div>
 
-            <div className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6">
+            <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900">
                   Condition &amp; Overview

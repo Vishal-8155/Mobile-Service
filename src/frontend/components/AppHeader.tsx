@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { isAdminRole, type CurrentUser } from "@/backend/lib/auth";
 import { isMonthlyOfferActive } from "@/backend/lib/promo";
+import { DealerMobileNav } from "./DealerMobileNav";
 import { HeaderPromoSlider } from "./HeaderPromoSlider";
 import { HeaderSearchBar } from "./HeaderSearchBar";
 import { NotificationBell } from "./NotificationBell";
@@ -30,7 +31,8 @@ export async function AppHeader({
   const monthlyOfferActive = isMonthlyOfferActive();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
+    <>
+      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
       <HeaderPromoSlider monthlyOfferActive={monthlyOfferActive} />
       {needsPinSetup && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
@@ -125,5 +127,9 @@ export async function AppHeader({
         </Suspense>
       </div>
     </header>
+
+      {/* Dealer Mobile Bottom Navigation Bar (outside backdrop-blur header so fixed bottom-0 anchors to viewport) */}
+      <DealerMobileNav />
+    </>
   );
 }

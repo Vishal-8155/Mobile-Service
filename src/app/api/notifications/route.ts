@@ -1,19 +1,31 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/backend/lib/prisma";
-import { requireUserApi } from "@/backend/lib/auth";
+import { requireDeliveryApi, requireUserApi } from "@/backend/lib/auth";
+
+async function resolveNotificationUserId() {
+  const userAuth = await requireUserApi();
+  if (!userAuth.error) {
+    return { userId: userAuth.user.id, error: null };
+  }
+  const deliveryAuth = await requireDeliveryApi();
+  if (!deliveryAuth.error) {
+    return { userId: deliveryAuth.user.id, error: null };
+  }
+  return { userId: null, error: userAuth.error };
+}
 
 export async function GET() {
-  const auth = await requireUserApi();
-  if (auth.error) return auth.error;
+  const auth = await resolveNotificationUserId();
+  if (auth.error || !auth.userId) return auth.error!;
 
   const [notifications, unreadCount] = await Promise.all([
     prisma.notification.findMany({
-      where: { userId: auth.user.id },
+      where: { userId: auth.userId },
       orderBy: { createdAt: "desc" },
       take: 20,
     }),
     prisma.notification.count({
-      where: { userId: auth.user.id, isRead: false },
+      where: { userId: auth.userId, isRead: false },
     }),
   ]);
 
@@ -21,11 +33,11 @@ export async function GET() {
 }
 
 export async function PATCH() {
-  const auth = await requireUserApi();
-  if (auth.error) return auth.error;
+  const auth = await resolveNotificationUserId();
+  if (auth.error || !auth.userId) return auth.error!;
 
   await prisma.notification.updateMany({
-    where: { userId: auth.user.id, isRead: false },
+    where: { userId: auth.userId, isRead: false },
     data: { isRead: true },
   });
 

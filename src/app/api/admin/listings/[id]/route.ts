@@ -79,6 +79,7 @@ export async function PATCH(
         networkType: data.networkType,
         usageDuration: data.usageDuration,
         hasBilling: data.hasBilling,
+        billNumber: data.hasBilling ? data.billNumber || null : null,
         billingPhoto: data.hasBilling ? data.billingPhoto || null : null,
         price: data.price,
         condition: data.condition,

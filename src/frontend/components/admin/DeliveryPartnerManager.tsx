@@ -333,7 +333,81 @@ export function DeliveryPartnerManager({
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+      {/* Mobile & Tablet Stacked Cards */}
+      <div className="space-y-3 lg:hidden">
+        {filteredPartners.length === 0 ? (
+          <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs text-zinc-500">
+            No delivery partners match your filter.
+          </div>
+        ) : (
+          filteredPartners.map((p) => (
+            <div
+              key={p.id}
+              className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  {p.livePhoto ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={p.livePhoto}
+                      alt={p.name}
+                      className="h-9 w-9 shrink-0 rounded-full border border-zinc-200 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[11px] font-bold text-zinc-600">
+                      {p.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900">{p.name}</p>
+                    <p className="font-mono text-[11px] text-zinc-500">
+                      @{p.username} • {p.city}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                    p.isActive
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      : "border-amber-200 bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {p.isActive ? "Active" : "Paused"}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
+                <span>
+                  Trips: <strong className="text-zinc-900">{p.completedTrips}</strong> • Active:{" "}
+                  <strong className="text-zinc-900">{p.activeTrips}</strong>
+                </span>
+                <PerformanceMeter pct={p.performancePct} />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-2.5">
+                <Link
+                  href={`/admin/delivery/${p.id}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-100"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  View
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => toggleStatus(p.id, !p.isActive)}
+                  className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+                >
+                  {p.isActive ? "Pause" : "Activate"}
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table */}
+      <div className="hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white lg:block">
         <table className="w-full min-w-[860px] text-left text-xs">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
             <tr>

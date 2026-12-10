@@ -4,7 +4,7 @@ import type { OrderStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
-import { formatIST } from "@/backend/lib/time";
+import { formatDuration, formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
@@ -120,7 +120,72 @@ export default async function AdminOrdersPage({
           </form>
         </div>
 
-        <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+        {/* Mobile Stacked Cards */}
+        <div className="space-y-3 md:hidden">
+          {orders.length === 0 ? (
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs text-zinc-500">
+              No matching orders found.
+            </div>
+          ) : (
+            orders.map((ord) => {
+              const oStyle = ORDER_STATUS_STYLES[ord.status];
+              return (
+                <div
+                  key={ord.id}
+                  className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-xs font-bold text-zinc-900">
+                        {ord.orderNumber}
+                      </p>
+                      <p className="mt-0.5 text-sm font-semibold text-zinc-900">
+                        {ord.productTitle}
+                      </p>
+                      <p className="text-[11px] text-zinc-500">
+                        {ord.ram}/{ord.storage} • {ord.condition}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${oStyle.badgeClass}`}
+                    >
+                      {oStyle.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-zinc-600">
+                    <span>
+                      {ord.seller.shopName} → {ord.buyer.shopName}
+                    </span>
+                    <span className="tabular-nums font-bold text-zinc-900">
+                      {formatINR(ord.price)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-zinc-100 pt-2 text-[11px] text-zinc-500">
+                    <span>
+                      {formatIST(ord.createdAt)} •{" "}
+                      <span className="font-medium text-emerald-700">
+                        {ord.handoverVerifiedAt
+                          ? `Delivered in ${formatDuration(ord.createdAt, ord.handoverVerifiedAt)}`
+                          : ord.status === "CANCELLED"
+                            ? "Cancelled"
+                            : `Elapsed: ${formatDuration(ord.createdAt)}`}
+                      </span>
+                    </span>
+                    <Link
+                      href={`/admin/orders/${ord.id}`}
+                      className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                    >
+                      Open
+                    </Link>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white md:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
               <tr>
@@ -166,7 +231,14 @@ export default async function AdminOrdersPage({
                       )}
                     </td>
                     <td className="px-4 py-3 text-zinc-500">
-                      {formatIST(ord.createdAt)}
+                      <p>{formatIST(ord.createdAt)}</p>
+                      <p className="text-[11px] font-medium text-emerald-700">
+                        {ord.handoverVerifiedAt
+                          ? `Delivered in ${formatDuration(ord.createdAt, ord.handoverVerifiedAt)}`
+                          : ord.status === "CANCELLED"
+                            ? "Cancelled"
+                            : `Elapsed: ${formatDuration(ord.createdAt)}`}
+                      </p>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link

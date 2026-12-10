@@ -17,14 +17,14 @@ const BASE_SLIDES: BannerSlide[] = [
     src: "/images/banners/banner-rewards-tablet.png",
     alt: "100 Buy Mobiles — Receive a Business Tablet to Grow Your Mobile Shop",
     href: "/rewards",
-    bgClass: "bg-emerald-950",
+    bgClass: "bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-950",
   },
   {
     id: "membership-offer",
     src: "/images/banners/banner-membership.png",
     alt: "First 1 Month Free Membership — From 2nd Month ₹1,000 OFF (₹2,999 → ₹1,999)",
     href: "/account",
-    bgClass: "bg-blue-950",
+    bgClass: "bg-gradient-to-r from-blue-950 via-blue-800 to-blue-950",
   },
 ];
 
@@ -33,7 +33,7 @@ const MONTHLY_SALE_SLIDE: BannerSlide = {
   src: "/images/banners/banner-monthly-sale.png",
   alt: "Monthly Mega Sale (1st to 2nd Sunday) — 50% OFF Delivery (₹99) & Platform Fee (₹125)",
   href: "/mobiles",
-  bgClass: "bg-rose-950",
+  bgClass: "bg-gradient-to-r from-orange-700 via-orange-600 to-orange-700",
 };
 
 export function HeaderPromoSlider({
@@ -69,13 +69,13 @@ export function HeaderPromoSlider({
           <Link
             key={slide.id}
             href={slide.href}
-            className={`relative block h-11 w-full shrink-0 overflow-hidden sm:h-12 md:h-14 ${slide.bgClass}`}
+            className={`relative flex w-full shrink-0 items-center justify-center overflow-hidden ${slide.bgClass}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={slide.src}
               alt={slide.alt}
-              className="mx-auto h-full w-full max-w-7xl object-cover object-center"
+              className="mx-auto h-auto max-h-20 w-auto max-w-full object-contain sm:max-h-24 md:max-h-28 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
             />
           </Link>
         ))}

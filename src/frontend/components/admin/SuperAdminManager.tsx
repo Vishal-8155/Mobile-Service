@@ -134,7 +134,60 @@ export function SuperAdminManager({
             Full platform control — view or update Super Admin passwords
           </p>
         </div>
-        <table className="w-full text-left text-xs">
+
+        <div className="space-y-3 p-4 md:hidden">
+          {owners.map((o) => (
+            <div key={o.id} className="rounded-xl border border-zinc-200 bg-zinc-50/40 p-3 space-y-2.5">
+              <div>
+                <p className="text-sm font-semibold text-zinc-900">{o.name}</p>
+                <p className="font-mono text-xs text-zinc-500">@{o.username}</p>
+              </div>
+              {editingId === o.id ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="New password"
+                    className="input min-w-0 flex-1 !py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={pwdSaving}
+                    onClick={() => handleChangePassword(o.id)}
+                    className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(null);
+                      setNewPassword("");
+                    }}
+                    className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(o.id);
+                    setNewPassword("");
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Change Password
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <table className="hidden w-full text-left text-xs md:table">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
             <tr>
               <th className="px-4 py-3 font-semibold">Name</th>
@@ -276,7 +329,80 @@ export function SuperAdminManager({
             Admin Accounts ({admins.length})
           </h2>
         </div>
-        <table className="w-full text-left text-xs">
+
+        <div className="space-y-3 p-4 md:hidden">
+          {admins.map((a) => (
+            <div key={a.id} className="rounded-xl border border-zinc-200 bg-zinc-50/40 p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-semibold text-zinc-900">{a.name}</p>
+                  <p className="font-mono text-xs text-zinc-500">@{a.username}</p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                    a.isActive
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  {a.isActive ? "Active" : "Disabled"}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {editingId === a.id ? (
+                  <div className="flex w-full flex-wrap items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="New password"
+                      className="input min-w-0 flex-1 !py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={pwdSaving}
+                      onClick={() => handleChangePassword(a.id)}
+                      className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(null);
+                        setNewPassword("");
+                      }}
+                      className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs text-zinc-600"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(a.id);
+                      setNewPassword("");
+                    }}
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Change Password
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => toggleStatus(a.id, !a.isActive)}
+                  className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+                >
+                  {a.isActive ? "Disable" : "Enable"}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <table className="hidden w-full text-left text-xs md:table">
           <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
             <tr>
               <th className="px-4 py-3 font-semibold">Name</th>

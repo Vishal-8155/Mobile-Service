@@ -6,7 +6,7 @@ import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryPage } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
 import { buildGoogleMapsDirectionsUrl } from "@/backend/lib/maps";
-import { formatIST } from "@/backend/lib/time";
+import { formatDuration, formatIST } from "@/backend/lib/time";
 import { DeliveryShell } from "@/frontend/components/delivery/DeliveryShell";
 import { DeliveryAcceptSheet } from "@/frontend/components/delivery/DeliveryAcceptSheet";
 import { DeliveryOtpForm } from "@/frontend/components/delivery/DeliveryOtpForm";
@@ -111,6 +111,14 @@ export default async function DeliveryOrderDetailPage({
                 <p className="text-xs text-zinc-500">
                   {order.brandName} • {order.ram} / {order.storage} •{" "}
                   {order.condition}
+                </p>
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  Placed: {formatIST(order.createdAt)} •{" "}
+                  <span className="font-medium text-emerald-700">
+                    {order.handoverVerifiedAt
+                      ? `Delivered in ${formatDuration(order.createdAt, order.handoverVerifiedAt)}`
+                      : `Elapsed: ${formatDuration(order.createdAt)}`}
+                  </span>
                 </p>
               </div>
             </div>

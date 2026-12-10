@@ -7,7 +7,7 @@ import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
 import { formatINR } from "@/backend/lib/format";
 import { isReturnWindowOpen } from "@/backend/lib/order-ledger";
 import { encryptOtp, generateOtpCode, safeDecryptOtp } from "@/backend/lib/security";
-import { formatIST } from "@/backend/lib/time";
+import { formatDuration, formatIST } from "@/backend/lib/time";
 import { AppHeader } from "@/frontend/components/AppHeader";
 import { BuyerOrderCancelAndReturn } from "@/frontend/components/BuyerOrderCancelAndReturn";
 import { OrderProgressStepper } from "@/frontend/components/OrderProgressStepper";
@@ -126,6 +126,16 @@ export default async function OrderDetailPage({
               </h1>
               <p className="text-xs text-zinc-500">
                 {order.brandName} • {order.ram} • {order.storage} • {order.condition}
+              </p>
+              <p className="mt-1 text-[11px] text-zinc-500">
+                Placed: {formatIST(order.createdAt)} •{" "}
+                <span className="font-medium text-emerald-700">
+                  {order.handoverVerifiedAt
+                    ? `Delivered in ${formatDuration(order.createdAt, order.handoverVerifiedAt)} (${formatIST(order.handoverVerifiedAt)})`
+                    : order.status === "CANCELLED"
+                      ? "Cancelled"
+                      : `Elapsed: ${formatDuration(order.createdAt)}`}
+                </span>
               </p>
             </div>
             <div className="text-right">

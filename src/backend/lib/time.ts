@@ -44,3 +44,25 @@ export function formatDateIST(date: Date | string): string {
     year: "numeric",
   }).format(d);
 }
+
+/**
+ * Formats elapsed time between two dates as compact human text (e.g. "18m", "2h 15m", "1d 4h").
+ */
+export function formatDuration(
+  start: Date | string,
+  end: Date | string = new Date()
+): string {
+  const s = typeof start === "string" ? new Date(start) : start;
+  const e = typeof end === "string" ? new Date(end) : end;
+  const totalMins = Math.max(0, Math.floor((e.getTime() - s.getTime()) / 60000));
+  if (totalMins < 1) return "< 1m";
+  if (totalMins < 60) return `${totalMins}m`;
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hours < 24) {
+    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  }
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+  return remHours > 0 ? `${days}d ${remHours}h` : `${days}d`;
+}

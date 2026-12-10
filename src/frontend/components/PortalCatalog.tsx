@@ -3,6 +3,7 @@ import type {
   DynamicBrandOption,
   DynamicPriceBucket,
 } from "@/backend/lib/catalog";
+import { BrandLabel } from "./BrandLogo";
 import type { ProductCardItem } from "./ProductCard";
 import { ProductGrid } from "./ProductCard";
 import { MobileFilterDropdowns } from "./MobileFilterDropdowns";
@@ -333,7 +334,7 @@ export function PortalCatalog({
                     : "text-zinc-700 hover:bg-zinc-100"
                 }`}
               >
-                <span>{brand.name}</span>
+                <BrandLabel slug={brand.slug} name={brand.name} />
                 <span
                   className={`tabular-nums text-[11px] ${
                     active ? "text-emerald-100" : "text-zinc-400"
@@ -410,11 +411,15 @@ export function PortalCatalog({
   );
 
   return (
-    <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <main
+      className={`mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 ${
+        !hidePrice ? "pb-20 md:pb-6" : ""
+      }`}
+    >
       {/* Minimal Portal Welcome Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-200 pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-200/80 pb-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
             {heading}
           </h1>
           <p className="mt-0.5 text-sm text-zinc-500">{subheading}</p>

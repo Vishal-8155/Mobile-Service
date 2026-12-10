@@ -11,6 +11,17 @@ import {
 } from "lucide-react";
 import type { CurrentUser } from "@/backend/lib/auth";
 import { LogoutButton } from "../LogoutButton";
+import { AdminMobileChrome, type AdminNavItem } from "./AdminMobileChrome";
+
+const ICONS = {
+  overview: LayoutDashboard,
+  orders: Package,
+  users: Users,
+  listings: Smartphone,
+  delivery: Truck,
+  reports: BarChart3,
+  admins: ShieldCheck,
+};
 
 export function AdminShell({
   user,
@@ -29,105 +40,107 @@ export function AdminShell({
     | "/admin/super-admins";
   children: React.ReactNode;
 }) {
-  const navItems = [
-    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/admin/users", label: "Shop Owners", icon: Users },
-    { href: "/admin/delivery", label: "Delivery", icon: Truck },
-    { href: "/admin/listings", label: "Listings", icon: Smartphone },
-    { href: "/admin/orders", label: "Orders", icon: Package },
+  const roleLabel = user.accountType === "OWNER" ? "Super Admin" : "Admin";
+  const navItems: AdminNavItem[] = [
+    { href: "/admin", label: "Overview", iconKey: "overview" },
+    { href: "/admin/orders", label: "Orders", iconKey: "orders" },
+    { href: "/admin/users", label: "Shop Owners", iconKey: "users" },
+    { href: "/admin/listings", label: "Listings", iconKey: "listings" },
+    { href: "/admin/delivery", label: "Delivery", iconKey: "delivery" },
     ...(user.accountType === "OWNER"
       ? [
-          { href: "/admin/reports", label: "Reports", icon: BarChart3 },
-          { href: "/admin/super-admins", label: "Admins", icon: ShieldCheck },
+          { href: "/admin/reports", label: "Reports", iconKey: "reports" as const },
+          { href: "/admin/super-admins", label: "Admins", iconKey: "admins" as const },
         ]
       : []),
   ];
 
+  const initials = (user.name || user.username || "A")
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900">
-      <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-5">
-            <Link
-              href="/admin"
-              prefetch
-              className="flex items-center gap-2 text-xl font-bold tracking-tight text-zinc-900"
-            >
-              <span>
-                TRAD<span className="text-[#0142FC]">e</span>
-              </span>
-              <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                {user.accountType === "OWNER" ? "Super Admin" : "Admin"}
-              </span>
-            </Link>
+    <div className="min-h-screen bg-[#F5F7F6] text-zinc-900 lg:flex">
+      {/* Desktop Forest-Green Sidebar */}
+      <aside className="hidden w-60 shrink-0 flex-col justify-between bg-[#0A2E23] p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-screen">
+        <div className="space-y-6">
+          <Link href="/admin" prefetch className="flex flex-col gap-2 px-2">
+            <span className="text-2xl font-bold tracking-tight text-white">
+              TRAD<span className="text-emerald-400">e</span>
+            </span>
+            <span className="inline-flex w-fit rounded-md bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0A2E23]">
+              {roleLabel}
+            </span>
+          </Link>
 
-            <nav className="hidden items-center gap-1 lg:flex">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active =
-                  activePath === item.href ||
-                  (item.href === "/admin/orders" &&
-                    activePath === "/admin/tracking");
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    prefetch
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
-                      active
-                        ? "bg-emerald-600 text-white"
-                        : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = ICONS[item.iconKey];
+              const active =
+                activePath === item.href ||
+                (item.href === "/admin/orders" && activePath === "/admin/tracking");
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch
+                  className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                    active
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "text-emerald-100/80 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
 
-          <div className="flex items-center gap-3">
             <Link
               href="/"
               prefetch
-              className="hidden items-center gap-1 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 sm:inline-flex"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
             >
+              <ExternalLink className="h-4 w-4" />
               Marketplace
-              <ExternalLink className="h-3 w-3" />
             </Link>
-            <span className="hidden text-xs font-medium text-zinc-600 sm:inline">
-              {user.name} (@{user.username})
-            </span>
-            <LogoutButton redirectTo="/admin/login" />
+          </nav>
+        </div>
+
+        <div className="space-y-3 border-t border-white/10 pt-3">
+          <div className="flex items-center gap-2.5 px-1">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500/25 text-xs font-bold text-emerald-200">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+              <p className="truncate text-[11px] text-emerald-200/70">@{user.username}</p>
+            </div>
           </div>
+          <LogoutButton
+            redirectTo="/admin/login"
+            className="!w-full !justify-start !border-white/10 !bg-white/5 !text-emerald-100 hover:!bg-white/15"
+          />
         </div>
+      </aside>
 
-        <div className="flex items-center gap-1 overflow-x-auto border-t border-zinc-100 px-4 py-2 lg:hidden">
-          {navItems.map((item) => {
-            const active =
-              activePath === item.href ||
-              (item.href === "/admin/orders" &&
-                activePath === "/admin/tracking");
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${
-                  active
-                    ? "bg-emerald-600 text-white"
-                    : "text-zinc-600 hover:bg-zinc-100"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-      </header>
+      {/* Main Content Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AdminMobileChrome
+          navItems={navItems}
+          activePath={activePath}
+          roleLabel={roleLabel}
+          userName={user.name}
+          username={user.username}
+        />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-20 sm:px-6 lg:py-7 lg:pb-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

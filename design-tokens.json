@@ -1,0 +1,70 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "name": "TRADe B2B Refurbished Smartphone Platform",
+  "colors": {
+    "brand": {
+      "forest": "#0A2E23",
+      "deepGreen": "#0B3B2B",
+      "emerald": "#047857",
+      "emeraldBright": "#059669",
+      "emeraldTint": "#E6F4EE",
+      "tradeBlue": "#0142FC"
+    },
+    "surface": {
+      "canvas": "#FAF8F4",
+      "catalog": "#FAFAFA",
+      "admin": "#F5F7F6",
+      "card": "#FFFFFF",
+      "muted": "#F3F1EC"
+    },
+    "text": {
+      "primary": "#18181B",
+      "secondary": "#52525B",
+      "muted": "#71717A",
+      "inverse": "#FFFFFF"
+    },
+    "border": {
+      "subtle": "#E4E4E7",
+      "input": "#D4D4D8"
+    },
+    "status": {
+      "success": "#047857",
+      "warning": "#B45309",
+      "danger": "#BE123C",
+      "info": "#0369A1"
+    }
+  },
+  "typography": {
+    "fontFamilies": {
+      "sans": "Plus Jakarta Sans, system-ui, -apple-system, sans-serif",
+      "display": "Fraunces, Georgia, serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": { "size": "1.5rem", "weight": 700, "tracking": "-0.025em" },
+      "h2": { "size": "1rem", "weight": 700 },
+      "cardTitle": { "size": "0.875rem", "weight": 600 },
+      "body": { "size": "0.875rem", "lineHeight": "1.25rem" },
+      "caption": { "size": "0.75rem", "color": "#71717A" },
+      "micro": { "size": "0.6875rem", "weight": 600 }
+    }
+  },
+  "radii": {
+    "card": "1rem",
+    "heroCard": "1.5rem",
+    "input": "0.75rem",
+    "button": "0.75rem",
+    "badge": "9999px"
+  },
+  "spacing": {
+    "baseUnit": "4px",
+    "cardPadding": "1rem 1.25rem",
+    "sectionGap": "1rem 1.5rem",
+    "mobileBottomNavSafeArea": "4.5rem"
+  },
+  "breakpoints": {
+    "mobile": "< 768px",
+    "tablet": "768px - 1023px",
+    "desktop": ">= 1024px"
+  }
+}

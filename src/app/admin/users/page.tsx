@@ -85,7 +85,69 @@ export default async function AdminUsersPage({
 
         <AdminCreateUserForm />
 
-        <div className="overflow-x-auto rounded-2xl border border-zinc-200 bg-white">
+        {/* Mobile & Tablet Stacked Cards */}
+        <div className="space-y-3 lg:hidden">
+          {users.length === 0 ? (
+            <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs text-zinc-500">
+              No shop owner accounts found.
+            </div>
+          ) : (
+            users.map((u) => {
+              const eff = effectiveSubscriptionStatus(u.subscription);
+              const sStyle = SUBSCRIPTION_STATUS_STYLES[eff];
+              return (
+                <div
+                  key={u.id}
+                  className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-zinc-900">{u.shopName}</p>
+                      <p className="text-xs text-zinc-500">
+                        {u.name} • <span className="font-mono">@{u.username}</span>
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${sStyle.badgeClass}`}
+                    >
+                      {sStyle.label}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-600">
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-semibold ${
+                        u.isActive
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-rose-50 text-rose-700"
+                      }`}
+                    >
+                      {u.isActive ? "Active" : "Disabled"}
+                    </span>
+                    <span>• PIN: {u.portalPinHash ? "Set" : "Not set"}</span>
+                    <span>
+                      • {u._count.products} listings • {u._count.purchases + u._count.sales} orders
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-zinc-100 pt-2 text-[11px] text-zinc-500">
+                    <span>
+                      Expiry:{" "}
+                      {u.subscription ? formatDateIST(u.subscription.expiryDate) : "—"}
+                    </span>
+                    <Link
+                      href={`/admin/users/${u.id}`}
+                      className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                    >
+                      Manage
+                    </Link>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white lg:block">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-zinc-500">
               <tr>
