@@ -49,3 +49,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright & local agent scratch
+/playwright-report/
+/test-results/
+/tests/e2e/.auth/
+/.claude/
+/ECC-DAILY-GUIDE.md
