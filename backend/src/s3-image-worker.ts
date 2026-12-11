@@ -7,7 +7,7 @@ import {
 import { stripImageMetadata } from "../../src/backend/lib/image-metadata";
 
 const s3 = new S3Client({
-  region: process.env.AWS_REGION || "ap-south-1",
+  region: process.env.AWS_REGION || "ap-southeast-2",
   maxAttempts: 3,
 });
 

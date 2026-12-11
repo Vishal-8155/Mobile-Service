@@ -9,7 +9,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 let cachedS3Client: S3Client | null = null;
 
 function getAwsRegion(): string {
-  return process.env.AWS_REGION || "ap-south-1";
+  return process.env.AWS_REGION || "ap-southeast-2";
 }
 
 export function getS3Bucket(): string | undefined {

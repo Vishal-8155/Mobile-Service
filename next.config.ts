@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.supabase.co" },
       { protocol: "https", hostname: "*.supabase.in" },
       { protocol: "https", hostname: "*.cloudfront.net" },
+      { protocol: "https", hostname: "*.s3.ap-southeast-2.amazonaws.com" },
       { protocol: "https", hostname: "*.s3.ap-south-1.amazonaws.com" },
     ],
   },
@@ -45,7 +46,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://*.cloudfront.net https://*.s3.ap-south-1.amazonaws.com https://*.tile.openstreetmap.org https://picsum.photos; connect-src 'self' https://*.supabase.co https://*.supabase.in https://*.s3.ap-south-1.amazonaws.com https://*.s3.amazonaws.com https://nominatim.openstreetmap.org https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://*.cloudfront.net https://*.s3.ap-southeast-2.amazonaws.com https://*.s3.ap-south-1.amazonaws.com https://*.tile.openstreetmap.org https://picsum.photos; connect-src 'self' https://*.supabase.co https://*.supabase.in https://*.s3.ap-southeast-2.amazonaws.com https://*.s3.ap-south-1.amazonaws.com https://*.s3.amazonaws.com https://nominatim.openstreetmap.org https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
           },
           {
             key: "Permissions-Policy",

@@ -21,11 +21,14 @@ function prismaBundlingHooks(): nodejs.ICommandHooks {
   const copyScript = [
     "const fs=require('fs'),p=require('path');",
     "const src=p.join(process.argv[1],'node_modules','.prisma','client');",
-    "const dst=p.join(process.argv[2],'.prisma','client');",
+    "const dst1=p.join(process.argv[2],'.prisma','client');",
+    "const dst2=p.join(process.argv[2],'prisma');",
     "if(fs.existsSync(src)){",
-    "fs.mkdirSync(dst,{recursive:true});",
+    "fs.mkdirSync(dst1,{recursive:true});",
+    "fs.mkdirSync(dst2,{recursive:true});",
     "for(const f of fs.readdirSync(src)){",
-    "if(f==='schema.prisma'||f.endsWith('.node'))fs.copyFileSync(p.join(src,f),p.join(dst,f));",
+    "if(f==='schema.prisma'){fs.copyFileSync(p.join(src,f),p.join(dst1,f));fs.copyFileSync(p.join(src,f),p.join(dst2,f));}",
+    "if(f.includes('linux-arm64')&&f.endsWith('.node'))fs.copyFileSync(p.join(src,f),p.join(dst1,f));",
     "}",
     "}",
   ].join("");
@@ -53,12 +56,16 @@ export class TradeBackendStack extends cdk.Stack {
       process.env.AWS_BUDGET_EMAIL ||
       "";
 
+    const enableCdn =
+      this.node.tryGetContext("enableCdn") === "true" ||
+      process.env.ENABLE_CLOUDFRONT === "true";
+
     // Parameter references resolved at deploy time (never committed in templates)
     const dbUrlParam = new cdk.CfnParameter(this, "DatabaseUrl", {
       type: "String",
       noEcho: true,
       default: "",
-      description: "Supabase Mumbai Transaction Pooler URL (port 6543)",
+      description: "Supabase Transaction Pooler URL (port 6543)",
     });
 
     const authSecretParam = new cdk.CfnParameter(this, "AuthSecret", {
@@ -68,7 +75,7 @@ export class TradeBackendStack extends cdk.Stack {
       description: "Shared AUTH_SECRET matching Vercel frontend JWT cookies",
     });
 
-    // 1. Private Encrypted S3 Media Bucket (ap-south-1)
+    // 1. Private Encrypted S3 Media Bucket
     const mediaBucket = new s3.Bucket(this, "TradeMediaBucket", {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
@@ -108,49 +115,55 @@ export class TradeBackendStack extends cdk.Stack {
       ],
     });
 
-    // 2. CloudFront CDN via Origin Access Control (public edge cache for /catalog/* only)
-    const oac = new cloudfront.S3OriginAccessControl(this, "TradeMediaOAC", {
-      signing: cloudfront.Signing.SIGV4_ALWAYS,
-    });
+    // 2. Optional CloudFront CDN via Origin Access Control (public edge cache for /catalog/* only)
+    // Enable via `-c enableCdn=true` after AWS Support verifies CloudFront on new accounts.
+    let mediaCdnUrl = "";
+    if (enableCdn) {
+      const oac = new cloudfront.S3OriginAccessControl(this, "TradeMediaOAC", {
+        signing: cloudfront.Signing.SIGV4_ALWAYS,
+      });
 
-    const mediaOrigin = origins.S3BucketOrigin.withOriginAccessControl(
-      mediaBucket,
-      { originAccessControl: oac }
-    );
+      const mediaOrigin = origins.S3BucketOrigin.withOriginAccessControl(
+        mediaBucket,
+        { originAccessControl: oac }
+      );
 
-    const mediaCdn = new cloudfront.Distribution(this, "TradeMediaCdn", {
-      comment: "TRADe catalog image CDN (ap-south-1 S3 origin)",
-      defaultBehavior: {
-        origin: mediaOrigin,
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-      },
-      additionalBehaviors: {
-        "/catalog/*": {
+      const mediaCdn = new cloudfront.Distribution(this, "TradeMediaCdn", {
+        comment: "TRADe catalog image CDN (S3 origin)",
+        defaultBehavior: {
           origin: mediaOrigin,
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-          allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
-          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-          compress: true,
+          cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
         },
-      },
-    });
-
-    // Restrict CloudFront OAC bucket access to catalog/* so kyc/* & evidence/* stay strictly gated
-    mediaBucket.addToResourcePolicy(
-      new iam.PolicyStatement({
-        sid: "AllowCloudFrontReadCatalogOnly",
-        effect: iam.Effect.ALLOW,
-        principals: [new iam.ServicePrincipal("cloudfront.amazonaws.com")],
-        actions: ["s3:GetObject"],
-        resources: [mediaBucket.arnForObjects("catalog/*")],
-        conditions: {
-          StringEquals: {
-            "AWS:SourceArn": `arn:aws:cloudfront::${this.account}:distribution/${mediaCdn.distributionId}`,
+        additionalBehaviors: {
+          "/catalog/*": {
+            origin: mediaOrigin,
+            viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+            cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+            compress: true,
           },
         },
-      })
-    );
+      });
+
+      // Restrict CloudFront OAC bucket access to catalog/* so kyc/* & evidence/* stay strictly gated
+      mediaBucket.addToResourcePolicy(
+        new iam.PolicyStatement({
+          sid: "AllowCloudFrontReadCatalogOnly",
+          effect: iam.Effect.ALLOW,
+          principals: [new iam.ServicePrincipal("cloudfront.amazonaws.com")],
+          actions: ["s3:GetObject"],
+          resources: [mediaBucket.arnForObjects("catalog/*")],
+          conditions: {
+            StringEquals: {
+              "AWS:SourceArn": `arn:aws:cloudfront::${this.account}:distribution/${mediaCdn.distributionId}`,
+            },
+          },
+        })
+      );
+
+      mediaCdnUrl = `https://${mediaCdn.distributionDomainName}`;
+    }
 
     const commonBundling: nodejs.BundlingOptions = {
       minify: true,
@@ -184,7 +197,7 @@ export class TradeBackendStack extends cdk.Stack {
         AUTH_SECRET: authSecretParam.valueAsString,
         NEXT_PUBLIC_APP_URL: appOrigin,
         AWS_S3_BUCKET: mediaBucket.bucketName,
-        CLOUDFRONT_MEDIA_URL: `https://${mediaCdn.distributionDomainName}`,
+        CLOUDFRONT_MEDIA_URL: mediaCdnUrl,
       },
     });
 
@@ -300,7 +313,7 @@ export class TradeBackendStack extends cdk.Stack {
     if (budgetEmail) {
       new budgets.CfnBudget(this, "TradeMonthlyCostBudget", {
         budget: {
-          budgetName: "trade-mumbai-monthly-limit",
+          budgetName: "trade-aws-monthly-limit",
           budgetLimit: { amount: 5, unit: "USD" },
           timeUnit: "MONTHLY",
           budgetType: "COST",
@@ -331,7 +344,7 @@ export class TradeBackendStack extends cdk.Stack {
     // Stack Outputs for Vercel env wiring
     new cdk.CfnOutput(this, "BackendApiUrl", {
       value: httpApi.apiEndpoint,
-      description: "Set BACKEND_API_URL in Vercel to proxy /api/* routes to AWS Mumbai",
+      description: "Set BACKEND_API_URL in Vercel to proxy /api/* routes to AWS",
     });
 
     new cdk.CfnOutput(this, "MediaBucketName", {
@@ -339,9 +352,11 @@ export class TradeBackendStack extends cdk.Stack {
       description: "Set AWS_S3_BUCKET in Vercel & Lambda",
     });
 
-    new cdk.CfnOutput(this, "CloudFrontMediaUrl", {
-      value: `https://${mediaCdn.distributionDomainName}`,
-      description: "Set CLOUDFRONT_MEDIA_URL in Vercel & Lambda",
-    });
+    if (mediaCdnUrl) {
+      new cdk.CfnOutput(this, "CloudFrontMediaUrl", {
+        value: mediaCdnUrl,
+        description: "Set CLOUDFRONT_MEDIA_URL in Vercel & Lambda",
+      });
+    }
   }
 }

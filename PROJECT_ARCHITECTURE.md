@@ -22,9 +22,9 @@ flowchart LR
 
 ### What lives outside the main app
 - **Saved Records Database (Supabase):** Stores users/shops, delivery partners, phones, pre-filled phone specs, orders, OTP logs, returns, notifications, money ledger entries, and yearly subscriptions.
-- **Photo Storage Vault (AWS S3 `ap-south-1` + CloudFront CDN, or Supabase Bucket `trade-uploads`):** Stores phone photos, shop/ID verification photos, delivery partner live selfies, and return condition photos via direct browser presigned uploads (async S3 worker strips EXIF/GPS metadata on catalog images). Falls back to Supabase Storage or local folder storage cleanly.
+- **Photo Storage Vault (AWS S3 `ap-southeast-2` + optional CloudFront CDN, or Supabase Bucket `trade-uploads`):** Stores phone photos, shop/ID verification photos, delivery partner live selfies, and return condition photos via direct browser presigned uploads (async S3 worker strips EXIF/GPS metadata on catalog images). Falls back to Supabase Storage or local folder storage cleanly.
 - **Map and Pin Lookup:** Shops drop a map pin on their address using OpenStreetMap search + IP-based area detection so delivery partners get accurate Google Maps directions.
-- **AWS Mumbai Hybrid Backend (`backend/` + `aws/` CDK stack):** API Gateway HTTP API + Node.js `arm64` Lambda handlers (`/api/health`, `/api/catalog/search`, `/api/upload/*`), S3 EXIF worker, and EventBridge 12-hour maintenance scheduler (can replace Cloudflare Keepalive cleanly via `BACKEND_API_URL` rewrites while keeping Vercel as the frontend).
+- **AWS Hybrid Backend (`backend/` + `aws/` CDK stack deployed in `ap-southeast-2`):** API Gateway HTTP API + Node.js `arm64` Lambda handlers (`/api/health`, `/api/catalog/search`, `/api/upload/*`), S3 EXIF worker, and EventBridge 12-hour maintenance scheduler (routes via `BACKEND_API_URL` rewrites while keeping Vercel as the frontend).
 - **Optional Future Connectors (placeholders in `.env.example`, not active yet):** Razorpay payments, WhatsApp Business alerts, Email SMTP, and Cloudinary media storage.
 
 ---
@@ -140,8 +140,8 @@ flowchart TD
 | Module | Today | If Deployed Separately | Effort & Best Reason to Split |
 | :--- | :--- | :--- | :--- |
 | **Database (`Supabase`)** | Separate (Mumbai) | Keep as single shared source of truth | Already done; ensures stock, orders, and OTPs never go out of sync |
-| **Photo Vault (`AWS S3 + CloudFront` / `Supabase`)** | Supports direct presigned PUT + CloudFront CDN (`/catalog/*`) & fallback `/api/upload` | Deploy `aws/` CDK stack (`ap-south-1`) and set `AWS_S3_BUCKET` | Zero Vercel bandwidth/4.5 MB cap on uploads; async EXIF cleaning; fast CloudFront image caching |
-| **AWS Backend & Crons (`backend/` + `aws/`)** | Phase 1 scaffolded in `backend/` + AWS CDK (`ap-south-1`) | Enable via `BACKEND_API_URL` + `BACKEND_PROXY_PATHS` on Vercel | Gradually shifts API & 12h maintenance load to AWS Graviton Lambda while keeping Vercel frontend |
+| **Photo Vault (`AWS S3` + optional `CloudFront` / `Supabase`)** | Live in `ap-southeast-2` (`TradeBackendStack`); direct presigned PUT + S3 fallback | Add `-c enableCdn=true` once AWS Support unlocks CloudFront | Zero Vercel bandwidth/4.5 MB cap on uploads; async EXIF cleaning; fast edge image caching |
+| **AWS Backend & Crons (`backend/` + `aws/`)** | Live in `ap-southeast-2` (`TradeBackendStack`) | Enable proxy routing via `BACKEND_API_URL` + `BACKEND_PROXY_PATHS` on Vercel | Gradually shifts API & 12h maintenance load to AWS Graviton Lambda while keeping Vercel frontend |
 | **Customer + Dealer Portals** | Inside Main Vercel App | Keep together on Vercel | Same catalog, same login, fast shared page cache |
 | **Delivery Partner Portal** | Inside Main Vercel App (`/delivery` + `/api/delivery/*`) | Own subdomain (e.g. `delivery.yourdomain.com`) or mobile app/PWA | **Easiest & highest payoff split:** lighter mobile app for riders with separate cookie (`ms_delivery_session`) |
 | **Admin Control Room** | Inside Main Vercel App (`/admin` + `/api/admin/*`) | Private subdomain (e.g. `admin.yourdomain.com`) | Stronger staff security—isolates back-office tools and reports away from customer traffic |
@@ -150,6 +150,6 @@ flowchart TD
 
 ## 6. Recommended Next Improvements (When Ready)
 
-1. **Deploy AWS Phase 1 Stack (`cd aws && cdk deploy`):** Provisions private encrypted S3 + CloudFront OAC + HTTP API Lambda + EventBridge 12h maintenance in `ap-south-1` Mumbai, then wire `AWS_S3_BUCKET`, `CLOUDFRONT_MEDIA_URL`, and `BACKEND_API_URL` in Vercel.
+1. **Enable CloudFront CDN (`-c enableCdn=true`):** Request CloudFront account verification from AWS Support (one-time for new accounts), then redeploy `TradeBackendStack` with `-c enableCdn=true` and add `CLOUDFRONT_MEDIA_URL` in Vercel.
 2. **Notification & Payment Worker:** When enabling Razorpay, WhatsApp, or Email SMTP (or replacing polling with Upstash Redis + Web Push), run them from AWS SQS + Event Functions rather than blocking checkout.
 3. **Decouple Remaining 23 SSR Pages (Option B Phase 3):** Migrate `src/app/**/page.tsx` off direct Prisma imports toward backend fetches if you ever want pure static/edge hosting independent of direct DB access from Next.js.

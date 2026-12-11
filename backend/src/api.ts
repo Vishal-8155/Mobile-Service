@@ -94,7 +94,7 @@ export async function routeBackendRequest(params: {
           ok: true,
           db: "ok",
           runtime: "aws-lambda",
-          region: process.env.AWS_REGION || "ap-south-1",
+          region: process.env.AWS_REGION || "ap-southeast-2",
           timestamp: new Date().toISOString(),
         },
         { ...cors, "cache-control": "no-store" }
