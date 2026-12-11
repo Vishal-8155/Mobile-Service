@@ -1,6 +1,12 @@
 # TRADe Mobile Marketplace — Simple Architecture Guide
 
-A plain-English, visual guide to how **TRADe** works today, every room inside it (Storefront, Dealer Portal, **Delivery Portal**, and Admin Control Room), and which pieces can be deployed separately as you grow.
+A plain-English, visual guide to how **TRADe** works today, every room inside it (Storefront, Dealer Portal, **Delivery Portal**, and Admin Control Room), and which pieces run in Vercel, Supabase, and AWS.
+
+> **Current Status (`2026-12-11`):**
+> - **Codebase:** New UI/UX, Waves 0–3 security/compliance fixes, query optimizations, and migrations (`0001`–`0009`) are pushed to branch `audit/pre-launch` (`main` remains on the earlier checkpoint until live cutover).
+> - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com` + S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn` + 3 `arm64` Lambdas + EventBridge 12h scheduler). CloudFront CDN (`-c enableCdn=true`) waits on one-time AWS Support verification.
+> - **Local Workspace (`localhost:3000`):** Synced with the 4 active phone listings (`27` photos) from Supabase on offline PGlite (`127.0.0.1:5432`).
+> - **Pending for Production Cutover:** Copy AWS keys/URLs into Vercel env vars, re-deploy S3 CORS with production `NEXT_PUBLIC_APP_URL`, run `prisma migrate deploy` on live Supabase, and merge `audit/pre-launch` → `main`.
 
 ---
 

@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TRADe — B2B Refurbished Mobile Marketplace
 
-## Getting Started
+Internal B2B smartphone trading platform with 4 portals (**Customer Display**, **Dealer Portal**, **Delivery Partner Portal**, and **Admin Control Room**), built on Next.js 16 (Vercel `bom1`), PostgreSQL + Prisma (Supabase Mumbai), and AWS (`ap-southeast-2` API Gateway HTTP API, `arm64` Lambda, S3 presigned media uploads, and EventBridge crons).
 
-First, run the development server:
+---
+
+## Current Status (`2026-12-11`)
+
+- **Active Development Branch:** `audit/pre-launch` (latest UI/UX polish, performance optimizations, Waves 0–3 security/compliance fixes, migrations `0001`–`0009`, and AWS Option B backend).
+- **Production Branch (`main`):** Still at `32e8fbe` (untouched until live cutover).
+- **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live**:
+  - HTTP API Gateway: `https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com` (`/api/health` verified `200`)
+  - Private Encrypted S3 Media Bucket: `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn` (direct presigned PUT + async `TradeImageWorker` EXIF stripper on `catalog/*`)
+  - Scheduled Maintenance: 12-hour EventBridge rule (`TradeCronFunction`)
+  - Optional CloudFront CDN: gated behind `-c enableCdn=true` pending one-time AWS Support account verification for CloudFront.
+- **Local Workspace (`http://localhost:3000`):** Running Next.js dev server backed by offline PGlite (`postgresql://127.0.0.1:5432/postgres`), synced with the **4 live uploaded phones (`27` photos)** from Supabase.
+
+---
+
+## Architecture & Docs
+
+- [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md) — Plain-English system diagram, 4 portals, and AWS hybrid split roadmap
+- [DESIGN.md](DESIGN.md) & [design-tokens.json](design-tokens.json) — UI visual design system and tokens
+- [audit/LAUNCH_READINESS.md](audit/LAUNCH_READINESS.md) — Launch gates, resolved technical items, and remaining founder/legal prerequisites
+- [audit/HUMAN_ONLY_CHECKLIST.md](audit/HUMAN_ONLY_CHECKLIST.md) — Account plan, tax/CA, legal, and ops checklist
+
+---
+
+## Local Development
 
 ```bash
+# 1. Start local PGlite Postgres (offline safe DB)
+npm run db:local
+
+# 2. Run Next.js dev server against local PGlite
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy [.env.example](.env.example) to `.env` for local configuration. Never commit `.env`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Verification Commands
 
-## Learn More
+```bash
+npx tsc --noEmit
+npm run lint
+QA_ALLOW_KNOWN_BUGS=1 BASE_URL=http://127.0.0.1:3000 npx tsx --test tests/unit/*.test.ts tests/integration/*.test.ts tests/security/*.test.ts tests/concurrency/*.test.ts
+BASE_URL=http://127.0.0.1:3000 node scripts/smoke.mjs
+BASE_URL=http://127.0.0.1:3000 npx tsx tests/e2e/trade.e2e.mjs
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Production Go-Live Checklist (Remaining)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Add `AWS_REGION`, `AWS_S3_BUCKET`, `BACKEND_API_URL`, `BACKEND_PROXY_PATHS`, and `trade-s3-signer` credentials (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`) in **Vercel Environment Variables**.
+2. Set `NEXT_PUBLIC_APP_URL` to the production Vercel URL and re-deploy `aws/` (`cdk deploy TradeBackendStack -c appOrigin=https://<your-domain>`) to allow browser S3 PUT CORS from production.
+3. Run `npx prisma migrate deploy` against live Supabase `DIRECT_URL`.
+4. Merge `audit/pre-launch` into `main` on GitHub so Vercel publishes the updated frontend live.

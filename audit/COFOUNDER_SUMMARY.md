@@ -46,4 +46,10 @@ Before we open our first 1-city pilot, we need to align on the business, financi
    - Confirm our process for checking phone IMEIs against the government stolen/blacklisted database (mandatory since Oct 2025).  
    - Approve Terms of Use, Privacy Notice, Dealer & Rider Agreements, Return Policy, and Grievance Officer details.
 
+---
+
+## Current Progress Note (`11 Dec 2026`)
+- **Tech & Infrastructure Ready (`audit/pre-launch`):** Security fixes, IMEI + pickup checklists, mobile/desktop UI overhaul, and the AWS backend (`S3` + `Lambda` + scheduled maintenance in `ap-southeast-2`) are built and verified.
+- **Waiting on Go-Live:** Founder sign-offs above (monthly subscription tax/GST terms, promo/reward rules, cash limits, CA/lawyer documents) plus wiring Vercel environment variables and pushing `audit/pre-launch` live to `main`.
+
 

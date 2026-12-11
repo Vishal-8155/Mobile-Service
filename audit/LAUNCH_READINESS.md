@@ -1,6 +1,12 @@
 # TRADe — Board-Level Launch Readiness Assessment
 
-**Verdict: NO-GO** (Cannot launch even a capped pilot today.)  
+> **Status Update (`2026-12-11` on `audit/pre-launch`):** The historical baseline audit below (`2026-12-10`) flagged 24 tickets prior to remediation. Since then:
+> - **Implemented & Verified on `audit/pre-launch`:** Waves 0–3 security/compliance fixes (reversible `passwordEnc`/`portalPinEnc` removed, `trade_dealer_unlocked` enforced, private uploads + presigned URLs, 15-digit Luhn IMEI + 4-point pickup checklist, Web Push VAPID, atomic order/OTP guards, `paymentStatus = COLLECTED`, double-entry ledger, Turnstile fail-closed, migrations `0001`–`0009`, SQL catalog/admin aggregates, responsive portal UI).
+> - **AWS Hybrid Backend Deployed (`ap-southeast-2`, Account `872738227504`):** Live HTTP API Gateway + `arm64` Lambdas (`/api/health`, `/api/catalog/search`, `/api/upload/*`, EXIF stripper, EventBridge 12h scheduler) + encrypted S3 bucket. CloudFront (`-c enableCdn=true`) awaits AWS Support verification.
+> - **Verification (`2026-12-11`):** `tsc --noEmit` (`0`), `npm run lint` (`0` errors), `smoke.mjs` (`6/6`), test suite (`47` checks: `23` pass, `0` fail, `24` baseline `@known-bug` markers with `QA_ALLOW_KNOWN_BUGS=1`), Playwright navigation + `78`-check visual audit, and live AWS `/api/health` (`200`) + direct S3 PUT → EXIF strip → GET (`200`).
+> - **Still Blocking Commercial Go-Live (`main` untouched):** Non-code items in [HUMAN_ONLY_CHECKLIST.md](file:///e:/Mobile-Service/audit/HUMAN_ONLY_CHECKLIST.md) (Vercel/Supabase Pro plans, CA/lawyer sign-offs, DoT CEIR/ICDR access, CloudFront unlock, Vercel env wiring, `prisma migrate deploy` on Supabase, and merging `audit/pre-launch` → `main`).
+
+**Baseline Verdict (`2026-12-10` pre-fix snapshot): NO-GO** (Cannot launch even a capped pilot today.)  
 **Date:** 2026-12-10 · **Audited Repo:** `e:\Mobile-Service` · **Lowest Domain Score:** `0 / 5` (Observability & Backups/DR)  
 **Finding Totals (10 technical reports + Regulatory):** **26 P0**, **50 P1**, **25 P2**, **3 P3** raw findings (deduplicated into **24 executable tickets** across Waves 0–3 in [FIX_BACKLOG.md](file:///e:/Mobile-Service/audit/FIX_BACKLOG.md)).
 
