@@ -207,6 +207,7 @@ export class TradeBackendStack extends cdk.Stack {
         DATABASE_URL: dbUrlParam.valueAsString,
         AUTH_SECRET: authSecretParam.valueAsString,
         NEXT_PUBLIC_APP_URL: appOrigin,
+        NEXT_PUBLIC_APP_URLS: parsedOrigins.join(","),
         AWS_S3_BUCKET: mediaBucket.bucketName,
         CLOUDFRONT_MEDIA_URL: mediaCdnUrl,
       },
