@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
+import { getPortalMode, resolvePortalRoute } from "@/backend/lib/portal-mode";
 import { HeaderSearchBar } from "@/frontend/components/HeaderSearchBar";
 import { getCatalogData, type CatalogSearchParams } from "@/backend/lib/catalog";
 import { PortalCatalog } from "@/frontend/components/PortalCatalog";
@@ -16,6 +18,10 @@ export default async function HomePage({
 }: {
   searchParams: Promise<CatalogSearchParams>;
 }) {
+  const decision = resolvePortalRoute("/", getPortalMode());
+  if (decision.action === "redirect") {
+    redirect(decision.target);
+  }
   const [user, sp] = await Promise.all([requireActivePageUser(), searchParams]);
   const catalog = await getCatalogData(sp);
   const showPinSpotlight = !isAdminRole(user.accountType) && !user.hasPortalPin;

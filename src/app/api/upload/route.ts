@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { requireActiveUserApi, requireAdminApi, requireDeliveryApi } from "@/backend/lib/auth";
+import { requireAdminApi, requireAnyPortalApi } from "@/backend/lib/auth";
 import { stripImageMetadata } from "@/backend/lib/image-metadata";
 import {
   isCloudStorageConfigured,
@@ -40,11 +40,8 @@ function detectImageType(
 }
 
 export async function POST(req: Request) {
-  const auth = await requireActiveUserApi();
-  if (auth.error) {
-    const deliveryAuth = await requireDeliveryApi();
-    if (deliveryAuth.error) return auth.error;
-  }
+  const auth = await requireAnyPortalApi({ requireActiveSubscription: true });
+  if (auth.error) return auth.error;
 
   let formData: FormData;
   try {

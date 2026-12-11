@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentUser, isAdminRole } from "@/backend/lib/auth";
+import { assertPortalPageEnabled, getCurrentUser, isAdminRole } from "@/backend/lib/auth";
 import { LoginForm } from "@/frontend/components/LoginForm";
 
 export const metadata: Metadata = {
@@ -8,7 +8,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLoginPage() {
-  const user = await getCurrentUser();
+  assertPortalPageEnabled("admin");
+  const user = await getCurrentUser("admin");
   if (user && isAdminRole(user.accountType)) {
     redirect("/admin");
   }

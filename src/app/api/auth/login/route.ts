@@ -4,9 +4,11 @@ import { prisma } from "@/backend/lib/prisma";
 import {
   createSessionToken,
   isAdminRole,
+  portalNotFoundJsonResponse,
   setSessionCookie,
   verifyPassword,
 } from "@/backend/lib/auth";
+import { isPortalEnabled } from "@/backend/lib/portal-mode";
 import { checkRateLimit } from "@/backend/lib/rate-limit";
 import { getClientIp } from "@/backend/lib/security";
 import { isSubscriptionActive } from "@/backend/lib/subscription";
@@ -53,6 +55,9 @@ export async function POST(req: Request) {
   }
 
   const { username, password, portal, turnstileToken } = parsed.data;
+  if (!isPortalEnabled(portal)) {
+    return portalNotFoundJsonResponse();
+  }
   const turnstile = await verifyTurnstileToken(turnstileToken, ip);
   if (!turnstile.ok) {
     return NextResponse.json(

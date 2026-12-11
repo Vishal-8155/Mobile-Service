@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { buildContentSecurityPolicy, getPortalMode } from "./src/backend/lib/portal-mode";
 
 const nextConfig: NextConfig = {
   compress: true,
@@ -45,8 +46,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://*.cloudfront.net https://*.s3.ap-southeast-2.amazonaws.com https://*.s3.ap-south-1.amazonaws.com https://*.tile.openstreetmap.org https://picsum.photos; connect-src 'self' https://*.supabase.co https://*.supabase.in https://*.s3.ap-southeast-2.amazonaws.com https://*.s3.ap-south-1.amazonaws.com https://*.s3.amazonaws.com https://nominatim.openstreetmap.org https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
+            value: buildContentSecurityPolicy(getPortalMode()),
           },
           {
             key: "Permissions-Policy",

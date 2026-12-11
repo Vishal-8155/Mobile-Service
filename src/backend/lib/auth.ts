@@ -1,12 +1,23 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import type { AccountType, SubscriptionStatus } from "@prisma/client";
 import { prisma } from "./prisma";
 import { isSubscriptionActive, effectiveSubscriptionStatus } from "./subscription";
+import { isPortalEnabled, type AppPortal } from "./portal-mode";
+
+export function portalNotFoundJsonResponse(): NextResponse {
+  return NextResponse.json({ error: "Not found" }, { status: 404 });
+}
+
+export function assertPortalPageEnabled(portal: AppPortal): void {
+  if (!isPortalEnabled(portal)) {
+    notFound();
+  }
+}
 
 export type AuthPortal = "user" | "admin" | "delivery";
 export const SESSION_COOKIE_NAME = "ms_session";
@@ -321,6 +332,9 @@ export const getCurrentUser = cache(
 export async function requireUserApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
+  if (!isPortalEnabled("user")) {
+    return { error: portalNotFoundJsonResponse() };
+  }
   const user = await getCurrentUser();
   if (!user) {
     return {
@@ -333,6 +347,9 @@ export async function requireUserApi(): Promise<
 export async function requireActiveUserApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
+  if (!isPortalEnabled("user")) {
+    return { error: portalNotFoundJsonResponse() };
+  }
   const user = await getCurrentUser();
   if (!user) {
     return {
@@ -353,6 +370,9 @@ export async function requireActiveUserApi(): Promise<
 export async function requireDealerUnlockedApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
+  if (!isPortalEnabled("user")) {
+    return { error: portalNotFoundJsonResponse() };
+  }
   const auth = await requireActiveUserApi();
   if (auth.error) return auth;
   const unlocked = await isDealerUnlocked(auth.user);
@@ -370,6 +390,9 @@ export async function requireDealerUnlockedApi(): Promise<
 export async function requireAdminApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
+  if (!isPortalEnabled("admin")) {
+    return { error: portalNotFoundJsonResponse() };
+  }
   const user = await getCurrentUser("admin");
   if (!user) {
     return {
@@ -393,6 +416,9 @@ export async function requireAdminApi(): Promise<
 export async function requireOwnerApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
+  if (!isPortalEnabled("admin")) {
+    return { error: portalNotFoundJsonResponse() };
+  }
   const user = await getCurrentUser("admin");
   if (!user) {
     return {
@@ -411,6 +437,7 @@ export async function requireOwnerApi(): Promise<
 }
 
 export async function requirePageUser(): Promise<CurrentUser> {
+  assertPortalPageEnabled("user");
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
@@ -419,6 +446,7 @@ export async function requirePageUser(): Promise<CurrentUser> {
 }
 
 export async function requireActivePageUser(): Promise<CurrentUser> {
+  assertPortalPageEnabled("user");
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login");
@@ -433,6 +461,7 @@ export async function requireActivePageUser(): Promise<CurrentUser> {
 }
 
 export async function requireDealerUnlockedPage(): Promise<CurrentUser> {
+  assertPortalPageEnabled("user");
   const user = await requireActivePageUser();
   if (!isAdminRole(user.accountType)) {
     const unlocked = await isDealerUnlocked(user);
@@ -444,6 +473,7 @@ export async function requireDealerUnlockedPage(): Promise<CurrentUser> {
 }
 
 export async function requireAdminPage(): Promise<CurrentUser> {
+  assertPortalPageEnabled("admin");
   const user = await getCurrentUser("admin");
   if (!user || !isAdminRole(user.accountType)) {
     redirect("/admin/login");
@@ -454,6 +484,9 @@ export async function requireAdminPage(): Promise<CurrentUser> {
 export async function requireDeliveryApi(): Promise<
   { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
 > {
+  if (!isPortalEnabled("delivery")) {
+    return { error: portalNotFoundJsonResponse() };
+  }
   const user = await getCurrentUser("delivery");
   if (!user) {
     return {
@@ -472,9 +505,47 @@ export async function requireDeliveryApi(): Promise<
 }
 
 export async function requireDeliveryPage(): Promise<CurrentUser> {
+  assertPortalPageEnabled("delivery");
   const user = await getCurrentUser("delivery");
   if (!user || user.accountType !== "DELIVERY") {
     redirect("/delivery/login");
   }
   return user;
+}
+
+/**
+ * Resolves the caller across whichever enabled portals accept a shared route
+ * (/api/upload, /api/notifications) without returning a misleading 404 from a
+ * disabled sibling portal when the active portal caller is merely unauthenticated.
+ */
+export async function requireAnyPortalApi(options?: {
+  requireActiveSubscription?: boolean;
+}): Promise<
+  { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  let lastError: NextResponse | null = null;
+
+  if (isPortalEnabled("user")) {
+    const userAuth = options?.requireActiveSubscription
+      ? await requireActiveUserApi()
+      : await requireUserApi();
+    if (!userAuth.error) return userAuth;
+    lastError = userAuth.error;
+  }
+
+  if (isPortalEnabled("delivery")) {
+    const deliveryAuth = await requireDeliveryApi();
+    if (!deliveryAuth.error) return deliveryAuth;
+    lastError = lastError ?? deliveryAuth.error;
+  }
+
+  if (isPortalEnabled("admin")) {
+    const adminAuth = await requireAdminApi();
+    if (!adminAuth.error) return adminAuth;
+    lastError = lastError ?? adminAuth.error;
+  }
+
+  return {
+    error: lastError ?? NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+  };
 }

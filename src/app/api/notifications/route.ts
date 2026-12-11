@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/backend/lib/prisma";
-import { requireDeliveryApi, requireUserApi } from "@/backend/lib/auth";
+import { requireAnyPortalApi } from "@/backend/lib/auth";
 
 async function resolveNotificationUserId() {
-  const userAuth = await requireUserApi();
-  if (!userAuth.error) {
-    return { userId: userAuth.user.id, error: null };
-  }
-  const deliveryAuth = await requireDeliveryApi();
-  if (!deliveryAuth.error) {
-    return { userId: deliveryAuth.user.id, error: null };
-  }
-  return { userId: null, error: userAuth.error };
+  const auth = await requireAnyPortalApi();
+  if (auth.error) return { userId: null, error: auth.error };
+  return { userId: auth.user.id, error: null };
 }
 
 export async function GET() {

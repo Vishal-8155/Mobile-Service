@@ -56,9 +56,20 @@ function json(
 }
 
 function getCorsHeaders(origin?: string): Record<string, string> {
-  const allowedOrigin = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (!origin) return {};
-  if (allowedOrigin && origin === allowedOrigin) {
+  const rawAllowed = [
+    process.env.NEXT_PUBLIC_APP_URLS,
+    process.env.NEXT_PUBLIC_APP_URL,
+  ]
+    .filter(Boolean)
+    .join(",");
+  const allowedOrigins = new Set(
+    rawAllowed
+      .split(",")
+      .map((item) => item.trim().replace(/\/+$/, ""))
+      .filter(Boolean)
+  );
+  if (allowedOrigins.has(origin.replace(/\/+$/, ""))) {
     return {
       "access-control-allow-origin": origin,
       "access-control-allow-credentials": "true",

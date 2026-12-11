@@ -3,31 +3,37 @@
 A plain-English, visual guide to how **TRADe** works today, every room inside it (Storefront, Dealer Portal, **Delivery Portal**, and Admin Control Room), and which pieces run in Vercel, Supabase, and AWS.
 
 > **Current Status (`2026-12-11`):**
-> - **Codebase:** New UI/UX, Waves 0–3 security/compliance fixes, query optimizations, and migrations (`0001`–`0009`) are pushed to branch `audit/pre-launch` (`main` remains on the earlier checkpoint until live cutover).
-> - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com` + S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn` + 3 `arm64` Lambdas + EventBridge 12h scheduler). CloudFront CDN (`-c enableCdn=true`) waits on one-time AWS Support verification.
+> - **Codebase & 3-Portal Split (`PORTAL_MODE`):** Supports isolating **Customer/Dealer Marketplace (`marketplace`)**, **Admin Ops (`admin`)**, and **Delivery Rider PWA (`delivery`)** as 3 separate Vercel projects from this single repo (`PORTAL_MODE=all` remains default locally), backed by dual-layer guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, and `scripts/vercel-ignore.mjs`. Pushed to branch `audit/pre-launch`.
+> - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com` + S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn` + 3 `arm64` Lambdas + EventBridge 12h scheduler), configured for comma-separated `appOrigins` CORS. Interactive DB APIs stay on **Vercel `bom1` (Mumbai)** next to Supabase Mumbai (`~2 ms`) rather than bouncing through Sydney (`~153 ms/RTT`).
 > - **Local Workspace (`localhost:3000`):** Synced with the 4 active phone listings (`27` photos) from Supabase on offline PGlite (`127.0.0.1:5432`).
-> - **Pending for Production Cutover:** Copy AWS keys/URLs into Vercel env vars, re-deploy S3 CORS with production `NEXT_PUBLIC_APP_URL`, run `prisma migrate deploy` on live Supabase, and merge `audit/pre-launch` → `main`.
+> - **Pending for Production Cutover:** Configure 3 Vercel projects (`PORTAL_MODE=marketplace|admin|delivery`), copy AWS keys into Vercel env vars, re-deploy S3 CORS with `-c appOrigins=...`, run `prisma migrate deploy` on live Supabase, and merge `audit/pre-launch` → `main`.
 
 ---
 
 ## 1. The Big Picture (How Everything Connects)
 
-Today, **one main web app** serves all 4 portals, while **external helpers** handle saved data, photos, maps, bot protection, and scheduled checks.
+One codebase deploys into **three isolated Vercel `bom1` portals**, sharing one **Supabase Mumbai database** and **AWS `ap-southeast-2` S3 media + 12h cron stack**:
 
 ```mermaid
 flowchart LR
-    Users["Users (Shop Owners, Walk-in Customers, Delivery Partners, Admins)"] --> WebApp["Main Web App (Vercel Mumbai)"]
-    Users -->|"Direct Photo Upload (Presigned PUT)"| S3["Photo Vault (AWS S3 ap-southeast-2)"]
+    ShopUsers["Shop Owners & Walk-in Buyers"] --> WebShop["Site 1: Marketplace (PORTAL_MODE=marketplace)"]
+    AdminUsers["Owner & Super Admins"] --> WebAdmin["Site 2: Admin Ops (PORTAL_MODE=admin)"]
+    RiderUsers["Delivery Partners"] --> WebRider["Site 3: Rider PWA (PORTAL_MODE=delivery)"]
 
-    WebApp -->|"Proxy /api/* routes"| AwsApi["AWS Backend API (HTTP API + arm64 Lambda)"]
-    WebApp --> DB["Saved Records Database (Supabase Mumbai)"]
-    AwsApi --> DB
-    AwsApi --> S3
+    WebShop --> DB["Saved Records Database (Supabase Mumbai ~2ms)"]
+    WebAdmin --> DB
+    WebRider --> DB
+
+    ShopUsers -->|"Direct Presigned Upload"| S3["Photo Vault (AWS S3 ap-southeast-2)"]
+    AdminUsers -->|"Direct Presigned Upload"| S3
+    RiderUsers -->|"Direct Presigned Upload"| S3
     S3 -->|"Auto EXIF Stripper (Lambda)"| S3
     S3 -.->|"Fallback Storage"| SupaStorage["Supabase Bucket (trade-uploads)"]
 
-    WebApp --> Maps["Map and Pin Lookup (Leaflet + OpenStreetMap)"]
-    WebApp --> Bot["Bot Shield (Cloudflare Turnstile)"]
+    WebShop --> Maps["Maps (Leaflet + OpenStreetMap)"]
+    WebShop --> Bot["Bot Shield (Cloudflare Turnstile)"]
+    WebAdmin --> Bot
+    WebRider --> Bot
 
     AwsCron["12-Hour Timer Worker (AWS EventBridge + Lambda)"] -->|"Expires plans & clears 90d OTP IPs"| DB
 ```

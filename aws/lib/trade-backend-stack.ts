@@ -46,10 +46,24 @@ export class TradeBackendStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
     super(scope, id, props);
 
-    const appOrigin =
-      this.node.tryGetContext("appOrigin") ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      "https://your-domain.vercel.app";
+    const rawAppOrigins = String(
+      this.node.tryGetContext("appOrigins") ||
+        process.env.NEXT_PUBLIC_APP_URLS ||
+        this.node.tryGetContext("appOrigin") ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        "https://your-domain.vercel.app"
+    );
+
+    const parsedOrigins: string[] = Array.from(
+      new Set(
+        rawAppOrigins
+          .split(",")
+          .map((origin) => origin.trim().replace(/\/+$/, ""))
+          .filter(Boolean)
+          .concat("http://localhost:3000")
+      )
+    );
+    const appOrigin: string = parsedOrigins[0] || "https://your-domain.vercel.app";
 
     const budgetEmail =
       this.node.tryGetContext("budgetEmail") ||
@@ -105,10 +119,7 @@ export class TradeBackendStack extends cdk.Stack {
             s3.HttpMethods.GET,
             s3.HttpMethods.HEAD,
           ],
-          allowedOrigins:
-            appOrigin === "http://localhost:3000"
-              ? ["http://localhost:3000"]
-              : [appOrigin, "http://localhost:3000"],
+          allowedOrigins: parsedOrigins,
           allowedHeaders: ["*"],
           maxAge: 3600,
         },
@@ -214,10 +225,7 @@ export class TradeBackendStack extends cdk.Stack {
           apigatewayv2.CorsHttpMethod.POST,
           apigatewayv2.CorsHttpMethod.OPTIONS,
         ],
-        allowOrigins:
-          appOrigin === "http://localhost:3000"
-            ? ["http://localhost:3000"]
-            : [appOrigin, "http://localhost:3000"],
+        allowOrigins: parsedOrigins,
       },
     });
 

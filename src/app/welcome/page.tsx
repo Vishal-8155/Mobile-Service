@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { isAdminRole, requirePageUser } from "@/backend/lib/auth";
+import { assertPortalPageEnabled, isAdminRole, requirePageUser } from "@/backend/lib/auth";
 import { WelcomeGate } from "@/frontend/components/WelcomeGate";
 
 export const metadata: Metadata = {
@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default async function WelcomePage() {
+  assertPortalPageEnabled("user");
   const user = await requirePageUser();
 
   if (isAdminRole(user.accountType)) {

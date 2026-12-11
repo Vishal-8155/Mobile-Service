@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/backend/lib/auth";
+import { assertPortalPageEnabled, getCurrentUser } from "@/backend/lib/auth";
 import { LoginForm } from "@/frontend/components/LoginForm";
 
 export const metadata: Metadata = {
@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default async function LoginPage() {
+  assertPortalPageEnabled("user");
   const user = await getCurrentUser();
   if (user && user.accountType === "USER") {
     redirect("/");

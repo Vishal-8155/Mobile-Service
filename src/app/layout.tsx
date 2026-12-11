@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Plus_Jakarta_Sans, JetBrains_Mono, Fraunces } from "next/font/google";
+import { getPortalMetadata, getPortalMode } from "@/backend/lib/portal-mode";
 import { NavigationProgress } from "@/frontend/components/NavigationProgress";
 import "./globals.css";
 
@@ -19,17 +20,19 @@ const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "TRADe - Refurbished Smartphones",
-    template: "%s | TRADe",
-  },
-  description:
-    "Subscription-only B2B refurbished smartphone marketplace with verified COD pickup and handover.",
-  icons: {
-    icon: "/brand/trade-icon.jpg",
-  },
-};
+export function generateMetadata(): Metadata {
+  const portalMeta = getPortalMetadata(getPortalMode());
+  return {
+    title: {
+      default: portalMeta.titleDefault,
+      template: portalMeta.titleTemplate,
+    },
+    description: portalMeta.description,
+    icons: {
+      icon: "/brand/trade-icon.jpg",
+    },
+  };
+}
 
 export default function RootLayout({
   children,
