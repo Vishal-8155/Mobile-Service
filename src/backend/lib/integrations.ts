@@ -186,7 +186,6 @@ export async function createSignedStorageUploadUrl(
         Bucket: s3Bucket,
         Key: objectPath,
         ContentType: contentType,
-        ServerSideEncryption: "AES256",
       }),
       { expiresIn: 120 }
     );

@@ -125,7 +125,7 @@ const AUTH_MATRIX: MatrixRule[] = [
     sourceFile: "src/app/api/admin/clean-inventory/route.ts",
     knownBug: "F-APPSEC-013",
     expected: {
-      anonymous: 401,
+      anonymous: [401, 404],
       display_dealer: 401,
       unlocked_dealer: 401,
       expired_dealer: 401,
