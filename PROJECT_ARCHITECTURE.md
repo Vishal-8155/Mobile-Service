@@ -16,14 +16,20 @@ Today, **one main web app** serves all 4 portals, while **external helpers** han
 
 ```mermaid
 flowchart LR
-    Users["Users (Shop Owners, Walk-in Customers, Delivery Partners, Admins)"] --> WebApp["Main Web App (Vercel)"]
+    Users["Users (Shop Owners, Walk-in Customers, Delivery Partners, Admins)"] --> WebApp["Main Web App (Vercel Mumbai)"]
+    Users -->|"Direct Photo Upload (Presigned PUT)"| S3["Photo Vault (AWS S3 ap-southeast-2)"]
 
+    WebApp -->|"Proxy /api/* routes"| AwsApi["AWS Backend API (HTTP API + arm64 Lambda)"]
     WebApp --> DB["Saved Records Database (Supabase Mumbai)"]
-    WebApp --> Photos["Photo Storage Vault (Supabase Storage)"]
-    WebApp --> Maps["Map and Pin Lookup (Leaflet + OpenStreetMap + IP Area)"]
+    AwsApi --> DB
+    AwsApi --> S3
+    S3 -->|"Auto EXIF Stripper (Lambda)"| S3
+    S3 -.->|"Fallback Storage"| SupaStorage["Supabase Bucket (trade-uploads)"]
+
+    WebApp --> Maps["Map and Pin Lookup (Leaflet + OpenStreetMap)"]
     WebApp --> Bot["Bot Shield (Cloudflare Turnstile)"]
 
-    Clock["12-Hour Timer Worker (Cloudflare Keepalive)"] -->|"Keeps app awake and expires overdue plans"| WebApp
+    AwsCron["12-Hour Timer Worker (AWS EventBridge + Lambda)"] -->|"Expires plans & clears 90d OTP IPs"| DB
 ```
 
 ### What lives outside the main app
@@ -123,22 +129,28 @@ Think of the system as **1 Shared Brain (Database + Photos)** and **4 Rooms** th
 
 ```mermaid
 flowchart TD
-    subgraph SharedCore ["Shared Foundation (Already Separate)"]
+    subgraph SharedCore ["Shared Cloud Foundation (Live)"]
         DB["Database (Supabase Mumbai)"]
-        Bucket["Photo Storage (Supabase Bucket)"]
-        Cron["12h Timer Worker (Cloudflare)"]
+        S3["Photo Storage (AWS S3 ap-southeast-2 + S3 EXIF Lambda)"]
+        AwsApi["AWS Backend API (HTTP API + arm64 Lambda)"]
+        Cron["12h Maintenance Worker (AWS EventBridge + Lambda)"]
+        CDN["Optional CDN (CloudFront OAC via enableCdn=true)"]
     end
 
-    subgraph WebApps ["Web Portals (Currently 1 Vercel App)"]
+    subgraph WebApps ["Frontend Web Portals (Vercel bom1)"]
         PublicAndDealer["Storefront + Dealer Portal"]
         DeliveryApp["Delivery Partner Portal (/delivery)"]
         AdminApp["Admin Control Room (/admin)"]
     end
 
-    PublicAndDealer --> SharedCore
-    DeliveryApp -.->|"Split #1: Own mobile subdomain or PWA"| SharedCore
-    AdminApp -.->|"Split #2: Private internal admin domain"| SharedCore
-    Cron -.->|"Expand: WhatsApp, Email & Payment jobs"| DB
+    PublicAndDealer --> AwsApi
+    PublicAndDealer --> DB
+    AwsApi --> DB
+    AwsApi --> S3
+    S3 -.-> CDN
+    Cron --> DB
+    DeliveryApp -.->|"Future Split: Own mobile subdomain or PWA"| SharedCore
+    AdminApp -.->|"Future Split: Private internal admin domain"| SharedCore
 ```
 
 ### Plain-English Deployment Options
