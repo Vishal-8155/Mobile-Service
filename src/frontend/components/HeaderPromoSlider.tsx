@@ -46,56 +46,85 @@ export function HeaderPromoSlider({
     : BASE_SLIDES;
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
   const safeIndex = activeIndex % slides.length;
 
   useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setCollapsed((prev) => {
+        if (!prev && y > 32) return true;
+        if (prev && y < 10) return false;
+        return prev;
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (collapsed) return;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, 10000);
     return () => clearInterval(timer);
-  }, [slides.length]);
+  }, [slides.length, collapsed]);
 
   return (
     <div
-      className="relative w-full overflow-hidden border-b border-zinc-200 bg-zinc-950"
+      className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+        collapsed
+          ? "pointer-events-none grid-rows-[0fr] opacity-0"
+          : "grid-rows-[1fr] border-b border-zinc-200 opacity-100"
+      }`}
       role="region"
       aria-label="Promotional Offers"
+      aria-hidden={collapsed}
     >
-      <div
-        className="flex transition-transform duration-500 ease-out"
-        style={{ transform: `translateX(-${safeIndex * 100}%)` }}
-      >
-        {slides.map((slide) => (
-          <Link
-            key={slide.id}
-            href={slide.href}
-            className={`relative flex w-full shrink-0 items-center justify-center overflow-hidden ${slide.bgClass}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={slide.src}
-              alt={slide.alt}
-              className="mx-auto h-auto max-h-20 w-auto max-w-full object-contain sm:max-h-24 md:max-h-28 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
-            />
-          </Link>
-        ))}
-      </div>
+      <div className="relative min-h-0 w-full overflow-hidden bg-zinc-950">
+        <div
+          className="flex transition-transform duration-500 ease-out"
+          style={{ transform: `translateX(-${safeIndex * 100}%)` }}
+        >
+          {slides.map((slide) => (
+            <Link
+              key={slide.id}
+              href={slide.href}
+              tabIndex={collapsed ? -1 : undefined}
+              className={`relative flex w-full shrink-0 items-center justify-center overflow-hidden ${slide.bgClass}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={slide.src}
+                alt={slide.alt}
+                className="mx-auto h-auto max-h-20 w-auto max-w-full object-contain sm:max-h-24 md:max-h-28 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+              />
+            </Link>
+          ))}
+        </div>
 
-      {/* Compact dot indicators */}
-      <div className="pointer-events-auto absolute bottom-1 right-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2 py-0.5 backdrop-blur-sm">
-        {slides.map((slide, idx) => (
-          <button
-            key={slide.id}
-            type="button"
-            aria-label={`Show banner ${idx + 1}: ${slide.alt}`}
-            onClick={() => setActiveIndex(idx)}
-            className={`h-1.5 rounded-full transition-all ${
-              idx === safeIndex
-                ? "w-4 bg-white"
-                : "w-1.5 bg-white/50 hover:bg-white/80"
-            }`}
-          />
-        ))}
+        {/* Compact dot indicators */}
+        <div
+          className={`absolute bottom-1 right-3 flex items-center gap-1.5 rounded-full bg-black/45 px-2 py-0.5 backdrop-blur-sm ${
+            collapsed ? "pointer-events-none" : "pointer-events-auto"
+          }`}
+        >
+          {slides.map((slide, idx) => (
+            <button
+              key={slide.id}
+              type="button"
+              tabIndex={collapsed ? -1 : undefined}
+              aria-label={`Show banner ${idx + 1}: ${slide.alt}`}
+              onClick={() => setActiveIndex(idx)}
+              className={`h-1.5 rounded-full transition-all ${
+                idx === safeIndex
+                  ? "w-4 bg-white"
+                  : "w-1.5 bg-white/50 hover:bg-white/80"
+              }`}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
