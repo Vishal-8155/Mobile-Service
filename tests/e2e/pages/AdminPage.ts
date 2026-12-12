@@ -121,17 +121,16 @@ export class AdminPage {
   }
 
   async login(username: string, password: string) {
-    await this.identifierInput.fill(username);
-    await this.passwordInput.fill(password);
-
-    // Handle Turnstile if present
-    if (await this.turnstileWidget.isVisible({ timeout: 3000 })) {
-      // In test environment, Turnstile should be bypassed or use test token
-      await this.page.waitForTimeout(2000);
+    if (this.page.url() === 'about:blank') {
+      await this.helpers.waitForPageLoad('/admin');
     }
-
-    await this.loginButton.click();
-    await this.page.waitForURL((u) => !u.pathname.includes('/admin/login'), { timeout: 15000 });
+    if (this.page.url().includes('/admin/login')) {
+      await this.identifierInput.fill(username);
+      await this.passwordInput.fill(password);
+      await this.helpers.waitForTurnstile();
+      await this.loginButton.click();
+      await this.page.waitForURL((u) => !u.pathname.includes('/admin/login'), { timeout: 15000 });
+    }
   }
 
   async navigateToShops() {

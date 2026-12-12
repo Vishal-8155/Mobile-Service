@@ -7,8 +7,19 @@ export class TestHelpers {
    * Wait for page to be fully loaded (network idle + DOM ready)
    */
   async waitForPageLoad(path: string, options: { timeout?: number } = {}) {
-    await this.page.goto(path, { waitUntil: 'networkidle', timeout: options.timeout || 30000 });
+    await this.page.goto(path, { waitUntil: 'load', timeout: options.timeout || 30000 });
     await this.page.waitForLoadState('domcontentloaded');
+  }
+
+  async waitForTurnstile() {
+    if (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) return;
+    await this.page.waitForFunction(
+      () => {
+        const el = document.querySelector('input[name="cf-turnstile-response"]');
+        return Boolean(el && el.getAttribute('value'));
+      },
+      { timeout: 15000 }
+    );
   }
 
   /**

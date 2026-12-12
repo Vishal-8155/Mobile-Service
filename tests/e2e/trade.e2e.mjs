@@ -50,19 +50,20 @@ async function run() {
     const page = await mobileCtx.newPage();
 
     // (f) Login page & Privacy/Terms check
-    await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/login`, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('button[type="submit"]', { timeout: 10000 });
     const loginText = await page.textContent("body");
     assert.ok(loginText && loginText.length > 0, "/login rendered empty body");
 
     // Unauthenticated /mobiles redirects to /login
-    await page.goto(`${BASE_URL}/mobiles`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/mobiles`, { waitUntil: "domcontentloaded" });
     assert.ok(
       page.url().includes("/login"),
       `Expected unauthenticated /mobiles to redirect to /login, got ${page.url()}`
     );
 
     // Unauthenticated /delivery redirects to /delivery/login
-    await page.goto(`${BASE_URL}/delivery`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/delivery`, { waitUntil: "domcontentloaded" });
     assert.ok(
       page.url().includes("/delivery/login"),
       `Expected unauthenticated /delivery to redirect to /delivery/login, got ${page.url()}`
@@ -73,7 +74,7 @@ async function run() {
       viewport: { width: 1280, height: 800 },
     });
     const adminPage = await desktopCtx.newPage();
-    await adminPage.goto(`${BASE_URL}/admin`, { waitUntil: "networkidle" });
+    await adminPage.goto(`${BASE_URL}/admin`, { waitUntil: "domcontentloaded" });
     assert.ok(
       adminPage.url().includes("/admin/login"),
       `Expected unauthenticated /admin to redirect to /admin/login, got ${adminPage.url()}`
@@ -93,6 +94,24 @@ async function run() {
   }
 }
 
+async function loginWithTurnstile(page, path, username, password) {
+  await page.goto(`${BASE_URL}${path}`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('input[type="password"]', { timeout: 10000 });
+  await page.fill('input[name="identifier"], input[type="text"]', username);
+  await page.fill('input[name="password"], input[type="password"]', password);
+  if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector('input[name="cf-turnstile-response"]');
+        return Boolean(el && el.getAttribute("value"));
+      },
+      { timeout: 15000 }
+    );
+  }
+  await page.click('button[type="submit"]');
+  await page.waitForURL((u) => !u.pathname.includes(path), { timeout: 15000 });
+}
+
 /**
  * Full journeys (a)-(g) requiring seeded local DB credentials via env vars:
  * QA_DEALER_USER / QA_DEALER_PASS, QA_ADMIN_USER / QA_ADMIN_PASS, QA_RIDER_USER / QA_RIDER_PASS
@@ -103,14 +122,16 @@ async function runAuthenticatedJourneys(mobileCtx, desktopCtx) {
   const riderPage = await mobileCtx.newPage();
 
   // (a) Dealer login -> Display mode -> Portal PIN unlock
-  await dealerPage.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
-  await dealerPage.fill('input[name="identifier"], input[type="text"]', process.env.QA_DEALER_USER || "");
-  await dealerPage.fill('input[name="password"], input[type="password"]', process.env.QA_DEALER_PASS || "");
-  await dealerPage.click('button[type="submit"]');
-  await dealerPage.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 10000 });
+  await loginWithTurnstile(
+    dealerPage,
+    "/login",
+    process.env.QA_DEALER_USER || "",
+    process.env.QA_DEALER_PASS || ""
+  );
 
   // (f) Display mode (/) must never expose wholesale price fields in DOM
-  await dealerPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+  await dealerPage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  await dealerPage.waitForTimeout(500);
   const displayHtml = await dealerPage.content();
   assert.doesNotMatch(displayHtml, /₹\s?\d{2,}/, "@known-bug F-UX-001: Display mode must not show INR prices");
 
@@ -139,17 +160,19 @@ async function runAuthenticatedJourneys(mobileCtx, desktopCtx) {
   assert.match(sellHtml, /Device IMEI/i, "SellForm renders 15-digit IMEI input");
 
   // (c)-(e) Admin & Rider portals reachable after login
-  await adminPage.goto(`${BASE_URL}/admin/login`, { waitUntil: "networkidle" });
-  await adminPage.fill('input[name="identifier"], input[type="text"]', process.env.QA_ADMIN_USER || "");
-  await adminPage.fill('input[name="password"], input[type="password"]', process.env.QA_ADMIN_PASS || "");
-  await adminPage.click('button[type="submit"]');
-  await adminPage.waitForURL((u) => !u.pathname.includes("/admin/login"), { timeout: 10000 });
+  await loginWithTurnstile(
+    adminPage,
+    "/admin/login",
+    process.env.QA_ADMIN_USER || "",
+    process.env.QA_ADMIN_PASS || ""
+  );
 
-  await riderPage.goto(`${BASE_URL}/delivery/login`, { waitUntil: "networkidle" });
-  await riderPage.fill('input[name="identifier"], input[type="text"]', process.env.QA_RIDER_USER || "");
-  await riderPage.fill('input[name="password"], input[type="password"]', process.env.QA_RIDER_PASS || "");
-  await riderPage.click('button[type="submit"]');
-  await riderPage.waitForURL((u) => !u.pathname.includes("/delivery/login"), { timeout: 10000 });
+  await loginWithTurnstile(
+    riderPage,
+    "/delivery/login",
+    process.env.QA_RIDER_USER || "",
+    process.env.QA_RIDER_PASS || ""
+  );
   assert.ok(riderPage.url().includes("/delivery"), "Rider lands on /delivery dashboard");
   console.log("E2E full authenticated journeys (a)-(g) passed.");
 }

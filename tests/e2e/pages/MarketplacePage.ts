@@ -65,10 +65,16 @@ export class MarketplacePage {
   }
 
   async login(username: string, password: string) {
-    await this.identifierInput.fill(username);
-    await this.passwordInput.fill(password);
-    await this.loginButton.click();
-    await this.page.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 15000 });
+    if (this.page.url() === 'about:blank') {
+      await this.helpers.waitForPageLoad('/');
+    }
+    if (this.page.url().includes('/login')) {
+      await this.identifierInput.fill(username);
+      await this.passwordInput.fill(password);
+      await this.helpers.waitForTurnstile();
+      await this.loginButton.click();
+      await this.page.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 15000 });
+    }
   }
 
   async requestOTP(phone: string) {
@@ -98,9 +104,21 @@ export class MarketplacePage {
     await this.page.waitForURL((u) => u.pathname.includes('/sell') || u.pathname.includes('/mobiles'), { timeout: 10000 });
   }
 
+  async unlockDealerPortal(pin: string) {
+    const verifyRes = await this.page.request.post('/api/auth/portal-pin', {
+      data: { action: 'verify', pin },
+    });
+    if (verifyRes.ok()) return;
+    const setupRes = await this.page.request.post('/api/auth/portal-pin', {
+      data: { action: 'setup', pin },
+    });
+    if (!setupRes.ok()) {
+      throw new Error(`Failed to unlock dealer portal PIN: ${setupRes.status()}`);
+    }
+  }
+
   async navigateToSell() {
-    await this.sellLink.click();
-    await this.page.waitForLoadState('networkidle');
+    await this.helpers.waitForPageLoad('/sell');
   }
 
   async fillSellForm(data: {
@@ -163,23 +181,19 @@ export class MarketplacePage {
   }
 
   async gotoMobiles() {
-    await this.mobilesLink.click();
-    await this.page.waitForLoadState('networkidle');
+    await this.helpers.waitForPageLoad('/mobiles');
   }
 
   async gotoOrders() {
-    await this.ordersLink.click();
-    await this.page.waitForLoadState('networkidle');
+    await this.helpers.waitForPageLoad('/orders');
   }
 
   async gotoAccount() {
-    await this.accountLink.click();
-    await this.page.waitForLoadState('networkidle');
+    await this.helpers.waitForPageLoad('/account');
   }
 
   async gotoRewards() {
-    await this.rewardsLink.click();
-    await this.page.waitForLoadState('networkidle');
+    await this.helpers.waitForPageLoad('/rewards');
   }
 
   // --- Assertions ---

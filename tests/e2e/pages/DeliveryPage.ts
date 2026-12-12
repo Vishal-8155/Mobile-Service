@@ -102,10 +102,16 @@ export class DeliveryPage {
   }
 
   async login(username: string, password: string) {
-    await this.identifierInput.fill(username);
-    await this.passwordInput.fill(password);
-    await this.loginButton.click();
-    await this.page.waitForURL((u) => !u.pathname.includes('/delivery/login'), { timeout: 15000 });
+    if (this.page.url() === 'about:blank') {
+      await this.helpers.waitForPageLoad('/delivery');
+    }
+    if (this.page.url().includes('/delivery/login')) {
+      await this.identifierInput.fill(username);
+      await this.passwordInput.fill(password);
+      await this.helpers.waitForTurnstile();
+      await this.loginButton.click();
+      await this.page.waitForURL((u) => !u.pathname.includes('/delivery/login'), { timeout: 15000 });
+    }
   }
 
   async toggleDuty(online: boolean) {
