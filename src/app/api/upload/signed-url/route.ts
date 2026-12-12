@@ -12,7 +12,7 @@ import {
 } from "@/backend/lib/integrations";
 
 const requestSchema = z.object({
-  ext: z.enum(["jpg", "jpeg", "png", "webp"]),
+  ext: z.enum(["jpg", "jpeg", "png", "webp", "mp4", "webm", "mov"]),
   scope: z.enum(["catalog", "kyc", "evidence"]).default("catalog"),
   contentType: z.string().optional(),
 });
@@ -55,8 +55,16 @@ export async function POST(req: Request) {
   }
 
   const ext = parsed.data.ext;
-  const contentType =
-    ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const contentTypeMap: Record<typeof ext, string> = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+    mp4: "video/mp4",
+    webm: "video/webm",
+    mov: "video/quicktime",
+  };
+  const contentType = contentTypeMap[ext];
   const objectPath = `${parsed.data.scope}/${crypto.randomUUID()}.${ext}`;
   const signed = await createSignedStorageUploadUrl(objectPath, contentType);
 

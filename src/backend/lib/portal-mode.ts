@@ -63,6 +63,17 @@ export function isPortalEnabled(
   return mode === portal;
 }
 
+export function getMarketplaceUrl(mode: PortalMode = getPortalMode()): string {
+  if (mode === "all" || mode === "marketplace") {
+    return "/";
+  }
+  const configured = process.env.NEXT_PUBLIC_MARKETPLACE_URL?.trim();
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/+$/, "");
+  }
+  return "https://trade-mobiles.vercel.app";
+}
+
 export function resolvePortalRoute(
   rawPathname: string,
   mode: PortalMode = getPortalMode()
@@ -187,6 +198,7 @@ export function buildContentSecurityPolicy(mode: PortalMode = getPortalMode()): 
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://*.supabase.co https://*.supabase.in https://*.cloudfront.net https://*.s3.ap-southeast-2.amazonaws.com https://*.s3.ap-south-1.amazonaws.com https://*.tile.openstreetmap.org https://picsum.photos",
+    "media-src 'self' blob: https://*.supabase.co https://*.supabase.in https://*.cloudfront.net https://*.s3.ap-southeast-2.amazonaws.com https://*.s3.ap-south-1.amazonaws.com",
     "connect-src 'self' https://*.supabase.co https://*.supabase.in https://*.s3.ap-southeast-2.amazonaws.com https://*.s3.ap-south-1.amazonaws.com https://*.s3.amazonaws.com https://nominatim.openstreetmap.org https://challenges.cloudflare.com",
     "frame-src https://challenges.cloudflare.com",
     workerSrc,

@@ -45,6 +45,7 @@ export default async function CustomerDisplayProductPage({
         description: true,
         specifications: true,
         brand: { select: { name: true, slug: true } },
+        videos: true,
         images: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true } },
       },
     }),
@@ -109,6 +110,7 @@ export default async function CustomerDisplayProductPage({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
           <ImageCarousel
             images={product.images}
+            videos={product.videos}
             title={product.title}
             slug={product.slug}
           />

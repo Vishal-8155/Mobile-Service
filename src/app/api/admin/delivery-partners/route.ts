@@ -4,28 +4,79 @@ import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { hashPassword, requireAdminApi } from "@/backend/lib/auth";
 import { generatePersonalisedPassword } from "@/backend/lib/security";
+import {
+  BLOOD_GROUPS,
+  isValidIndianMobile,
+  isValidPersonOrShopName,
+  normalizeIndianMobile,
+} from "@/backend/lib/validation";
 
-const createPartnerSchema = z.object({
-  name: z.string().trim().min(2, "Partner name is required").max(80),
-  phone: z.string().trim().min(8, "Phone number is required").max(20),
-  altPhone: z.string().trim().max(20).optional().or(z.literal("")),
-  email: z
-    .string()
-    .trim()
-    .email("Enter a valid email")
-    .optional()
-    .or(z.literal("")),
-  address: z.string().trim().max(300).optional().or(z.literal("")),
-  bloodGroup: z.string().trim().max(10).optional().or(z.literal("")),
-  livePhoto: z.string().trim().optional().or(z.literal("")),
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(/^$|^[a-z0-9_]{3,30}$/, "Invalid username")
-    .optional(),
-  password: z.string().trim().optional(),
-});
+const createPartnerSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Partner name is required")
+      .max(80)
+      .refine(isValidPersonOrShopName, "Enter a valid delivery partner name"),
+    phone: z
+      .string()
+      .trim()
+      .transform(normalizeIndianMobile)
+      .refine(
+        isValidIndianMobile,
+        "Enter a valid 10-digit mobile number (starting with 6-9)"
+      ),
+    altPhone: z
+      .string()
+      .trim()
+      .transform((v) => (v ? normalizeIndianMobile(v) : ""))
+      .refine(
+        (v) => !v || isValidIndianMobile(v),
+        "Enter a valid 10-digit alternate mobile number"
+      )
+      .optional()
+      .or(z.literal("")),
+    email: z
+      .string()
+      .trim()
+      .email("Enter a valid email")
+      .optional()
+      .or(z.literal("")),
+    address: z.string().trim().max(300).optional().or(z.literal("")),
+    bloodGroup: z
+      .string()
+      .trim()
+      .refine(
+        (v) =>
+          !v || (BLOOD_GROUPS as readonly string[]).includes(v.toUpperCase()),
+        "Select a valid blood group"
+      )
+      .optional()
+      .or(z.literal("")),
+    livePhoto: z.string().trim().optional().or(z.literal("")),
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(
+        /^$|^[a-z0-9_]{3,30}$/,
+        "User ID must be 3-30 chars (lowercase letters, numbers, underscore)"
+      )
+      .optional(),
+    password: z
+      .string()
+      .trim()
+      .refine(
+        (v) => !v || v.length >= 6,
+        "Password must be at least 6 characters"
+      )
+      .optional(),
+  })
+  .refine((d) => !d.altPhone || d.altPhone !== d.phone, {
+    message: "Alternate mobile number must be different from primary mobile",
+    path: ["altPhone"],
+  });
 
 const toggleSchema = z.object({
   id: z.string().min(1),

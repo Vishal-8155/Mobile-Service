@@ -72,6 +72,7 @@ export default async function EditListingPage({
             description: product.description,
             specifications: product.specifications ?? "",
             images: product.images.map((img) => img.url),
+            videos: product.videos,
           }}
         />
       </main>

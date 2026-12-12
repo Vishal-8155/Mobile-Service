@@ -39,6 +39,28 @@ function detectImageType(
   return null;
 }
 
+function detectVideoType(
+  buf: Buffer
+): { ext: "mp4" | "webm" | "mov"; mime: string } | null {
+  if (buf.length < 12) return null;
+  if (buf.subarray(4, 8).toString("ascii") === "ftyp") {
+    const brand = buf.subarray(8, 12).toString("ascii");
+    if (brand === "qt  ") {
+      return { ext: "mov", mime: "video/quicktime" };
+    }
+    return { ext: "mp4", mime: "video/mp4" };
+  }
+  if (
+    buf[0] === 0x1a &&
+    buf[1] === 0x45 &&
+    buf[2] === 0xdf &&
+    buf[3] === 0xa3
+  ) {
+    return { ext: "webm", mime: "video/webm" };
+  }
+  return null;
+}
+
 export async function POST(req: Request) {
   const auth = await requireAnyPortalApi({ requireActiveSubscription: true });
   if (auth.error) return auth.error;
@@ -72,18 +94,23 @@ export async function POST(req: Request) {
   }
 
   const rawBuffer = Buffer.from(await file.arrayBuffer());
-  const detected = detectImageType(rawBuffer);
+  const detectedImage = detectImageType(rawBuffer);
+  const detectedVideo = detectedImage ? null : detectVideoType(rawBuffer);
+  const detected = detectedImage || detectedVideo;
   if (!detected) {
     return NextResponse.json(
-      { error: "Only valid JPG, PNG, or WebP images are allowed" },
+      {
+        error:
+          "Only valid JPG, PNG, WebP images or MP4, WebM, MOV videos are allowed",
+      },
       { status: 400 }
     );
   }
 
   const sha256 = crypto.createHash("sha256").update(rawBuffer).digest("hex");
   const buffer =
-    opaqueFolder === "catalog"
-      ? stripImageMetadata(rawBuffer, detected.ext)
+    detectedImage && opaqueFolder === "catalog"
+      ? stripImageMetadata(rawBuffer, detectedImage.ext)
       : rawBuffer;
   const filename = `${crypto.randomUUID()}.${detected.ext}`;
 

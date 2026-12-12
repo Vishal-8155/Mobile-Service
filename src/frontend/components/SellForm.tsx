@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Info, Sparkles, Upload, X } from "lucide-react";
-import { uploadImageFile } from "@/frontend/lib/image-compress";
+import { Info, Sparkles, Upload, Video, X } from "lucide-react";
+import { uploadImageFile, uploadMediaFile } from "@/frontend/lib/image-compress";
 import { calculateOrderFees, PLATFORM_FEE, formatINR } from "@/backend/lib/format";
 
 function isValidImeiLuhnClient(digits: string): boolean {
@@ -45,6 +45,7 @@ export interface InitialListingData {
   description: string;
   specifications: string;
   images: string[];
+  videos?: string[];
 }
 
 export function SellForm({
@@ -95,7 +96,9 @@ export function SellForm({
   );
   const [matchedSpec, setMatchedSpec] = useState<SpecSuggestion | null>(null);
   const [images, setImages] = useState<string[]>(initialListing?.images || []);
+  const [videos, setVideos] = useState<string[]>(initialListing?.videos || []);
   const [uploading, setUploading] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -156,6 +159,28 @@ export function SellForm({
     }
   }
 
+  async function handleVideoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setError(null);
+    setUploadingVideo(true);
+    try {
+      const nextUrls: string[] = [];
+      for (const rawFile of Array.from(files)) {
+        if (videos.length + nextUrls.length >= 2) break;
+        const { url } = await uploadMediaFile(rawFile, "catalog");
+        nextUrls.push(url);
+      }
+      setVideos((prev) => [...prev, ...nextUrls]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Video upload failed");
+    } finally {
+      setUploadingVideo(false);
+      e.target.value = "";
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -199,6 +224,7 @@ export function SellForm({
           description,
           specifications: specifications.trim() || undefined,
           images,
+          videos,
         }),
       });
       const json = await res.json();
@@ -677,9 +703,66 @@ export function SellForm({
         )}
       </div>
 
+      <div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
+          <label className="text-xs font-medium text-zinc-700">
+            Product Videos ({videos.length}/2) — Optional
+          </label>
+          <span className="text-[11px] text-zinc-500">
+            Up to 2 videos • MP4, WebM, MOV (max 25MB cloud / 4MB local)
+          </span>
+        </div>
+
+        <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 p-5 text-center transition hover:border-emerald-500 hover:bg-emerald-50/40">
+          <Video className="h-6 w-6 text-emerald-600" />
+          <span className="mt-2 text-sm font-medium text-zinc-700">
+            {uploadingVideo
+              ? "Uploading video..."
+              : "Click to upload device inspection video (up to 2 videos)"}
+          </span>
+          <input
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime"
+            multiple
+            disabled={uploadingVideo || videos.length >= 2}
+            onChange={handleVideoChange}
+            className="hidden"
+          />
+        </label>
+
+        {videos.length > 0 && (
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {videos.map((url, idx) => (
+              <div
+                key={`${url}-${idx}`}
+                className="relative overflow-hidden rounded-xl border border-zinc-200 bg-black"
+              >
+                <video
+                  src={url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-video w-full object-contain"
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove video ${idx + 1}`}
+                  onClick={() =>
+                    setVideos((prev) => prev.filter((_, i) => i !== idx))
+                  }
+                  className="absolute right-2 top-2 rounded-full bg-zinc-900/80 p-1 text-white hover:bg-zinc-900"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <button
         type="submit"
-        disabled={submitting || uploading}
+        disabled={submitting || uploading || uploadingVideo}
         className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
       >
         {submitting

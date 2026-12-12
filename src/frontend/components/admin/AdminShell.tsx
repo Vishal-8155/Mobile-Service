@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Activity,
   BarChart3,
   LayoutDashboard,
   Users,
@@ -10,6 +11,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import type { CurrentUser } from "@/backend/lib/auth";
+import { getMarketplaceUrl } from "@/backend/lib/portal-mode";
 import { LogoutButton } from "../LogoutButton";
 import { AdminMobileChrome, type AdminNavItem } from "./AdminMobileChrome";
 
@@ -19,6 +21,7 @@ const ICONS = {
   users: Users,
   listings: Smartphone,
   delivery: Truck,
+  activity: Activity,
   reports: BarChart3,
   admins: ShieldCheck,
 };
@@ -36,10 +39,13 @@ export function AdminShell({
     | "/admin/listings"
     | "/admin/orders"
     | "/admin/tracking"
+    | "/admin/activity"
     | "/admin/reports"
     | "/admin/super-admins";
   children: React.ReactNode;
 }) {
+  const marketplaceUrl = getMarketplaceUrl();
+  const isExternalMarketplace = /^https?:\/\//i.test(marketplaceUrl);
   const roleLabel = user.accountType === "OWNER" ? "Super Admin" : "Admin";
   const navItems: AdminNavItem[] = [
     { href: "/admin", label: "Overview", iconKey: "overview" },
@@ -47,6 +53,7 @@ export function AdminShell({
     { href: "/admin/users", label: "Shop Owners", iconKey: "users" },
     { href: "/admin/listings", label: "Listings", iconKey: "listings" },
     { href: "/admin/delivery", label: "Delivery", iconKey: "delivery" },
+    { href: "/admin/activity", label: "Activity", iconKey: "activity" },
     ...(user.accountType === "OWNER"
       ? [
           { href: "/admin/reports", label: "Reports", iconKey: "reports" as const },
@@ -99,14 +106,26 @@ export function AdminShell({
               );
             })}
 
-            <Link
-              href="/"
-              prefetch
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Marketplace
-            </Link>
+            {isExternalMarketplace ? (
+              <a
+                href={marketplaceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Marketplace
+              </a>
+            ) : (
+              <Link
+                href={marketplaceUrl}
+                prefetch
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Marketplace
+              </Link>
+            )}
           </nav>
         </div>
 
@@ -135,6 +154,7 @@ export function AdminShell({
           roleLabel={roleLabel}
           userName={user.name}
           username={user.username}
+          marketplaceUrl={marketplaceUrl}
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-20 sm:px-6 lg:py-7 lg:pb-8">

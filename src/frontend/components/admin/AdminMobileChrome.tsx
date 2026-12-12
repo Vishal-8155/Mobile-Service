@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  Activity,
   BarChart3,
   ExternalLink,
   LayoutDashboard,
@@ -26,6 +27,7 @@ export interface AdminNavItem {
     | "users"
     | "listings"
     | "delivery"
+    | "activity"
     | "reports"
     | "admins";
 }
@@ -36,6 +38,7 @@ const ICONS = {
   users: Users,
   listings: Smartphone,
   delivery: Truck,
+  activity: Activity,
   reports: BarChart3,
   admins: ShieldCheck,
 };
@@ -46,13 +49,16 @@ export function AdminMobileChrome({
   roleLabel,
   userName,
   username,
+  marketplaceUrl = "/",
 }: {
   navItems: AdminNavItem[];
   activePath: string;
   roleLabel: string;
   userName: string;
   username: string;
+  marketplaceUrl?: string;
 }) {
+  const isExternalMarketplace = /^https?:\/\//i.test(marketplaceUrl);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isActive = (href: string) =>
@@ -138,14 +144,27 @@ export function AdminMobileChrome({
                     </Link>
                   );
                 })}
-                <Link
-                  href="/"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Marketplace
-                </Link>
+                {isExternalMarketplace ? (
+                  <a
+                    href={marketplaceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Marketplace
+                  </a>
+                ) : (
+                  <Link
+                    href={marketplaceUrl}
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-emerald-100/80 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Marketplace
+                  </Link>
+                )}
               </nav>
             </div>
 

@@ -200,6 +200,7 @@ model Product {
   description    String           @db.Text
   specifications String?          @db.Text
   status         ProductStatus    @default(PENDING_VERIFICATION)
+  videos         String[]         @default([])
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 

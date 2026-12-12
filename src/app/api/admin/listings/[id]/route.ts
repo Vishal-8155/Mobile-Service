@@ -85,6 +85,7 @@ export async function PATCH(
         condition: data.condition,
         description: data.description,
         specifications: data.specifications || null,
+        videos: data.videos,
         images: {
           deleteMany: {},
           create: data.images.map((url, idx) => ({ url, sortOrder: idx })),

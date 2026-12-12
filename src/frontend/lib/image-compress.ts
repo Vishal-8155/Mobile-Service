@@ -105,6 +105,86 @@ function inferImageExt(file: File): "jpg" | "jpeg" | "png" | "webp" {
   return "jpg";
 }
 
+function inferVideoExt(file: File): "mp4" | "webm" | "mov" | null {
+  const mime = file.type.toLowerCase();
+  if (mime === "video/mp4") return "mp4";
+  if (mime === "video/webm") return "webm";
+  if (mime === "video/quicktime") return "mov";
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith(".mp4")) return "mp4";
+  if (lower.endsWith(".webm")) return "webm";
+  if (lower.endsWith(".mov")) return "mov";
+  return null;
+}
+
+const MAX_CLOUD_VIDEO_BYTES = 25 * 1024 * 1024;
+
+/**
+ * Uploads an image (compressed) or video (MP4/WebM/MOV) via signed URL or multipart fallback.
+ */
+export async function uploadMediaFile(
+  rawFile: File,
+  scope: UploadScope = "catalog"
+): Promise<{ url: string; kind: "image" | "video" }> {
+  const videoExt = inferVideoExt(rawFile);
+  if (!videoExt) {
+    const res = await uploadImageFile(rawFile, scope);
+    return { ...res, kind: "image" };
+  }
+
+  if (rawFile.size === 0 || rawFile.size > MAX_CLOUD_VIDEO_BYTES) {
+    throw new Error("Video must be between 1 byte and 25MB");
+  }
+
+  const contentType =
+    videoExt === "webm"
+      ? "video/webm"
+      : videoExt === "mov"
+        ? "video/quicktime"
+        : "video/mp4";
+
+  try {
+    const signRes = await fetch("/api/upload/signed-url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ext: videoExt, scope, contentType }),
+    });
+    if (signRes.ok) {
+      const signed = (await signRes.json()) as {
+        signedUrl?: string;
+        readUrl?: string;
+        contentType?: string;
+      };
+      if (signed.signedUrl && signed.readUrl) {
+        const putRes = await fetch(signed.signedUrl, {
+          method: "PUT",
+          headers: { "Content-Type": signed.contentType || contentType },
+          body: rawFile,
+        });
+        if (putRes.ok) {
+          return { url: signed.readUrl, kind: "video" };
+        }
+      }
+    }
+  } catch {
+    // Fall back to multipart upload below
+  }
+
+  if (rawFile.size > MAX_FALLBACK_UPLOAD_BYTES) {
+    throw new Error("Video exceeds 4MB fallback limit when direct cloud upload is unavailable");
+  }
+
+  const fd = new FormData();
+  fd.append("scope", scope);
+  fd.append("file", rawFile);
+  const res = await fetch("/api/upload", { method: "POST", body: fd });
+  const json = (await res.json()) as { url?: string; error?: string };
+  if (!res.ok || !json.url) {
+    throw new Error(json.error || "Failed to upload video");
+  }
+  return { url: json.url, kind: "video" };
+}
+
 /**
  * Compresses the image, prefers direct-to-cloud presigned PUT (/api/upload/signed-url)
  * to bypass serverless payload limits, and falls back to multipart /api/upload in local dev.

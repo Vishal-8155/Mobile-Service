@@ -457,7 +457,7 @@ export function AdminOverviewClient({
               Recent admin activity
             </h2>
             <Link
-              href="/admin/reports"
+              href="/admin/activity"
               className="text-xs font-semibold text-emerald-700 hover:underline"
             >
               View all

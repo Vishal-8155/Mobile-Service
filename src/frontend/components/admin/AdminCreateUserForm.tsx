@@ -14,6 +14,13 @@ import {
   UserPlus,
 } from "lucide-react";
 import { buildGoogleMapsPinUrl } from "@/backend/lib/maps";
+import {
+  isValidGstin,
+  isValidHttpUrl,
+  isValidIndianMobile,
+  isValidPersonOrShopName,
+  normalizeIndianMobile,
+} from "@/backend/lib/validation";
 import { uploadImageFile } from "@/frontend/lib/image-compress";
 import { LocationPickerModal } from "@/frontend/components/admin/LocationPickerModal";
 
@@ -87,15 +94,51 @@ export function AdminCreateUserForm() {
     e.preventDefault();
     setError(null);
     setCreatedInfo(null);
+
+    if (!isValidPersonOrShopName(shopName)) {
+      setError("Enter a valid shop name (at least 2 letters).");
+      return;
+    }
+    if (!isValidPersonOrShopName(name)) {
+      setError("Enter a valid shop owner name (at least 2 letters).");
+      return;
+    }
+    const cleanPhone = normalizeIndianMobile(phone);
+    if (!isValidIndianMobile(cleanPhone)) {
+      setError("Enter a valid 10-digit owner mobile number (starting with 6–9).");
+      return;
+    }
+    const cleanAdminPhone = normalizeIndianMobile(cashAdminPhone);
+    if (!isValidIndianMobile(cleanAdminPhone)) {
+      setError("Enter a valid 10-digit collecting admin mobile number (starting with 6–9).");
+      return;
+    }
+    if (gstNumber.trim() && !isValidGstin(gstNumber)) {
+      setError("Enter a valid 15-character GSTIN (e.g. 27AABCU9603R1ZM).");
+      return;
+    }
+    if (googleMapsUrl.trim() && !isValidHttpUrl(googleMapsUrl)) {
+      setError("Enter a valid Google Maps URL starting with https://.");
+      return;
+    }
+    if (password.trim() && password.trim().length < 6) {
+      setError("Custom password must be at least 6 characters.");
+      return;
+    }
+    if (cashPin.trim().length < 4) {
+      setError("Cash verification PIN must be at least 4 characters.");
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
-          shopName,
-          phone,
+          name: name.trim(),
+          shopName: shopName.trim(),
+          phone: cleanPhone,
           email: email.trim() || undefined,
           googleMapsUrl: googleMapsUrl.trim() || undefined,
           latitude: latitude ?? undefined,
@@ -106,10 +149,10 @@ export function AdminCreateUserForm() {
           idProofPhoto: idProofPhoto || undefined,
           idProof: idProof.trim() || undefined,
           address: address.trim() || undefined,
-          gstNumber: gstNumber.trim() || undefined,
+          gstNumber: gstNumber.trim().toUpperCase() || undefined,
           amount: Number(amount) || 1999,
-          cashAdminPhone,
-          cashPin,
+          cashAdminPhone: cleanAdminPhone,
+          cashPin: cashPin.trim(),
           username: username.trim() || undefined,
           password: password.trim() || undefined,
         }),
@@ -260,6 +303,8 @@ export function AdminCreateUserForm() {
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={100}
                 value={shopName}
                 onChange={(e) => setShopName(e.target.value)}
                 placeholder="Patel Telecom"
@@ -273,6 +318,8 @@ export function AdminCreateUserForm() {
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={80}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Vishal Kumar"
@@ -285,7 +332,10 @@ export function AdminCreateUserForm() {
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
                 required
+                minLength={10}
+                maxLength={13}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="9810001003"

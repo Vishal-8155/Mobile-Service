@@ -63,6 +63,7 @@ export async function PATCH(
         condition: data.condition,
         description: data.description,
         specifications: data.specifications || null,
+        videos: data.videos,
         images: {
           create: data.images.map((url, idx) => ({
             url,

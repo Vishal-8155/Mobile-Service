@@ -3,11 +3,40 @@ import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
 import { logAdminAction } from "@/backend/lib/admin-audit";
+import {
+  BLOOD_GROUPS,
+  isValidIndianMobile,
+  isValidPersonOrShopName,
+  normalizeIndianMobile,
+} from "@/backend/lib/validation";
 
 const updatePartnerSchema = z.object({
-  name: z.string().trim().min(2, "Partner name is required").max(80).optional(),
-  phone: z.string().trim().min(8, "Phone number is required").max(20).optional(),
-  altPhone: z.string().trim().max(20).optional().nullable(),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Partner name is required")
+    .max(80)
+    .refine(isValidPersonOrShopName, "Enter a valid delivery partner name")
+    .optional(),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizeIndianMobile)
+    .refine(
+      isValidIndianMobile,
+      "Enter a valid 10-digit mobile number (starting with 6-9)"
+    )
+    .optional(),
+  altPhone: z
+    .string()
+    .trim()
+    .transform((v) => (v ? normalizeIndianMobile(v) : ""))
+    .refine(
+      (v) => !v || isValidIndianMobile(v),
+      "Enter a valid 10-digit alternate mobile number"
+    )
+    .optional()
+    .nullable(),
   email: z
     .string()
     .trim()
@@ -16,7 +45,15 @@ const updatePartnerSchema = z.object({
     .or(z.literal(""))
     .nullable(),
   address: z.string().trim().max(300).optional().nullable(),
-  bloodGroup: z.string().trim().max(10).optional().nullable(),
+  bloodGroup: z
+    .string()
+    .trim()
+    .refine(
+      (v) => !v || (BLOOD_GROUPS as readonly string[]).includes(v.toUpperCase()),
+      "Select a valid blood group"
+    )
+    .optional()
+    .nullable(),
   livePhoto: z.string().trim().max(500).optional().nullable(),
   isActive: z.boolean().optional(),
 });
@@ -83,6 +120,14 @@ export async function PATCH(
         { status: 409 }
       );
     }
+  }
+
+  const effectivePhone = data.phone ?? target.phone ?? "";
+  if (data.altPhone && data.altPhone === effectivePhone) {
+    return NextResponse.json(
+      { error: "Alternate mobile number must be different from primary mobile" },
+      { status: 400 }
+    );
   }
 
   const deactivating = data.isActive === false && target.isActive;

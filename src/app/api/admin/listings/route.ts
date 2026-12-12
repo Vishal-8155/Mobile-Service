@@ -80,6 +80,7 @@ export async function POST(req: Request) {
       description: data.description,
       specifications: data.specifications || null,
       status: "PUBLISHED",
+      videos: data.videos,
       images: {
         create: data.images.map((url, idx) => ({
           url,

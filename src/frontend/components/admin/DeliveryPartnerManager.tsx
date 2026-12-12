@@ -3,8 +3,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Truck, Loader2, Search, Eye } from "lucide-react";
+import { Truck, Loader2, Search, Eye, RefreshCw, KeyRound, Copy } from "lucide-react";
 import { CameraSelfieCapture } from "@/frontend/components/admin/CameraSelfieCapture";
+import {
+  BLOOD_GROUPS,
+  isValidIndianMobile,
+  isValidPersonOrShopName,
+  normalizeIndianMobile,
+} from "@/backend/lib/validation";
+
+function generateStrongPasswordClient(length = 12): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#$";
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  let out = "Trd@";
+  for (let i = 0; i < Math.max(8, length - 4); i++) {
+    out += chars[bytes[i] % chars.length];
+  }
+  return out;
+}
 
 interface PartnerRow {
   id: string;
@@ -28,8 +45,6 @@ interface PartnerRow {
   totalTrips: number;
   performancePct: number;
 }
-
-const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 
 function PerformanceMeter({ pct }: { pct: number }) {
   const filledSegments = Math.max(0, Math.min(10, Math.round(pct / 10)));
@@ -75,10 +90,14 @@ export function DeliveryPartnerManager({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resettingId, setResettingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [copiedCreds, setCopiedCreds] = useState(false);
   const [createdCreds, setCreatedCreds] = useState<{
     username: string;
     password: string;
+    label?: string;
   } | null>(null);
 
   const filteredPartners = useMemo(() => {
@@ -101,15 +120,39 @@ export function DeliveryPartnerManager({
     e.preventDefault();
     setError(null);
     setCreatedCreds(null);
+
+    if (!isValidPersonOrShopName(name)) {
+      setError("Enter a valid delivery partner name (at least 2 letters).");
+      return;
+    }
+    const cleanPhone = normalizeIndianMobile(phone);
+    if (!isValidIndianMobile(cleanPhone)) {
+      setError("Enter a valid 10-digit mobile number (starting with 6–9).");
+      return;
+    }
+    const cleanAlt = altPhone.trim() ? normalizeIndianMobile(altPhone) : "";
+    if (cleanAlt && !isValidIndianMobile(cleanAlt)) {
+      setError("Enter a valid 10-digit alternate mobile number (starting with 6–9).");
+      return;
+    }
+    if (cleanAlt && cleanAlt === cleanPhone) {
+      setError("Alternate mobile number must be different from primary mobile.");
+      return;
+    }
+    if (password.trim() && password.trim().length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/admin/delivery-partners", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name,
-          phone,
-          altPhone: altPhone.trim() || undefined,
+          name: name.trim(),
+          phone: cleanPhone,
+          altPhone: cleanAlt || undefined,
           email: email.trim() || undefined,
           address: address.trim() || undefined,
           bloodGroup: bloodGroup || undefined,
@@ -126,6 +169,7 @@ export function DeliveryPartnerManager({
       setCreatedCreds({
         username: json.partner.username,
         password: json.password,
+        label: "Delivery Partner created! Share these `/delivery/login` credentials:",
       });
       setName("");
       setPhone("");
@@ -141,6 +185,36 @@ export function DeliveryPartnerManager({
       setError("Network error");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleRegeneratePartnerPassword(partnerId: string) {
+    setListError(null);
+    setResettingId(partnerId);
+    try {
+      const res = await fetch(
+        `/api/admin/delivery-partners/${partnerId}/reset-password`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) {
+        setListError(json.error || "Failed to regenerate password");
+        return;
+      }
+      setCreatedCreds({
+        username: json.username,
+        password: json.password,
+        label: "New password generated (shown once — previous sessions revoked):",
+      });
+      router.refresh();
+    } catch {
+      setListError("Network error while regenerating password");
+    } finally {
+      setResettingId(null);
     }
   }
 
@@ -172,20 +246,41 @@ export function DeliveryPartnerManager({
           )}
 
           {createdCreds && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
-              <p className="font-semibold">
-                Delivery Partner created! Share these `/delivery/login` credentials:
-              </p>
-              <p className="mt-1">
-                User ID:{" "}
-                <code className="rounded bg-white px-2 py-0.5 font-mono font-bold text-zinc-900">
-                  {createdCreds.username}
-                </code>{" "}
-                • Password:{" "}
-                <code className="rounded bg-white px-2 py-0.5 font-mono font-bold text-zinc-900">
-                  {createdCreds.password}
-                </code>
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+              <div>
+                <p className="font-semibold">
+                  {createdCreds.label ||
+                    "Delivery Partner created! Share these `/delivery/login` credentials:"}
+                </p>
+                <p className="mt-1">
+                  User ID:{" "}
+                  <code className="rounded bg-white px-2 py-0.5 font-mono font-bold text-zinc-900">
+                    {createdCreds.username}
+                  </code>{" "}
+                  • Password:{" "}
+                  <code className="rounded bg-white px-2 py-0.5 font-mono font-bold text-zinc-900">
+                    {createdCreds.password}
+                  </code>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard
+                    .writeText(
+                      `User ID: ${createdCreds.username}\nPassword: ${createdCreds.password}`
+                    )
+                    .then(() => {
+                      setCopiedCreds(true);
+                      setTimeout(() => setCopiedCreds(false), 2000);
+                    })
+                    .catch(() => {});
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-100"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copiedCreds ? "Copied" : "Copy"}
+              </button>
             </div>
           )}
 
@@ -197,6 +292,8 @@ export function DeliveryPartnerManager({
               <input
                 type="text"
                 required
+                minLength={2}
+                maxLength={80}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ramesh Kumar"
@@ -209,7 +306,10 @@ export function DeliveryPartnerManager({
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
                 required
+                minLength={10}
+                maxLength={13}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="98XXXXXXXX"
@@ -222,6 +322,8 @@ export function DeliveryPartnerManager({
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={13}
                 value={altPhone}
                 onChange={(e) => setAltPhone(e.target.value)}
                 placeholder="97XXXXXXXX"
@@ -283,15 +385,26 @@ export function DeliveryPartnerManager({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-700">
-                Password (blank = auto)
-              </label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-zinc-700">
+                  Password (blank = auto)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setPassword(generateStrongPasswordClient())}
+                  className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                >
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  Regenerate
+                </button>
+              </div>
               <input
                 type="text"
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Auto-generated"
-                className="input"
+                placeholder="Auto-generated or click Regenerate"
+                className="input font-mono"
               />
             </div>
           </div>
@@ -308,6 +421,33 @@ export function DeliveryPartnerManager({
           </button>
         </form>
       </details>
+
+      {listError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+          {listError}
+        </div>
+      )}
+
+      {createdCreds && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+          <div>
+            <p className="font-semibold">
+              {createdCreds.label || "Rider Credentials (shown once):"}
+            </p>
+            <p className="mt-1 font-mono">
+              User ID: <strong>@{createdCreds.username}</strong> • Password:{" "}
+              <strong>{createdCreds.password}</strong>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCreatedCreds(null)}
+            className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Search + Filter bar matching Foodvoo-style Partners table */}
       <div className="flex flex-wrap items-center gap-3">
@@ -401,7 +541,7 @@ export function DeliveryPartnerManager({
                 <PerformanceMeter pct={p.performancePct} />
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-2.5">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-2.5">
                 <Link
                   href={`/admin/delivery/${p.id}`}
                   className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-100"
@@ -409,6 +549,15 @@ export function DeliveryPartnerManager({
                   <Eye className="h-3.5 w-3.5" />
                   View
                 </Link>
+                <button
+                  type="button"
+                  disabled={resettingId === p.id}
+                  onClick={() => handleRegeneratePartnerPassword(p.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-50"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  {resettingId === p.id ? "Resetting..." : "New Password"}
+                </button>
                 <button
                   type="button"
                   onClick={() => toggleStatus(p.id, !p.isActive)}
@@ -525,6 +674,15 @@ export function DeliveryPartnerManager({
                       <Eye className="h-3 w-3" />
                       View
                     </Link>
+                    <button
+                      type="button"
+                      disabled={resettingId === p.id}
+                      onClick={() => handleRegeneratePartnerPassword(p.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-50"
+                    >
+                      <KeyRound className="h-3 w-3" />
+                      {resettingId === p.id ? "..." : "New Password"}
+                    </button>
                     <button
                       type="button"
                       onClick={() => toggleStatus(p.id, !p.isActive)}

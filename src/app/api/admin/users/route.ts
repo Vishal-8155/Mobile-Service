@@ -10,10 +10,27 @@ import {
   effectiveSubscriptionStatus,
 } from "@/backend/lib/subscription";
 import { subscriptionExpiry } from "@/backend/lib/time";
+import {
+  isValidGstin,
+  isValidHttpUrl,
+  isValidIndianMobile,
+  isValidPersonOrShopName,
+  normalizeIndianMobile,
+} from "@/backend/lib/validation";
 
 const createUserSchema = z.object({
-  name: z.string().trim().min(2, "Shop owner name is required").max(80),
-  shopName: z.string().trim().min(2, "Shop name is required").max(100),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Shop owner name is required")
+    .max(80)
+    .refine(isValidPersonOrShopName, "Enter a valid shop owner name"),
+  shopName: z
+    .string()
+    .trim()
+    .min(2, "Shop name is required")
+    .max(100)
+    .refine(isValidPersonOrShopName, "Enter a valid shop name"),
   username: z
     .string()
     .trim()
@@ -23,14 +40,38 @@ const createUserSchema = z.object({
       "User ID must be 3-30 chars (lowercase letters, numbers, underscore)"
     )
     .optional(),
-  password: z.string().trim().optional(),
-  phone: z.string().trim().min(8, "Mobile number is required").max(20),
+  password: z
+    .string()
+    .trim()
+    .refine(
+      (val) => !val || val.length >= 6,
+      "Password must be at least 6 characters"
+    )
+    .optional(),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizeIndianMobile)
+    .refine(isValidIndianMobile, "Enter a valid 10-digit mobile number (starting with 6-9)"),
   email: z.string().trim().email("Enter a valid Gmail/email").optional().or(z.literal("")),
   address: z.string().trim().max(300).optional().nullable(),
-  googleMapsUrl: z.string().trim().url("Enter a valid Google Maps URL").optional().or(z.literal("")),
+  googleMapsUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => !val || isValidHttpUrl(val),
+      "Enter a valid Google Maps URL"
+    )
+    .optional()
+    .or(z.literal("")),
   latitude: z.coerce.number().optional().nullable(),
   longitude: z.coerce.number().optional().nullable(),
-  gstNumber: z.string().trim().max(30).optional().nullable(),
+  gstNumber: z
+    .string()
+    .trim()
+    .refine(isValidGstin, "Enter a valid 15-character GSTIN (e.g. 27AABCU9603R1ZM)")
+    .optional()
+    .nullable(),
   idProof: z
     .string()
     .trim()
@@ -49,10 +90,13 @@ const createUserSchema = z.object({
   cashAdminPhone: z
     .string()
     .trim()
-    .min(8, "Collecting admin mobile number is required")
-    .max(20),
+    .transform(normalizeIndianMobile)
+    .refine(
+      isValidIndianMobile,
+      "Enter a valid 10-digit collecting admin mobile number"
+    ),
   cashPin: z.string().trim().min(4, "Cash verification PIN is required").max(64),
-  amount: z.coerce.number().int().min(0).optional(),
+  amount: z.coerce.number().int().min(0).max(100000).optional(),
   startDate: z.string().optional(),
 });
 

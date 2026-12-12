@@ -12,10 +12,12 @@ function getTouchDistance(touches: React.TouchList): number {
 
 export function ImageCarousel({
   images,
+  videos = [],
   title,
   slug,
 }: {
   images: { id: string; url: string }[];
+  videos?: string[];
   title: string;
   slug?: string;
 }) {
@@ -298,6 +300,30 @@ export function ImageCarousel({
               />
             </button>
           ))}
+        </div>
+      )}
+
+      {videos.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-zinc-700">
+            Device Inspection Video{videos.length > 1 ? "s" : ""} ({videos.length})
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {videos.map((vUrl, idx) => (
+              <div
+                key={`${vUrl}-${idx}`}
+                className="overflow-hidden rounded-2xl border border-zinc-200 bg-black"
+              >
+                <video
+                  src={vUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-video w-full object-contain"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

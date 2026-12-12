@@ -13,6 +13,12 @@ import {
   X,
 } from "lucide-react";
 import { CameraSelfieCapture } from "@/frontend/components/admin/CameraSelfieCapture";
+import {
+  BLOOD_GROUPS,
+  isValidIndianMobile,
+  isValidPersonOrShopName,
+  normalizeIndianMobile,
+} from "@/backend/lib/validation";
 
 export type AdminRiderDetail = {
   id: string;
@@ -57,17 +63,37 @@ export function AdminDeliveryPartnerControls({
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setError(null);
     setMessage(null);
+
+    if (!isValidPersonOrShopName(name)) {
+      setError("Enter a valid rider name (at least 2 letters).");
+      return;
+    }
+    const cleanPhone = normalizeIndianMobile(phone);
+    if (!isValidIndianMobile(cleanPhone)) {
+      setError("Enter a valid 10-digit primary mobile number (starting with 6–9).");
+      return;
+    }
+    const cleanAlt = altPhone.trim() ? normalizeIndianMobile(altPhone) : "";
+    if (cleanAlt && !isValidIndianMobile(cleanAlt)) {
+      setError("Enter a valid 10-digit alternate mobile number (starting with 6–9).");
+      return;
+    }
+    if (cleanAlt && cleanAlt === cleanPhone) {
+      setError("Alternate mobile number must be different from primary mobile.");
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch(`/api/admin/delivery-partners/${partner.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          phone: phone.trim(),
-          altPhone: altPhone.trim() || null,
+          phone: cleanPhone,
+          altPhone: cleanAlt || null,
           email: email.trim() || null,
           address: address.trim() || null,
           bloodGroup: bloodGroup.trim() || null,
@@ -324,9 +350,10 @@ export function AdminDeliveryPartnerControls({
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
                 required
                 minLength={10}
-                maxLength={15}
+                maxLength={13}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="input"
@@ -338,6 +365,8 @@ export function AdminDeliveryPartnerControls({
               </label>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={13}
                 value={altPhone}
                 onChange={(e) => setAltPhone(e.target.value)}
                 className="input"
@@ -358,13 +387,18 @@ export function AdminDeliveryPartnerControls({
               <label className="mb-1 block text-xs font-medium text-zinc-700">
                 Blood Group
               </label>
-              <input
-                type="text"
+              <select
                 value={bloodGroup}
                 onChange={(e) => setBloodGroup(e.target.value)}
-                placeholder="e.g. O+"
                 className="input"
-              />
+              >
+                <option value="">Select Blood Group</option>
+                {BLOOD_GROUPS.map((bg) => (
+                  <option key={bg} value={bg}>
+                    {bg}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-700">

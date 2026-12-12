@@ -68,6 +68,7 @@ export default async function AdminEditListingPage({
             description: product.description,
             specifications: product.specifications || "",
             images: product.images.map((img) => img.url),
+            videos: product.videos,
           }}
         />
       </div>

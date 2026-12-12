@@ -2,10 +2,27 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryApi } from "@/backend/lib/auth";
+import {
+  isValidIndianMobile,
+  isValidPersonOrShopName,
+  normalizeIndianMobile,
+} from "@/backend/lib/validation";
 
 const profileSchema = z.object({
-  name: z.string().trim().min(2, "Name is required").max(80),
-  phone: z.string().trim().min(8, "Phone is required").max(20),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name is required")
+    .max(80)
+    .refine(isValidPersonOrShopName, "Enter a valid full name"),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizeIndianMobile)
+    .refine(
+      isValidIndianMobile,
+      "Enter a valid 10-digit mobile number (starting with 6-9)"
+    ),
 });
 
 export async function PATCH(req: Request) {

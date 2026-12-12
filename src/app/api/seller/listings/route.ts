@@ -135,6 +135,7 @@ export async function POST(req: Request) {
       description: data.description,
       specifications: data.specifications || null,
       status: "PENDING_VERIFICATION",
+      videos: data.videos,
       images: {
         create: data.images.map((url, idx) => ({
           url,

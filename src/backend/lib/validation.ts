@@ -1,0 +1,54 @@
+export const BLOOD_GROUPS = [
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "O+",
+  "O-",
+  "AB+",
+  "AB-",
+] as const;
+
+export function normalizeIndianMobile(raw: string): string {
+  const digits = raw.replace(/[\s\-()]/g, "");
+  if (digits.startsWith("+91") && digits.length === 13) {
+    return digits.slice(3);
+  }
+  if (digits.startsWith("91") && digits.length === 12) {
+    return digits.slice(2);
+  }
+  if (digits.startsWith("0") && digits.length === 11) {
+    return digits.slice(1);
+  }
+  return digits;
+}
+
+export function isValidIndianMobile(raw: string): boolean {
+  const normalized = normalizeIndianMobile(raw);
+  return /^[6-9]\d{9}$/.test(normalized);
+}
+
+export function isValidPersonOrShopName(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (trimmed.length < 2) return false;
+  return /[a-zA-Z]/.test(trimmed);
+}
+
+export function isValidGstin(raw: string): boolean {
+  const cleaned = raw.trim().toUpperCase();
+  if (!cleaned) return true;
+  return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(
+    cleaned
+  );
+}
+
+export function isValidHttpUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
