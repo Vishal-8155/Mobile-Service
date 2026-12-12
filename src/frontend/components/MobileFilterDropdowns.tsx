@@ -242,7 +242,7 @@ export function MobileFilterDropdowns({
             ariaLabel="Filter by price"
             value={activePriceKey}
             options={[
-              { value: "", label: "All Prices" },
+              { value: "", label: "Price" },
               ...priceBuckets.map((b) => ({
                 value: `${b.minPrice ?? ""}-${b.maxPrice ?? ""}`,
                 label: b.label,
@@ -263,7 +263,7 @@ export function MobileFilterDropdowns({
           ariaLabel="Filter by 4G/5G"
           value={filters.network}
           options={[
-            { value: "", label: "All 4G/5G" },
+            { value: "", label: "4G/5G" },
             { value: "5G", label: "5G" },
             { value: "4G", label: "4G" },
           ]}
@@ -274,8 +274,8 @@ export function MobileFilterDropdowns({
           ariaLabel="Filter by storage (ROM)"
           value={filters.storage}
           options={[
-            { value: "", label: "All Storage" },
-            ...storageOptions.map((st) => ({ value: st, label: `${st} ROM` })),
+            { value: "", label: "ROM" },
+            ...storageOptions.map((st) => ({ value: st, label: st })),
           ]}
           onChange={(val) => navigate({ storage: val })}
         />
@@ -284,8 +284,8 @@ export function MobileFilterDropdowns({
           ariaLabel="Filter by RAM"
           value={filters.ram || ""}
           options={[
-            { value: "", label: "All RAM" },
-            ...ramOptions.map((rm) => ({ value: rm, label: `${rm} RAM` })),
+            { value: "", label: "RAM" },
+            ...ramOptions.map((rm) => ({ value: rm, label: rm })),
           ]}
           onChange={(val) => navigate({ ram: val })}
         />
@@ -295,7 +295,7 @@ export function MobileFilterDropdowns({
             ariaLabel="Filter by brand"
             value={filters.brandSlug}
             options={[
-              { value: "", label: "All Brands" },
+              { value: "", label: "Brand" },
               ...brands.map((b) => ({ value: b.slug, label: b.name })),
             ]}
             onChange={(val) => navigate({ brand: val })}
