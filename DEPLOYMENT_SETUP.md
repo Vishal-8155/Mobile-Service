@@ -30,10 +30,10 @@
 │  marketplace         │  trade-mobiles           │  https://trade-mobiles.vercel.app     │
 │  (customer + dealer) │  prj_KcqR6u2qQrBLp2qd... │  Preview: ...git-audit-pre-launch...  │
 ├──────────────────────┼──────────────────────────┼──────────────────────────┤
-│  admin               │  trade-admin             │  https://mobile-service-red.vercel.app│
+│  admin               │  trade-admin             │  https://trade-mobiles-admin.vercel.app│
 │  (back-office)       │  prj_IAOipgeI2RZ2V7PT... │  Preview: ...git-audit-pre-launch...  │
 ├──────────────────────┼──────────────────────────┼──────────────────────────┤
-│  delivery            │  trade-rider             │  https://mobile-service-dovz.vercel.app │
+│  delivery            │  trade-rider             │  https://trade-mobiles-rider.vercel.app│
 │  (rider PWA)         │  prj_5jsiRwyN83ps6MAG... │  Preview: ...git-audit-pre-launch...  │
 └──────────────────────┴──────────────────────────┴──────────────────────────┘
 ```
@@ -292,7 +292,7 @@ AWS EventBridge (every 12 hours, ap-southeast-2)
 | `DIRECT_URL` | `postgresql://...supabase.com:5432` | Direct connection (migrations) |
 | `AUTH_SECRET` | `...` | JWT signing for session cookies |
 | `NEXT_PUBLIC_APP_URL` | `https://trade-mobiles.vercel.app` | Canonical URL for this portal |
-| `NEXT_PUBLIC_APP_URLS` | `https://trade-mobiles.vercel.app,https://mobile-service-red.vercel.app,...` | Comma-separated all 6 origins (CORS) |
+| `NEXT_PUBLIC_APP_URLS` | `https://trade-mobiles.vercel.app,https://trade-mobiles-admin.vercel.app,https://trade-mobiles-rider.vercel.app` | Comma-separated all portal origins (CORS) |
 | `PORTAL_MODE` | `marketplace` \| `admin` \| `delivery` | **Different per project** |
 | `AWS_REGION` | `ap-southeast-2` | S3 / Lambda region |
 | `AWS_S3_BUCKET` | `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn` | S3 bucket name |
