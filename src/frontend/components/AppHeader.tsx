@@ -33,7 +33,6 @@ export async function AppHeader({
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
-      <HeaderPromoSlider monthlyOfferActive={monthlyOfferActive} />
       {needsPinSetup && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
           <Link
@@ -127,6 +126,8 @@ export async function AppHeader({
         </Suspense>
       </div>
     </header>
+
+      <HeaderPromoSlider monthlyOfferActive={monthlyOfferActive} />
 
       {/* Dealer Mobile Bottom Navigation Bar (outside backdrop-blur header so fixed bottom-0 anchors to viewport) */}
       <DealerMobileNav />
