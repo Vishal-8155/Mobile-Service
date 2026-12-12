@@ -1,13 +1,24 @@
 import { ProductCondition } from "@prisma/client";
 import { z } from "zod";
 import { isValidImeiLuhn } from "./imei";
+import { normalizeMemorySpec } from "./validation";
 
 export const listingSchema = z.object({
   brandId: z.string().min(1, "Brand is required"),
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(120),
   modelName: z.string().trim().min(1, "Model number is required").max(100),
-  ram: z.string().trim().min(1, "RAM is required").max(30),
-  storage: z.string().trim().min(1, "Storage is required").max(30),
+  ram: z
+    .string()
+    .trim()
+    .min(1, "RAM is required")
+    .max(30)
+    .transform(normalizeMemorySpec),
+  storage: z
+    .string()
+    .trim()
+    .min(1, "Storage is required")
+    .max(30)
+    .transform(normalizeMemorySpec),
   networkType: z.enum(["4G", "5G"]).default("5G"),
   usageDuration: z.string().trim().min(1, "Phone usage duration is required").max(60),
   buyingDate: z.string().trim().optional().nullable(),

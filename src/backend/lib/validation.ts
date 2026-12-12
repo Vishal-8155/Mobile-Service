@@ -52,3 +52,16 @@ export function isValidHttpUrl(raw: string): boolean {
     return false;
   }
 }
+
+export function normalizeMemorySpec(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, "");
+  if (!cleaned) return "";
+  if (/^\d+$/.test(cleaned)) {
+    return `${cleaned}GB`;
+  }
+  const match = cleaned.match(/^(\d+)(gb|tb)$/i);
+  if (match) {
+    return `${match[1]}${match[2].toUpperCase()}`;
+  }
+  return raw.trim();
+}

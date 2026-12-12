@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { normalizeMemorySpec } from "./validation";
 import type { ProductCardItem } from "@/frontend/components/ProductCard";
 
 const FIXED_PRICE_RANGES: Array<{
@@ -115,6 +116,12 @@ export interface DynamicBrandOption {
 
 const PAGE_SIZE = 12;
 
+function buildMemoryFilterVariants(raw: string): string[] {
+  const normalized = normalizeMemorySpec(raw);
+  const digitsOnly = normalized.replace(/(GB|TB)$/i, "");
+  return Array.from(new Set([raw.trim(), normalized, digitsOnly].filter(Boolean)));
+}
+
 export async function getCatalogData(
   sp: CatalogSearchParams,
   excludeSellerId?: string
@@ -155,8 +162,12 @@ export async function getCatalogData(
       : {}),
     ...(brandSlug ? { brand: { slug: brandSlug } } : {}),
     ...(network ? { networkType: network } : {}),
-    ...(storage ? { storage: { equals: storage, mode: "insensitive" } } : {}),
-    ...(ram ? { ram: { equals: ram, mode: "insensitive" } } : {}),
+    ...(storage
+      ? { storage: { in: buildMemoryFilterVariants(storage), mode: "insensitive" } }
+      : {}),
+    ...(ram
+      ? { ram: { in: buildMemoryFilterVariants(ram), mode: "insensitive" } }
+      : {}),
     ...(minPriceNum !== undefined || maxPriceNum !== undefined
       ? {
           price: {
@@ -245,12 +256,25 @@ export async function getCatalogData(
     }))
     .filter((b) => b.count > 0 || b.slug === brandSlug);
 
-  const storageSet = new Set<string>(["32GB", "64GB", "128GB", "256GB", ...facets.storageValues]);
+  const storageSet = new Set<string>([
+    "32GB",
+    "64GB",
+    "128GB",
+    "256GB",
+    ...facets.storageValues.map(normalizeMemorySpec).filter(Boolean),
+  ]);
   const storageOptions = Array.from(storageSet).sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true })
   );
 
-  const ramSet = new Set<string>(["2GB", "3GB", "4GB", "6GB", "8GB", ...facets.ramValues]);
+  const ramSet = new Set<string>([
+    "2GB",
+    "3GB",
+    "4GB",
+    "6GB",
+    "8GB",
+    ...facets.ramValues.map(normalizeMemorySpec).filter(Boolean),
+  ]);
   const ramOptions = Array.from(ramSet).sort((a, b) =>
     a.localeCompare(b, undefined, { numeric: true })
   );

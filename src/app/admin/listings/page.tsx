@@ -4,10 +4,12 @@ import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
 import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
 import { resolveProductImageUrl } from "@/backend/lib/phone-images";
+import { normalizeMemorySpec } from "@/backend/lib/validation";
 import { formatDateIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { AdminListingDeleteButton } from "@/frontend/components/admin/AdminListingDeleteButton";
 import { AdminListingStatusButton } from "@/frontend/components/admin/AdminListingStatusButton";
+import { ProductThumb } from "@/frontend/components/ProductThumb";
 import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
@@ -74,11 +76,10 @@ export default async function AdminListingsPage({
                   className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3"
                 >
                   <div className="flex items-start gap-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <ProductThumb
                       src={resolveProductImageUrl(item.images[0]?.url, item.slug)}
                       alt={item.title}
-                      className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                      className="h-12 w-12 rounded-xl"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
@@ -92,7 +93,8 @@ export default async function AdminListingsPage({
                         </span>
                       </div>
                       <p className="text-[11px] text-zinc-500">
-                        {item.ram} / {item.storage} • {CONDITION_LABELS[item.condition]}
+                        {normalizeMemorySpec(item.ram)} / {normalizeMemorySpec(item.storage)} •{" "}
+                        {CONDITION_LABELS[item.condition]}
                       </p>
                       <div className="mt-1 flex items-center justify-between text-xs">
                         <span className="text-zinc-600">{item.seller.shopName}</span>
@@ -158,11 +160,10 @@ export default async function AdminListingsPage({
                     <tr key={item.id} className="hover:bg-zinc-50/60">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <ProductThumb
                             src={resolveProductImageUrl(item.images[0]?.url, item.slug)}
                             alt={item.title}
-                            className="h-10 w-10 rounded-lg object-cover"
+                            className="h-10 w-10 rounded-lg"
                           />
                           <div>
                             <p className="font-semibold text-zinc-900">{item.title}</p>
@@ -185,7 +186,7 @@ export default async function AdminListingsPage({
                         </p>
                       </td>
                       <td className="px-4 py-3 text-zinc-700">
-                        {item.ram} / {item.storage} •{" "}
+                        {normalizeMemorySpec(item.ram)} / {normalizeMemorySpec(item.storage)} •{" "}
                         {CONDITION_LABELS[item.condition]}
                       </td>
                       <td className="tabular-nums px-4 py-3 font-semibold text-zinc-900">

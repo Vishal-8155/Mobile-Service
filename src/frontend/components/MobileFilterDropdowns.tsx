@@ -168,12 +168,6 @@ export function MobileFilterDropdowns({
       ? `${filters.minPrice}-${filters.maxPrice}`
       : "";
 
-  const activeNetStorage = filters.network
-    ? `net:${filters.network}`
-    : filters.storage
-      ? `st:${filters.storage}`
-      : "";
-
   const hasActivePillFilter = Boolean(
     filters.brandSlug || filters.network || filters.storage || filters.ram
   );
@@ -243,7 +237,7 @@ export function MobileFilterDropdowns({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        {!hidePrice ? (
+        {!hidePrice && (
           <FilterSelect
             ariaLabel="Filter by price"
             value={activePriceKey}
@@ -263,42 +257,27 @@ export function MobileFilterDropdowns({
               navigate({ minPrice: minP || "", maxPrice: maxP || "" });
             }}
           />
-        ) : (
-          <FilterSelect
-            ariaLabel="Filter by storage"
-            value={filters.storage}
-            options={[
-              { value: "", label: "All Storage" },
-              ...storageOptions.map((st) => ({ value: st, label: st })),
-            ]}
-            onChange={(val) => navigate({ storage: val })}
-          />
         )}
 
         <FilterSelect
-          ariaLabel="Filter by 4G/5G and storage"
-          value={hidePrice ? filters.network : activeNetStorage}
+          ariaLabel="Filter by 4G/5G"
+          value={filters.network}
           options={[
             { value: "", label: "All 4G/5G" },
-            { value: hidePrice ? "5G" : "net:5G", label: "5G" },
-            { value: hidePrice ? "4G" : "net:4G", label: "4G" },
-            ...(!hidePrice
-              ? storageOptions.map((st) => ({ value: `st:${st}`, label: st }))
-              : []),
+            { value: "5G", label: "5G" },
+            { value: "4G", label: "4G" },
           ]}
-          onChange={(val) => {
-            if (hidePrice) {
-              navigate({ network: val });
-              return;
-            }
-            if (!val) {
-              navigate({ network: "", storage: "" });
-            } else if (val.startsWith("net:")) {
-              navigate({ network: val.slice(4), storage: "" });
-            } else if (val.startsWith("st:")) {
-              navigate({ network: "", storage: val.slice(3) });
-            }
-          }}
+          onChange={(val) => navigate({ network: val })}
+        />
+
+        <FilterSelect
+          ariaLabel="Filter by storage (ROM)"
+          value={filters.storage}
+          options={[
+            { value: "", label: "All Storage" },
+            ...storageOptions.map((st) => ({ value: st, label: `${st} ROM` })),
+          ]}
+          onChange={(val) => navigate({ storage: val })}
         />
 
         <FilterSelect
@@ -311,15 +290,17 @@ export function MobileFilterDropdowns({
           onChange={(val) => navigate({ ram: val })}
         />
 
-        <FilterSelect
-          ariaLabel="Filter by brand"
-          value={filters.brandSlug}
-          options={[
-            { value: "", label: "All Brands" },
-            ...brands.map((b) => ({ value: b.slug, label: b.name })),
-          ]}
-          onChange={(val) => navigate({ brand: val })}
-        />
+        <div className={!hidePrice ? "col-span-2" : ""}>
+          <FilterSelect
+            ariaLabel="Filter by brand"
+            value={filters.brandSlug}
+            options={[
+              { value: "", label: "All Brands" },
+              ...brands.map((b) => ({ value: b.slug, label: b.name })),
+            ]}
+            onChange={(val) => navigate({ brand: val })}
+          />
+        </div>
       </div>
     </div>
   );
