@@ -11,6 +11,7 @@ import { DeliveryShell } from "@/frontend/components/delivery/DeliveryShell";
 import { DeliveryAcceptSheet } from "@/frontend/components/delivery/DeliveryAcceptSheet";
 import { DeliveryOtpForm } from "@/frontend/components/delivery/DeliveryOtpForm";
 import { DeliveryReturnPickupForm } from "@/frontend/components/delivery/DeliveryReturnPickupForm";
+import { DeliveryStatusAndIssueCard } from "@/frontend/components/delivery/DeliveryStatusAndIssueCard";
 import { OrderProgressStepper } from "@/frontend/components/OrderProgressStepper";
 import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
@@ -52,6 +53,7 @@ export default async function DeliveryOrderDetailPage({
         },
       },
       events: { orderBy: { createdAt: "desc" } },
+      deliveryIssues: { orderBy: { createdAt: "desc" } },
     },
   });
 
@@ -120,6 +122,22 @@ export default async function DeliveryOrderDetailPage({
                       : `Elapsed: ${formatDuration(order.createdAt)}`}
                   </span>
                 </p>
+                <div className="mt-1.5 flex flex-wrap gap-2 text-[11px] text-zinc-500">
+                  {order.deliveryAcceptedAt && (
+                    <span>Accepted: {formatIST(order.deliveryAcceptedAt)}</span>
+                  )}
+                  {order.pickupVerifiedAt && (
+                    <span>• Picked Up: {formatIST(order.pickupVerifiedAt)}</span>
+                  )}
+                  {order.inTransitAt && (
+                    <span>• In Transit: {formatIST(order.inTransitAt)}</span>
+                  )}
+                  {order.deliveryFailedAt && (
+                    <span className="font-medium text-rose-700">
+                      • Failed: {formatIST(order.deliveryFailedAt)}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <div className="text-right">
@@ -256,6 +274,28 @@ export default async function DeliveryOrderDetailPage({
 
         {needsHandoverOtp && (
           <DeliveryOtpForm orderId={order.id} step="HANDOVER" />
+        )}
+
+        <DeliveryStatusAndIssueCard
+          orderId={order.id}
+          status={order.status}
+          issues={order.deliveryIssues.map((iss) => ({
+            id: iss.id,
+            stage: iss.stage,
+            issueType: iss.issueType,
+            description: iss.description,
+            markedFailed: iss.markedFailed,
+            status: iss.status,
+            adminNote: iss.adminNote,
+            createdAtFormatted: formatIST(iss.createdAt),
+            resolvedAtFormatted: iss.resolvedAt ? formatIST(iss.resolvedAt) : null,
+          }))}
+        />
+
+        {order.status === "FAILED" && order.failureReason && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+            <span className="font-bold">Failure Reason:</span> {order.failureReason}
+          </div>
         )}
 
         {order.returnDeliveryPartnerId === user.id &&

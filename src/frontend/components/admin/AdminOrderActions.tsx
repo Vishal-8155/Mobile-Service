@@ -125,35 +125,49 @@ export function AdminOrderActions({
         </div>
       )}
 
-      {status !== "RECEIVED" && deliveryPartners.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-100 bg-zinc-50 p-3">
-          <select
-            value={partnerId}
-            onChange={(e) => setPartnerId(e.target.value)}
-            className="input !w-64"
-          >
-            <option value="">-- Reassign Delivery Partner --</option>
-            {deliveryPartners.map((dp) => (
-              <option key={dp.id} value={dp.id}>
-                {dp.name} {dp.phone ? `(${dp.phone})` : ""}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={loading || !partnerId}
-            onClick={() =>
-              postAction(
-                { action: "reassign_delivery", deliveryPartnerId: partnerId },
-                "Delivery partner reassigned."
-              )
-            }
-            className="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 disabled:opacity-50"
-          >
-            Reassign Partner
-          </button>
+      {status === "FAILED" && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
+          This delivery was marked FAILED. Reassign an active rider below to
+          resume pickup/handover, or cancel the order if uncollected.
         </div>
       )}
+
+      {status !== "RECEIVED" && deliveryPartners.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-100 bg-zinc-50 p-3">
+            <select
+              value={partnerId}
+              onChange={(e) => setPartnerId(e.target.value)}
+              className="input !w-72"
+            >
+              <option value="">
+                {status === "FAILED"
+                  ? "-- Reassign Rider & Resume --"
+                  : "-- Reassign Delivery Partner --"}
+              </option>
+              {deliveryPartners.map((dp) => (
+                <option key={dp.id} value={dp.id}>
+                  {dp.name} {dp.phone ? `(${dp.phone})` : ""} —{" "}
+                  {dp.isOnline === false ? "Offline" : "Online"}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={loading || !partnerId}
+              onClick={() =>
+                postAction(
+                  { action: "reassign_delivery", deliveryPartnerId: partnerId },
+                  status === "FAILED"
+                    ? "Failed delivery recovered and reassigned to rider."
+                    : "Delivery partner reassigned."
+                )
+              }
+              className="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 disabled:opacity-50"
+            >
+              {status === "FAILED" ? "Reassign & Resume" : "Reassign Partner"}
+            </button>
+          </div>
+        )}
 
       {status === "PICKUP_ASSIGNED" && (
         <div className="flex flex-wrap gap-2">

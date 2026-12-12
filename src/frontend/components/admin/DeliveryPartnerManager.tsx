@@ -23,6 +23,8 @@ interface PartnerRow {
   isOnline: boolean;
   completedTrips: number;
   activeTrips: number;
+  failedTrips?: number;
+  openIssues?: number;
   totalTrips: number;
   performancePct: number;
 }
@@ -381,6 +383,20 @@ export function DeliveryPartnerManager({
                 <span>
                   Trips: <strong className="text-zinc-900">{p.completedTrips}</strong> • Active:{" "}
                   <strong className="text-zinc-900">{p.activeTrips}</strong>
+                  {(p.failedTrips ?? 0) > 0 && (
+                    <>
+                      {" "}
+                      • Failed:{" "}
+                      <strong className="text-rose-700">{p.failedTrips}</strong>
+                    </>
+                  )}
+                  {(p.openIssues ?? 0) > 0 && (
+                    <>
+                      {" "}
+                      • Issues:{" "}
+                      <strong className="text-amber-700">{p.openIssues}</strong>
+                    </>
+                  )}
                 </span>
                 <PerformanceMeter pct={p.performancePct} />
               </div>
@@ -452,7 +468,17 @@ export function DeliveryPartnerManager({
                   {p.completedTrips.toLocaleString("en-IN")}
                 </td>
                 <td className="tabular-nums px-4 py-3.5 text-zinc-700">
-                  {p.activeTrips}
+                  <span>{p.activeTrips}</span>
+                  {(p.failedTrips ?? 0) > 0 && (
+                    <span className="ml-1.5 rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                      {p.failedTrips} failed
+                    </span>
+                  )}
+                  {(p.openIssues ?? 0) > 0 && (
+                    <span className="ml-1.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                      {p.openIssues} issue{(p.openIssues ?? 0) > 1 ? "s" : ""}
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-3.5">
                   <PerformanceMeter pct={p.performancePct} />

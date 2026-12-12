@@ -198,16 +198,27 @@ export async function POST(
       );
     }
     const previousPartnerId = order.deliveryPartnerId;
+    const isFailedRecovery = order.status === "FAILED";
+    const recoveredStatus = isFailedRecovery
+      ? order.pickupVerifiedAt
+        ? "HANDOVER_PENDING"
+        : "PICKUP_ASSIGNED"
+      : order.status === "RECEIVED"
+        ? "PICKUP_ASSIGNED"
+        : undefined;
     const updated = await prisma.order.update({
       where: { id: order.id },
       data: {
         deliveryPartnerId: partner.id,
         pickupPersonName: partner.name,
-        ...(order.status === "RECEIVED" ? { status: "PICKUP_ASSIGNED" } : {}),
+        ...(recoveredStatus ? { status: recoveredStatus } : {}),
+        ...(isFailedRecovery
+          ? { deliveryFailedAt: null, failureReason: null }
+          : {}),
         events: {
           create: {
-            type: "DELIVERY_REASSIGNED",
-            message: `Delivery assigned to ${partner.name}.${data.reason ? ` Reason: ${data.reason}` : ""}`,
+            type: isFailedRecovery ? "DELIVERY_RECOVERED" : "DELIVERY_REASSIGNED",
+            message: `${isFailedRecovery ? "Failed delivery recovered and reassigned" : "Delivery assigned"} to ${partner.name}.${data.reason ? ` Reason: ${data.reason}` : ""}`,
             actorName: actor,
           },
         },

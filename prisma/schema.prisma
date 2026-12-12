@@ -46,7 +46,19 @@ enum OrderStatus {
   COLLECTED
   HANDOVER_PENDING
   COMPLETED
+  FAILED
   CANCELLED
+}
+
+enum DeliveryIssueStage {
+  PICKUP
+  TRANSIT
+  HANDOVER
+}
+
+enum DeliveryIssueStatus {
+  OPEN
+  RESOLVED
 }
 
 enum ReturnStatus {
@@ -117,6 +129,7 @@ model User {
   riderCashSettlements RiderCashSettlement[]
   consentLogs      ConsentLog[]
   pushSubscriptions PushSubscription[]
+  reportedDeliveryIssues DeliveryIssue[]
 
   @@index([accountType, isActive])
 }
@@ -252,6 +265,10 @@ model Order {
   handoverOtpAttempts    Int         @default(0)
   handoverVerifiedAt     DateTime?
   handoverVerifiedBy     String?
+  deliveryAcceptedAt     DateTime?
+  inTransitAt            DateTime?
+  deliveryFailedAt       DateTime?
+  failureReason          String?
   cancelReason           String?
   returnStatus           ReturnStatus @default(NONE)
   returnReason           String?
@@ -271,10 +288,11 @@ model Order {
   createdAt              DateTime    @default(now())
   updatedAt              DateTime    @updatedAt
 
-  events        OrderEvent[]
-  otpEvents     OtpVerification[]
-  ledgerEntries LedgerEntry[]
-  payoutRecord  SellerPayout?
+  events         OrderEvent[]
+  otpEvents      OtpVerification[]
+  ledgerEntries  LedgerEntry[]
+  payoutRecord   SellerPayout?
+  deliveryIssues DeliveryIssue[]
 
   @@unique([buyerId, idempotencyKey])
   @@index([buyerId])
@@ -456,4 +474,26 @@ model PushSubscription {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+model DeliveryIssue {
+  id           String              @id @default(cuid())
+  orderId      String
+  order        Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  reporterId   String
+  reporter     User                @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  stage        DeliveryIssueStage  @default(PICKUP)
+  issueType    String
+  description  String              @db.Text
+  markedFailed Boolean             @default(false)
+  status       DeliveryIssueStatus @default(OPEN)
+  adminNote    String?             @db.Text
+  resolvedBy   String?
+  resolvedAt   DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  @@index([orderId, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([status, createdAt])
 }

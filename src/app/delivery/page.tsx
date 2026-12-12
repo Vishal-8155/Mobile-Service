@@ -42,18 +42,23 @@ export default async function DeliveryDashboardPage() {
           longitude: true,
         },
       },
-      buyer: {
-        select: {
-          shopName: true,
-          name: true,
-          phone: true,
-          address: true,
-          googleMapsUrl: true,
-          latitude: true,
-          longitude: true,
+        buyer: {
+          select: {
+            shopName: true,
+            name: true,
+            phone: true,
+            address: true,
+            googleMapsUrl: true,
+            latitude: true,
+            longitude: true,
+          },
+        },
+        _count: {
+          select: {
+            deliveryIssues: { where: { status: "OPEN" } },
+          },
         },
       },
-    },
   }),
   ]);
 
@@ -80,6 +85,7 @@ export default async function DeliveryDashboardPage() {
         ord.buyerTotal || ord.price + ord.deliveryFee + ord.platformFee
       ),
       assignedDateFormatted: formatIST(ord.createdAt),
+      openIssueCount: ord._count.deliveryIssues,
       sellerShop: ord.seller.shopName,
       sellerName: ord.seller.name,
       sellerAddress: hideOldContacts ? "Masked (>24h completed)" : ord.seller.address,

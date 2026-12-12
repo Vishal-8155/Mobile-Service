@@ -53,6 +53,7 @@ export async function POST(
       where: { id: order.id },
       data: {
         status: "PICKUP_VERIFICATION_PENDING",
+        deliveryAcceptedAt: new Date(),
         events: {
           create: {
             type: "OUT_FOR_PICKUP",

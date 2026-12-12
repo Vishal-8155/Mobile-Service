@@ -25,6 +25,8 @@ function getStepState(status: OrderStatus): {
       return { activeIndex: 2, headline: "Out for Delivery", cancelled: false };
     case "COMPLETED":
       return { activeIndex: 3, headline: "Delivered", cancelled: false };
+    case "FAILED":
+      return { activeIndex: 2, headline: "Delivery Failed", cancelled: true };
     case "CANCELLED":
       return { activeIndex: 0, headline: "Cancelled", cancelled: true };
   }
@@ -54,7 +56,9 @@ export function OrderProgressStepper({ status }: { status: OrderStatus }) {
 
       {cancelled ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-center text-xs font-medium text-rose-700">
-          This order was cancelled.
+          {status === "FAILED"
+            ? "Delivery failed or paused due to a reported issue. Admin review pending."
+            : "This order was cancelled."}
         </div>
       ) : (
         <div className="relative mx-auto max-w-xl px-2">

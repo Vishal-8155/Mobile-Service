@@ -9,6 +9,7 @@ import { formatDuration, formatIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { AdminOrderActions } from "@/frontend/components/admin/AdminOrderActions";
 import { AdminReturnReviewCard } from "@/frontend/components/admin/AdminReturnReviewCard";
+import { AdminDeliveryIssueList } from "@/frontend/components/admin/AdminDeliveryIssueList";
 import { ORDER_STATUS_STYLES } from "@/frontend/components/status";
 
 export const metadata: Metadata = {
@@ -31,6 +32,12 @@ export default async function AdminOrderDetailPage({
         seller: { select: { id: true, name: true, shopName: true, phone: true } },
         events: { orderBy: { createdAt: "desc" } },
         otpEvents: { orderBy: { createdAt: "desc" } },
+        deliveryIssues: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            reporter: { select: { name: true, username: true } },
+          },
+        },
       },
     }),
     prisma.user.findMany({
@@ -83,11 +90,19 @@ export default async function AdminOrderDetailPage({
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-zinc-100 bg-zinc-50/70 p-3 text-xs sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-zinc-100 bg-zinc-50/70 p-3 text-xs sm:grid-cols-3 lg:grid-cols-6">
             <div>
               <p className="text-[11px] font-medium text-zinc-500">Order Placed</p>
               <p className="mt-0.5 font-semibold text-zinc-900">
                 {formatIST(order.createdAt)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">Rider Accepted</p>
+              <p className="mt-0.5 font-semibold text-zinc-900">
+                {order.deliveryAcceptedAt
+                  ? formatIST(order.deliveryAcceptedAt)
+                  : "Pending"}
               </p>
             </div>
             <div>
@@ -96,6 +111,12 @@ export default async function AdminOrderDetailPage({
                 {order.pickupVerifiedAt
                   ? formatIST(order.pickupVerifiedAt)
                   : "Pending"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-medium text-zinc-500">In Transit</p>
+              <p className="mt-0.5 font-semibold text-zinc-900">
+                {order.inTransitAt ? formatIST(order.inTransitAt) : "Pending"}
               </p>
             </div>
             <div>
@@ -118,6 +139,15 @@ export default async function AdminOrderDetailPage({
               </p>
             </div>
           </div>
+
+          {order.deliveryFailedAt && (
+            <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
+              <span className="font-semibold">
+                Delivery Marked Failed ({formatIST(order.deliveryFailedAt)}):
+              </span>{" "}
+              {order.failureReason || "No failure reason specified"}
+            </div>
+          )}
 
           <div className="mt-5 grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4 sm:grid-cols-3 text-xs">
             <div className="rounded-xl bg-zinc-50 p-3.5">
@@ -174,6 +204,24 @@ export default async function AdminOrderDetailPage({
           pickupPersonName={order.pickupPersonName}
           deliveryPartners={deliveryPartners}
           currentPartnerId={order.deliveryPartnerId}
+        />
+
+        <AdminDeliveryIssueList
+          title="Reported Delivery Issues"
+          issues={order.deliveryIssues.map((iss) => ({
+            id: iss.id,
+            orderId: iss.orderId,
+            stage: iss.stage,
+            issueType: iss.issueType,
+            description: iss.description,
+            markedFailed: iss.markedFailed,
+            status: iss.status,
+            adminNote: iss.adminNote,
+            resolvedBy: iss.resolvedBy,
+            resolvedAt: iss.resolvedAt ? iss.resolvedAt.toISOString() : null,
+            createdAt: iss.createdAt.toISOString(),
+            reporter: iss.reporter,
+          }))}
         />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

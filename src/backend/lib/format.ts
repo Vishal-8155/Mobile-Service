@@ -56,11 +56,12 @@ export const CONDITION_LABELS: Record<ProductCondition, string> = {
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   RECEIVED: "Order Received",
-  PICKUP_ASSIGNED: "Pickup Assigned",
-  PICKUP_VERIFICATION_PENDING: "Pickup Verification Pending",
-  COLLECTED: "Device Collected",
-  HANDOVER_PENDING: "Handover Pending",
-  COMPLETED: "Completed",
+  PICKUP_ASSIGNED: "Assigned",
+  PICKUP_VERIFICATION_PENDING: "Accepted / Pickup Pending",
+  COLLECTED: "Picked Up",
+  HANDOVER_PENDING: "In Transit / Handover Pending",
+  COMPLETED: "Delivered",
+  FAILED: "Delivery Failed",
   CANCELLED: "Cancelled",
 };
 

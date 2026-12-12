@@ -45,6 +45,7 @@ export interface DeliveryCardOrder {
   pickupDone: boolean;
   codAmountFormatted: string;
   assignedDateFormatted: string;
+  openIssueCount?: number;
   sellerShop: string;
   sellerName: string;
   sellerAddress: string | null;
@@ -185,9 +186,13 @@ export function DeliveryDashboardClient({
   const returnsList = orders.filter(
     (o) => o.returnStatus === "PICKUP_ASSIGNED" || o.returnStatus === "PICKED_UP"
   );
+  const completedCount = orders.filter((o) => o.status === "COMPLETED").length;
+  const failedCount = orders.filter((o) => o.status === "FAILED").length;
   const deliveredList = orders.filter(
     (o) =>
-      o.status === "COMPLETED" &&
+      (o.status === "COMPLETED" ||
+        o.status === "FAILED" ||
+        o.status === "CANCELLED") &&
       o.returnStatus !== "PICKUP_ASSIGNED" &&
       o.returnStatus !== "PICKED_UP"
   );
@@ -268,7 +273,7 @@ export function DeliveryDashboardClient({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/15 pt-4 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-white/15 pt-4 sm:grid-cols-5">
           <div>
             <p className="text-[11px] text-emerald-100">Assigned Orders</p>
             <p className="tabular-nums text-2xl font-bold">{orders.length}</p>
@@ -280,7 +285,7 @@ export function DeliveryDashboardClient({
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-emerald-100">In Progress</p>
+            <p className="text-[11px] text-emerald-100">In Transit</p>
             <p className="tabular-nums text-2xl font-bold">
               {inProgressList.length}
             </p>
@@ -288,7 +293,13 @@ export function DeliveryDashboardClient({
           <div>
             <p className="text-[11px] text-emerald-100">Completed</p>
             <p className="tabular-nums text-2xl font-bold">
-              {deliveredList.length}
+              {completedCount}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] text-emerald-100">Failed</p>
+            <p className="tabular-nums text-2xl font-bold text-rose-200">
+              {failedCount}
             </p>
           </div>
         </div>
@@ -325,7 +336,7 @@ export function DeliveryDashboardClient({
           <History className="h-4 w-4 text-violet-600" />
           <p className="text-xs font-bold text-zinc-900">Delivery History</p>
           <p className="text-[11px] text-zinc-500">
-            {deliveredList.length} completed
+            {completedCount} delivered • {failedCount} failed
           </p>
         </button>
 
@@ -366,13 +377,13 @@ export function DeliveryDashboardClient({
         <div className="flex gap-1.5 rounded-xl border border-zinc-200 bg-white p-1">
           {(
             [
-              { key: "ASSIGNED", label: `Assigned (${assignedList.length})` },
+              { key: "ASSIGNED", label: `Pending Pickups (${assignedList.length})` },
               {
                 key: "IN_PROGRESS",
-                label: `In Progress (${inProgressList.length})`,
+                label: `In Transit (${inProgressList.length})`,
               },
               { key: "RETURNS", label: `Returns (${returnsList.length})` },
-              { key: "DELIVERED", label: `Delivered (${deliveredList.length})` },
+              { key: "DELIVERED", label: `History (${deliveredList.length})` },
             ] as const
           ).map((t) => (
             <button
@@ -421,6 +432,11 @@ export function DeliveryDashboardClient({
                       )}
                       {ord.statusLabel}
                     </span>
+                    {Boolean(ord.openIssueCount) && (
+                      <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                        {ord.openIssueCount} Open Issue{ord.openIssueCount! > 1 ? "s" : ""}
+                      </span>
+                    )}
                   </div>
                   <h3 className="mt-2 flex items-center gap-1.5 text-base font-bold text-zinc-900">
                     <Package className="h-4 w-4 text-emerald-600" />

@@ -61,27 +61,31 @@ export const ORDER_STATUS_STYLES: Record<
     badgeClass: "bg-sky-50 text-sky-700 border-sky-200",
   },
   PICKUP_ASSIGNED: {
-    label: "Pickup Assigned",
+    label: "Assigned",
     badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-200",
   },
   PICKUP_VERIFICATION_PENDING: {
-    label: "Pickup Verify Pending",
+    label: "Pickup Pending",
     badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
   },
   COLLECTED: {
-    label: "Collected",
+    label: "Picked Up",
     badgeClass: "bg-violet-50 text-violet-700 border-violet-200",
   },
   HANDOVER_PENDING: {
-    label: "Handover Pending",
+    label: "In Transit",
     badgeClass: "bg-orange-50 text-orange-700 border-orange-200",
   },
   COMPLETED: {
-    label: "Completed",
+    label: "Delivered",
     badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  FAILED: {
+    label: "Delivery Failed",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
   },
   CANCELLED: {
     label: "Cancelled",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+    badgeClass: "bg-zinc-100 text-zinc-700 border-zinc-300",
   },
 };
