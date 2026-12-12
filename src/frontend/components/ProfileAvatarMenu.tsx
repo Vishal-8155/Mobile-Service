@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Award,
@@ -39,6 +39,9 @@ export function ProfileAvatarMenu({
   redirectTo?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isOnProfilePage =
+    pathname === "/account" || Boolean(pathname?.startsWith("/account/"));
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -97,16 +100,18 @@ export function ProfileAvatarMenu({
             </p>
           </div>
 
-          <div className="pt-1.5">
-            <Link
-              href="/account"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
-            >
-              <User className="h-3.5 w-3.5 text-zinc-500" />
-              Profile
-            </Link>
-          </div>
+          {!isOnProfilePage && (
+            <div className="pt-1.5">
+              <Link
+                href="/account"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+              >
+                <User className="h-3.5 w-3.5 text-zinc-500" />
+                Profile
+              </Link>
+            </div>
+          )}
 
           {showNavLinks && (
             <div className="space-y-0.5 border-b border-zinc-100 py-1.5 md:hidden">
