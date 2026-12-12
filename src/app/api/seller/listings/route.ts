@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDealerUnlockedApi, verifyPassword } from "@/backend/lib/auth";
 import { slugify } from "@/backend/lib/format";
@@ -176,5 +177,6 @@ export async function POST(req: Request) {
     });
   }
 
+  revalidatePath("/admin/listings");
   return NextResponse.json({ product }, { status: 201 });
 }

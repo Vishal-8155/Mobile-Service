@@ -56,8 +56,9 @@ export const listingSchema = z.object({
     .min(1, "At least 1 image is required")
     .max(10, "Maximum 10 images allowed"),
   videos: z
-    .array(z.string().trim().min(1))
-    .max(2, "Maximum 2 videos allowed")
+    .array(z.string().trim())
+    .transform((arr) => arr.filter(Boolean))
+    .pipe(z.array(z.string().min(1)).max(2, "Maximum 2 videos allowed"))
     .optional()
     .default([]),
 });

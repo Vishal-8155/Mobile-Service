@@ -224,7 +224,7 @@ export function SellForm({
           description,
           specifications: specifications.trim() || undefined,
           images,
-          videos,
+          videos: videos.map((v) => v.trim()).filter(Boolean),
         }),
       });
       const json = await res.json();

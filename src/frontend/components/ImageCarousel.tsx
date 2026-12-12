@@ -23,6 +23,7 @@ export function ImageCarousel({
 }) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [failedVideos, setFailedVideos] = useState<string[]>([]);
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
 
@@ -303,29 +304,41 @@ export function ImageCarousel({
         </div>
       )}
 
-      {videos.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-zinc-700">
-            Device Inspection Video{videos.length > 1 ? "s" : ""} ({videos.length})
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {videos.map((vUrl, idx) => (
-              <div
-                key={`${vUrl}-${idx}`}
-                className="overflow-hidden rounded-2xl border border-zinc-200 bg-black"
-              >
-                <video
-                  src={vUrl}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="aspect-video w-full object-contain"
-                />
-              </div>
-            ))}
+      {(() => {
+        const visibleVideos = (videos || [])
+          .map((v) => v.trim())
+          .filter((v) => Boolean(v) && !failedVideos.includes(v));
+        if (visibleVideos.length === 0) return null;
+        return (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-zinc-700">
+              Device Inspection Video{visibleVideos.length > 1 ? "s" : ""} (
+              {visibleVideos.length})
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {visibleVideos.map((vUrl, idx) => (
+                <div
+                  key={`${vUrl}-${idx}`}
+                  className="overflow-hidden rounded-2xl border border-zinc-200 bg-black"
+                >
+                  <video
+                    src={vUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    onError={() =>
+                      setFailedVideos((prev) =>
+                        prev.includes(vUrl) ? prev : [...prev, vUrl]
+                      )
+                    }
+                    className="aspect-video w-full object-contain"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {lightboxOpen && (
         <div

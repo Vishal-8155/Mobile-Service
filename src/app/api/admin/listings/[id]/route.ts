@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
@@ -142,6 +143,10 @@ export async function PATCH(
       link: "/account",
     },
   });
+
+  revalidatePath("/");
+  revalidatePath("/mobiles");
+  revalidatePath("/admin/listings");
 
   return NextResponse.json({ product: updated });
 }

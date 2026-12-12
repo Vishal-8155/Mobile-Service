@@ -74,7 +74,12 @@ export default async function CustomerDisplayProductPage({
       : Promise.resolve([]),
   ]);
 
-  if (!product || product.status === "ARCHIVED") {
+  if (
+    !product ||
+    product.status === "ARCHIVED" ||
+    product.status === "PENDING_VERIFICATION" ||
+    product.status === "REJECTED"
+  ) {
     notFound();
   }
 

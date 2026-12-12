@@ -74,6 +74,14 @@ export default async function ProductDetailPage({
   }
 
   const isOwner = product.sellerId === user.id;
+  const canViewUnpublished = isOwner || isAdminRole(user.accountType);
+  if (
+    (product.status === "PENDING_VERIFICATION" ||
+      product.status === "REJECTED") &&
+    !canViewUnpublished
+  ) {
+    notFound();
+  }
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
 
   return (
