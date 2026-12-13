@@ -6,9 +6,11 @@ import { LogOut } from "lucide-react";
 
 export function LogoutButton({
   redirectTo = "/login",
+  portal: explicitPortal,
   className = "",
 }: {
   redirectTo?: string;
+  portal?: "user" | "admin" | "delivery" | "shop";
   className?: string;
 }) {
   const router = useRouter();
@@ -17,11 +19,15 @@ export function LogoutButton({
   async function handleLogout() {
     setLoading(true);
     try {
-      const portal = redirectTo.startsWith("/admin")
-        ? "admin"
-        : redirectTo.startsWith("/delivery")
-          ? "delivery"
-          : "user";
+      const portal =
+        explicitPortal ??
+        (redirectTo.startsWith("/admin")
+          ? "admin"
+          : redirectTo.startsWith("/delivery")
+            ? "delivery"
+            : redirectTo.startsWith("/shop")
+              ? "shop"
+              : "user");
       await fetch("/api/auth/logout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

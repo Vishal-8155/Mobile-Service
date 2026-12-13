@@ -29,7 +29,7 @@ export function LoginForm({
   portal = "user",
   dark = false,
 }: {
-  portal?: "user" | "admin" | "delivery";
+  portal?: "user" | "admin" | "delivery" | "shop";
   dark?: boolean;
 }) {
   const router = useRouter();
@@ -116,6 +116,8 @@ export function LoginForm({
         router.push("/admin");
       } else if (portal === "delivery") {
         router.push("/delivery");
+      } else if (portal === "shop") {
+        router.push("/shop");
       } else if (json.needsWelcome) {
         router.push("/welcome");
       } else {

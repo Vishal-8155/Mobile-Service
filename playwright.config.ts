@@ -21,16 +21,28 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'setup',
+      testMatch: /.*\.setup\.ts/,
+      teardown: 'cleanup',
+    },
+    {
       name: 'mobile-chromium',
       use: { ...devices['Pixel 5'], viewport: { width: 360, height: 800 } },
+      dependencies: ['setup'],
     },
     {
       name: 'desktop-chromium',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+      dependencies: ['setup'],
     },
     {
       name: 'mobile-webkit',
       use: { ...devices['iPhone 12'], viewport: { width: 390, height: 844 } },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'cleanup',
+      testMatch: /.*\.teardown\.ts/,
     },
   ],
   webServer: {
@@ -39,7 +51,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
     env: {
-      NODE_ENV: 'production',
+      NODE_ENV: 'development',
     },
   },
   expect: {

@@ -19,10 +19,11 @@ export function assertPortalPageEnabled(portal: AppPortal): void {
   }
 }
 
-export type AuthPortal = "user" | "admin" | "delivery";
+export type AuthPortal = "user" | "admin" | "delivery" | "shop";
 export const SESSION_COOKIE_NAME = "ms_session";
 export const ADMIN_SESSION_COOKIE_NAME = "ms_admin_session";
 export const DELIVERY_SESSION_COOKIE_NAME = "ms_delivery_session";
+export const SHOP_SESSION_COOKIE_NAME = "ms_shop_session";
 export const DEALER_UNLOCKED_COOKIE_NAME = "trade_dealer_unlocked";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 const DEALER_UNLOCK_TTL_SECONDS = 12 * 60 * 60;
@@ -30,6 +31,7 @@ const DEALER_UNLOCK_TTL_SECONDS = 12 * 60 * 60;
 export function getCookieNameForPortal(portal: AuthPortal): string {
   if (portal === "admin") return ADMIN_SESSION_COOKIE_NAME;
   if (portal === "delivery") return DELIVERY_SESSION_COOKIE_NAME;
+  if (portal === "shop") return SHOP_SESSION_COOKIE_NAME;
   return SESSION_COOKIE_NAME;
 }
 
@@ -197,7 +199,12 @@ export async function clearSessionCookie(portal?: AuthPortal) {
   const cookieStore = await cookies();
   const names = portal
     ? [getCookieNameForPortal(portal)]
-    : [SESSION_COOKIE_NAME, ADMIN_SESSION_COOKIE_NAME, DELIVERY_SESSION_COOKIE_NAME];
+    : [
+        SESSION_COOKIE_NAME,
+        ADMIN_SESSION_COOKIE_NAME,
+        DELIVERY_SESSION_COOKIE_NAME,
+        SHOP_SESSION_COOKIE_NAME,
+      ];
   for (const name of names) {
     cookieStore.set(name, "", {
       httpOnly: true,
@@ -513,6 +520,41 @@ export async function requireDeliveryPage(): Promise<CurrentUser> {
   return user;
 }
 
+export async function requireShopApi(): Promise<
+  { user: CurrentUser; error?: never } | { user?: never; error: NextResponse }
+> {
+  if (!isPortalEnabled("shop")) {
+    return { error: portalNotFoundJsonResponse() };
+  }
+  const user = await getCurrentUser("shop");
+  if (!user) {
+    return {
+      error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+  if (!isAdminRole(user.accountType)) {
+    return {
+      error: NextResponse.json(
+        {
+          error:
+            "Forbidden: Company Shop portal requires an Admin or Super Admin account. Please sign in at /shop/login.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+  return { user };
+}
+
+export async function requireShopPage(): Promise<CurrentUser> {
+  assertPortalPageEnabled("shop");
+  const user = await getCurrentUser("shop");
+  if (!user || !isAdminRole(user.accountType)) {
+    redirect("/shop/login");
+  }
+  return user;
+}
+
 /**
  * Resolves the caller across whichever enabled portals accept a shared route
  * (/api/upload, /api/notifications) without returning a misleading 404 from a
@@ -543,6 +585,12 @@ export async function requireAnyPortalApi(options?: {
     const adminAuth = await requireAdminApi();
     if (!adminAuth.error) return adminAuth;
     lastError = lastError ?? adminAuth.error;
+  }
+
+  if (isPortalEnabled("shop")) {
+    const shopAuth = await requireShopApi();
+    if (!shopAuth.error) return shopAuth;
+    lastError = lastError ?? shopAuth.error;
   }
 
   return {

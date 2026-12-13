@@ -2,8 +2,8 @@
 
 A plain-English, visual guide to how **TRADe** works today, every room inside it (Storefront, Dealer Portal, **Delivery Portal**, and Admin Control Room), and which pieces run in Vercel, Supabase, and AWS.
 
-> **Current Status (`2026-12-11`):**
-> - **Codebase & 3-Portal Split (`PORTAL_MODE`):** Supports isolating **Customer/Dealer Marketplace (`marketplace`)**, **Admin Ops (`admin`)**, and **Delivery Rider PWA (`delivery`)** as 3 separate Vercel projects from this single repo (`PORTAL_MODE=all` remains default locally), backed by dual-layer guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, and `scripts/vercel-ignore.mjs`. Pushed to branch `audit/pre-launch`.
+> **Current Status (`2026-12-13`):**
+> - **Codebase & 4-Portal Split (`PORTAL_MODE`):** Supports isolating **Customer/Dealer Marketplace (`marketplace`)**, **Admin Ops (`admin`)**, **Delivery Rider PWA (`delivery`)**, and **Company Shop (`shop` at `https://trade-mobiles-shop.vercel.app`)** as 4 separate Vercel projects from this single repo (`PORTAL_MODE=all` remains default locally), backed by dual-layer guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, and `scripts/vercel-ignore.mjs`.
 > - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com` + S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn` + 3 `arm64` Lambdas + EventBridge 12h scheduler), configured for comma-separated `appOrigins` CORS. Interactive DB APIs stay on **Vercel `bom1` (Mumbai)** next to Supabase Mumbai (`~2 ms`) rather than bouncing through Sydney (`~153 ms/RTT`).
 > - **Local Workspace (`localhost:3000`):** Synced with the 4 active phone listings (`27` photos) from Supabase on offline PGlite (`127.0.0.1:5432`).
 > - **Live 3-Portal Vercel Deployment (`vishals-projects-55e6dc64`, Mumbai `bom1`):** All 3 Vercel projects (`trade-mobiles` / `marketplace` at `trade-mobiles.vercel.app`, `trade-admin` / `admin` at `trade-mobiles-admin.vercel.app`, `trade-rider` / `delivery` at `trade-mobiles-rider.vercel.app`) are configured with all 21 env vars, `scripts/vercel-ignore.mjs`, and live on `main`; AWS `TradeBackendStack` S3, HTTP API, and Lambda CORS origins are live for all portal and preview domains; Supabase additive schema updates (`0008`/`0009`) are applied.
@@ -24,10 +24,12 @@ flowchart LR
     ShopUsers["Shop Owners & Walk-in Buyers"] --> WebShop["Site 1: Marketplace (PORTAL_MODE=marketplace)"]
     AdminUsers["Owner & Super Admins"] --> WebAdmin["Site 2: Admin Ops (PORTAL_MODE=admin)"]
     RiderUsers["Delivery Partners"] --> WebRider["Site 3: Rider PWA (PORTAL_MODE=delivery)"]
+    AdminUsers --> WebCompanyShop["Site 4: Company Shop (PORTAL_MODE=shop)"]
 
     WebShop --> DB["Saved Records Database (Supabase Mumbai ~2ms)"]
     WebAdmin --> DB
     WebRider --> DB
+    WebCompanyShop --> DB
 
     ShopUsers -->|"Direct Presigned Upload"| S3["Photo Vault (AWS S3 ap-southeast-2)"]
     AdminUsers -->|"Direct Presigned Upload"| S3
@@ -69,6 +71,7 @@ flowchart TD
     Gate -->|"Delivery Partner (ms_delivery_session)"| Delivery["3. Delivery Portal (/delivery, /delivery/orders, /delivery/profile)"]
 
     Gate -->|"Admin / Super Admin (ms_admin_session)"| Admin["4. Admin Control Room (/admin)"]
+    Gate -->|"Admin / Super Admin (ms_shop_session)"| CompanyShop["5. Company Shop (/shop — Inventory & Pickup OTPs)"]
     Admin -->|"Owner role only"| Super["Owner Controls (/admin/reports & /admin/super-admins)"]
 ```
 
@@ -77,6 +80,7 @@ flowchart TD
 2. **Dealer Portal (`/mobiles`, `/sell`, `/orders`, `/account`, `/rewards`):** Protected by a **Portal PIN** and an active **yearly subscription** (`Rs. 1,999`). Lets verified shops search live catalog inventory (`/api/catalog/search`), buy/sell phones (using pre-filled device specs, up to 10 photos + up to 2 device inspection videos, and optional bill number), pin their shop location on a map, track buys/sales with placed/delivered durations, request cancellations/returns, receive live bell + sound alerts, and track progress toward **Rewards** (e.g., 100 completed buys unlocks a Business Tablet). Use mobile-compact cards, real vector brand logos, and a bottom navigation bar on phones.
 3. **Delivery Portal (`/delivery`, `/delivery/orders/[id]`, `/delivery/profile`):** Mobile-friendly workspace with KPI counters (**Assigned**, **Pending Pickups**, **In Transit**, **Completed**, **Failed**) where riders toggle **Online / Offline**, accept assigned pickups, mark **In Transit**, report **Delivery Issues** (and optionally mark Failed), navigate to Seller and Buyer shops, collect COD, verify **Pickup / Handover / Return OTPs**, and manage KYC profiles.
 4. **Admin Control Room (`/admin`):** Forest-green sidebar on desktop and mobile bottom navigation/card layouts for managing shops & subscriptions, monitoring **Rider Fleet Statistics** & onboarding/editing/deactivating/resetting credentials for delivery partners (`/admin/delivery`), viewing **Recent Admin Activity** (`/admin/activity`), viewing rider-wise status tabs, resolving reported delivery issues, recovering/reassigning failed deliveries, approving/creating/editing phone listings (photos + videos), reviewing returns, and tracking live OTP orders (`/admin/tracking`). **Super Admins (`OWNER`)** also get revenue/profit split reports (`/admin/reports`), admin account management (`/admin/super-admins`), and an Owner-only **Clean Inventory** reset tool (`/api/admin/clean-inventory`) for clearing test data before going live.
+5. **Company Shop Portal (`/shop`, `https://trade-mobiles-shop.vercel.app`):** Dedicated storefront for Admins & Super Admins (`ms_shop_session`) backed by the shared `trade_company_shop` store identity. Lists company-owned phones (photos + videos) directly into the main Marketplace, manages pickup address/phone/Google Maps location (`/shop/profile`), and displays the **6-digit Seller Pickup OTP** (`/shop` and `/shop/orders/[id]`) when a Delivery Partner arrives to collect a sold company phone.
 
 ### Behind-the-Scenes Helpers
 - **First-Time Legal & Consent (`/welcome`, `/privacy`, `/terms`, `/policies/*`):** New shop owners review draft Terms, Privacy Notice (DPDP), Return Policy, and IMEI Policy with unbundled consent + 18+ confirmation logged in `ConsentLog`.
