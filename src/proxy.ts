@@ -5,14 +5,12 @@ import { getPortalMode, resolvePortalRoute } from "@/backend/lib/portal-mode";
 const SESSION_COOKIE = "ms_session";
 const ADMIN_SESSION_COOKIE = "ms_admin_session";
 const DELIVERY_SESSION_COOKIE = "ms_delivery_session";
-const SHOP_SESSION_COOKIE = "ms_shop_session";
 
 function isPublicPagePath(pathname: string): boolean {
   return (
     pathname === "/login" ||
     pathname === "/admin/login" ||
     pathname === "/delivery/login" ||
-    pathname === "/shop/login" ||
     pathname === "/privacy" ||
     pathname === "/terms" ||
     pathname.startsWith("/policies/")
@@ -34,13 +32,11 @@ export function proxy(request: NextRequest) {
   const hasUser = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
   const hasAdmin = Boolean(request.cookies.get(ADMIN_SESSION_COOKIE)?.value);
   const hasDelivery = Boolean(request.cookies.get(DELIVERY_SESSION_COOKIE)?.value);
-  const hasShop = Boolean(request.cookies.get(SHOP_SESSION_COOKIE)?.value);
 
   if (decision.action === "redirect") {
     let target = decision.target;
     if (target === "/admin" && !hasAdmin) target = "/admin/login";
     if (target === "/delivery" && !hasDelivery) target = "/delivery/login";
-    if (target === "/shop" && !hasShop) target = "/shop/login";
     return NextResponse.redirect(new URL(target, request.url));
   }
 
@@ -63,13 +59,6 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith("/delivery")) {
     if (!hasDelivery) {
       return NextResponse.redirect(new URL("/delivery/login", request.url));
-    }
-    return NextResponse.next();
-  }
-
-  if (pathname.startsWith("/shop")) {
-    if (!hasShop) {
-      return NextResponse.redirect(new URL("/shop/login", request.url));
     }
     return NextResponse.next();
   }

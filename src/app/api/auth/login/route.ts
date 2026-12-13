@@ -17,7 +17,7 @@ import { verifyTurnstileToken } from "@/backend/lib/turnstile";
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Username is required"),
   password: z.string().min(1, "Password is required"),
-  portal: z.enum(["user", "admin", "delivery", "shop"]).optional().default("user"),
+  portal: z.enum(["user", "admin", "delivery"]).optional().default("user"),
   turnstileToken: z.string().trim().optional(),
 });
 
@@ -95,13 +95,6 @@ export async function POST(req: Request) {
   if (portal === "admin" && !isAdminRole(user.accountType)) {
     return NextResponse.json(
       { error: "Admin portal requires an Owner or Super Admin account." },
-      { status: 403 }
-    );
-  }
-
-  if (portal === "shop" && !isAdminRole(user.accountType)) {
-    return NextResponse.json(
-      { error: "Company Shop portal requires an Admin or Super Admin account." },
       { status: 403 }
     );
   }

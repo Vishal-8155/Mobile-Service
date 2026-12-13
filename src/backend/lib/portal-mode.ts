@@ -1,14 +1,14 @@
 import type { MetadataRoute } from "next";
 
-export type PortalMode = "all" | "marketplace" | "admin" | "delivery" | "shop";
-export type AppPortal = "user" | "admin" | "delivery" | "shop";
+export type PortalMode = "all" | "marketplace" | "admin" | "delivery";
+export type AppPortal = "user" | "admin" | "delivery";
 
 export type PortalRouteDecision =
   | { action: "allow"; portal: AppPortal | "shared" }
   | { action: "redirect"; target: string; portal: AppPortal }
   | { action: "not_found"; portal: AppPortal };
 
-const VALID_MODES = new Set<PortalMode>(["all", "marketplace", "admin", "delivery", "shop"]);
+const VALID_MODES = new Set<PortalMode>(["all", "marketplace", "admin", "delivery"]);
 
 const SHARED_EXACT_OR_PREFIX_PATHS = [
   "/privacy",
@@ -27,7 +27,6 @@ const SHARED_EXACT_OR_PREFIX_PATHS = [
 
 const ADMIN_PREFIXES = ["/admin", "/api/admin", "/api/openapi.json"];
 const DELIVERY_PREFIXES = ["/delivery", "/api/delivery", "/api/push"];
-const SHOP_PREFIXES = ["/shop", "/api/shop"];
 
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -88,9 +87,6 @@ export function resolvePortalRoute(
     if (mode === "delivery") {
       return { action: "redirect", target: "/delivery", portal: "delivery" };
     }
-    if (mode === "shop") {
-      return { action: "redirect", target: "/shop", portal: "shop" };
-    }
     return { action: "allow", portal: "user" };
   }
 
@@ -108,12 +104,6 @@ export function resolvePortalRoute(
     return isPortalEnabled("delivery", mode)
       ? { action: "allow", portal: "delivery" }
       : { action: "not_found", portal: "delivery" };
-  }
-
-  if (SHOP_PREFIXES.some((prefix) => matchesPrefix(pathname, prefix))) {
-    return isPortalEnabled("shop", mode)
-      ? { action: "allow", portal: "shop" }
-      : { action: "not_found", portal: "shop" };
   }
 
   // All remaining routes (Display, Shopper catalog, Sell, Orders, Rewards, Account, /login, /welcome, user APIs)
@@ -139,13 +129,6 @@ export function getPortalMetadata(mode: PortalMode = getPortalMode()): {
       titleDefault: "TRADe Rider",
       titleTemplate: "%s | TRADe Rider",
       description: "Delivery partner pickup, OTP, and payout console for TRADe.",
-    };
-  }
-  if (mode === "shop") {
-    return {
-      titleDefault: "TRADe Company Shop",
-      titleTemplate: "%s | TRADe Company Shop",
-      description: "Company store inventory and pickup OTP dispatch console for TRADe.",
     };
   }
   return {
@@ -191,20 +174,6 @@ export function buildManifestForMode(
       display: "browser",
       background_color: "#fafafa",
       theme_color: "#09090b",
-      icons,
-    };
-  }
-
-  if (mode === "shop") {
-    return {
-      name: "TRADe Company Shop",
-      short_name: "TRADe Shop",
-      description: "Company store inventory and pickup OTP dispatch console for TRADe.",
-      start_url: "/shop",
-      scope: "/shop",
-      display: "standalone",
-      background_color: "#fafafa",
-      theme_color: "#059669",
       icons,
     };
   }

@@ -8,8 +8,7 @@ export async function POST(req: Request) {
     if (
       body?.portal === "user" ||
       body?.portal === "admin" ||
-      body?.portal === "delivery" ||
-      body?.portal === "shop"
+      body?.portal === "delivery"
     ) {
       portal = body.portal;
     }

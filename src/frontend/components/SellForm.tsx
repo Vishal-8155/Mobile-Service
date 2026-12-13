@@ -55,13 +55,11 @@ export function SellForm({
 }: {
   brands: BrandOption[];
   initialListing?: InitialListingData;
-  mode?: "seller" | "admin" | "shop";
+  mode?: "seller" | "admin";
 }) {
   const router = useRouter();
   const isEdit = Boolean(initialListing);
   const isAdminMode = mode === "admin";
-  const isShopMode = mode === "shop";
-  const isInternalMode = isAdminMode || isShopMode;
   const [brandId, setBrandId] = useState(
     initialListing?.brandId || brands[0]?.id || ""
   );
@@ -198,13 +196,9 @@ export function SellForm({
         ? initialListing
           ? `/api/admin/listings/${initialListing.id}`
           : "/api/admin/listings"
-        : isShopMode
-          ? initialListing
-            ? `/api/shop/listings/${initialListing.id}`
-            : "/api/shop/listings"
-          : initialListing
-            ? `/api/seller/listings/${initialListing.id}`
-            : "/api/seller/listings";
+        : initialListing
+          ? `/api/seller/listings/${initialListing.id}`
+          : "/api/seller/listings";
       const method = initialListing ? "PATCH" : "POST";
 
       const res = await fetch(endpoint, {
@@ -244,11 +238,9 @@ export function SellForm({
       router.push(
         isAdminMode
           ? "/admin/listings"
-          : isShopMode
-            ? "/shop/listings"
-            : isEdit
-              ? `/product/${json.product.slug}`
-              : "/account"
+          : isEdit
+            ? `/product/${json.product.slug}`
+            : "/account"
       );
       router.refresh();
     } catch {
@@ -556,7 +548,7 @@ export function SellForm({
             placeholder="e.g. 45000"
             className="input"
           />
-          {!isInternalMode && Number(price) >= 500 && (
+          {!isAdminMode && Number(price) >= 500 && (
             <p className="mt-1.5 text-xs text-zinc-600">
               Seller Receivable after deductions (-{formatINR(PLATFORM_FEE)} Platform Fee):{" "}
               <strong className="text-emerald-700">
@@ -596,7 +588,7 @@ export function SellForm({
           </div>
         )}
 
-        {!isEdit && !isInternalMode && (
+        {!isEdit && !isAdminMode && (
           <div className="sm:col-span-2">
             <label className="mb-1.5 block text-xs font-medium text-zinc-700">
               Portal PIN (required if PIN is enabled)

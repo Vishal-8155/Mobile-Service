@@ -176,7 +176,7 @@ test("resolvePortalRoute: isolates marketplace, admin, delivery, shared, and roo
     "/api/specs",
     "/api/cron/subscriptions",
   ];
-  for (const mode of ["all", "marketplace", "admin", "delivery", "shop"] as const) {
+  for (const mode of ["all", "marketplace", "admin", "delivery"] as const) {
     for (const pathname of sharedPaths) {
       assert.equal(
         resolvePortalRoute(pathname, mode).action,
@@ -191,28 +191,11 @@ test("buildManifestForMode & getPortalMetadata & buildContentSecurityPolicy tail
   assert.equal(getPortalMetadata("marketplace").titleDefault, "TRADe - Refurbished Smartphones");
   assert.equal(getPortalMetadata("admin").titleDefault, "TRADe Admin");
   assert.equal(getPortalMetadata("delivery").titleDefault, "TRADe Rider");
-  assert.equal(getPortalMetadata("shop").titleDefault, "TRADe Company Shop");
 
   assert.equal(buildManifestForMode("delivery").start_url, "/delivery");
   assert.equal(buildManifestForMode("delivery").display, "standalone");
   assert.equal(buildManifestForMode("admin").display, "browser");
-  assert.equal(buildManifestForMode("shop").start_url, "/shop");
   assert.equal(buildManifestForMode("marketplace").start_url, "/");
-
-  assert.equal(isPortalEnabled("shop", "shop"), true);
-  assert.equal(isPortalEnabled("shop", "marketplace"), false);
-  assert.equal(isPortalEnabled("shop", "admin"), false);
-  assert.equal(isPortalEnabled("shop", "delivery"), false);
-  assert.deepEqual(resolvePortalRoute("/", "shop"), {
-    action: "redirect",
-    target: "/shop",
-    portal: "shop",
-  });
-  assert.equal(resolvePortalRoute("/shop/listings", "shop").action, "allow");
-  assert.equal(resolvePortalRoute("/shop", "marketplace").action, "not_found");
-  assert.equal(resolvePortalRoute("/admin", "shop").action, "not_found");
-  assert.equal(resolvePortalRoute("/delivery", "shop").action, "not_found");
-  assert.equal(resolvePortalRoute("/mobiles", "shop").action, "not_found");
 
   assert.match(buildContentSecurityPolicy("admin"), /worker-src 'none'/);
   assert.match(buildContentSecurityPolicy("delivery"), /worker-src 'self'/);
