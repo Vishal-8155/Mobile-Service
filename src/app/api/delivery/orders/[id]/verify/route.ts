@@ -6,7 +6,7 @@ import {
   encryptOtp,
   generateOtpCode,
   getClientIp,
-  verifyOtpCode,
+  verifyOtpCodeDetailed,
 } from "@/backend/lib/security";
 import { SELLER_HOLD_DAYS } from "@/backend/lib/order-ledger";
 
@@ -108,8 +108,17 @@ export async function POST(
       );
     }
 
-    const isMatch = verifyOtpCode(otp, order.pickupOtpEnc);
-    if (!isMatch) {
+    const otpStatus = verifyOtpCodeDetailed(otp, order.pickupOtpEnc);
+    if (otpStatus === "DECRYPT_ERROR") {
+      return NextResponse.json(
+        {
+          error:
+            "Pickup OTP could not be decrypted (portal encryption key mismatch). Ensure OTP_SECRET or AUTH_SECRET matches across portals, or ask admin to regenerate.",
+        },
+        { status: 409 }
+      );
+    }
+    if (otpStatus === "MISMATCH") {
       const claim = await prisma.order.updateMany({
         where: { id: order.id, pickupOtpAttempts: { lt: 5 } },
         data: { pickupOtpAttempts: { increment: 1 } },
@@ -246,8 +255,17 @@ export async function POST(
     );
   }
 
-  const isMatch = verifyOtpCode(otp, order.handoverOtpEnc);
-  if (!isMatch) {
+  const otpStatus = verifyOtpCodeDetailed(otp, order.handoverOtpEnc);
+  if (otpStatus === "DECRYPT_ERROR") {
+    return NextResponse.json(
+      {
+        error:
+          "Handover OTP could not be decrypted (portal encryption key mismatch). Ensure OTP_SECRET or AUTH_SECRET matches across portals, or ask admin to regenerate.",
+      },
+      { status: 409 }
+    );
+  }
+  if (otpStatus === "MISMATCH") {
     const claim = await prisma.order.updateMany({
       where: { id: order.id, handoverOtpAttempts: { lt: 5 } },
       data: { handoverOtpAttempts: { increment: 1 } },

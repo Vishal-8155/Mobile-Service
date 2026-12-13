@@ -2,12 +2,13 @@ import crypto from "node:crypto";
 
 function getEncryptionKey(): Buffer {
   const secret =
+    process.env.OTP_SECRET ||
     process.env.AUTH_SECRET ||
     (process.env.NODE_ENV !== "production"
       ? "trade-dev-fallback-secret-change-in-prod"
       : "");
   if (!secret) {
-    throw new Error("AUTH_SECRET environment variable is required.");
+    throw new Error("AUTH_SECRET (or OTP_SECRET) environment variable is required.");
   }
   return crypto.createHash("sha256").update(secret).digest();
 }
@@ -50,16 +51,26 @@ export function safeDecryptOtp(payload: string | null | undefined): string | nul
   }
 }
 
-export function verifyOtpCode(input: string, encryptedPayload: string): boolean {
+export type OtpVerificationStatus = "MATCH" | "MISMATCH" | "DECRYPT_ERROR";
+
+export function verifyOtpCodeDetailed(
+  input: string,
+  encryptedPayload: string
+): OtpVerificationStatus {
+  let expected: string;
   try {
-    const expected = decryptOtp(encryptedPayload);
-    const a = Buffer.from(input.trim(), "utf8");
-    const b = Buffer.from(expected, "utf8");
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
+    expected = decryptOtp(encryptedPayload);
   } catch {
-    return false;
+    return "DECRYPT_ERROR";
   }
+  const a = Buffer.from(input.trim(), "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return "MISMATCH";
+  return crypto.timingSafeEqual(a, b) ? "MATCH" : "MISMATCH";
+}
+
+export function verifyOtpCode(input: string, encryptedPayload: string): boolean {
+  return verifyOtpCodeDetailed(input, encryptedPayload) === "MATCH";
 }
 
 export function generateSecurePassword(length = 12): string {
