@@ -251,7 +251,7 @@ export async function POST(req: Request) {
   const start = data.startDate ? new Date(data.startDate) : new Date();
   const validStart = Number.isNaN(start.getTime()) ? new Date() : start;
   const expiry = subscriptionExpiry(validStart, SUBSCRIPTION_DAYS);
-  const amount = data.amount ?? SUBSCRIPTION_PRICE;
+  const amount = data.amount ?? 0;
   const now = new Date();
 
   const created = await prisma.user.create({
@@ -289,7 +289,10 @@ export async function POST(req: Request) {
               amount,
               startDate: validStart,
               expiryDate: expiry,
-              note: `Cash verified by ${auth.user.username} (${data.cashAdminPhone})`,
+              note:
+                amount === 0
+                  ? `1st Month Free Trial activated by ${auth.user.username}`
+                  : `Cash verified by ${auth.user.username} (${data.cashAdminPhone})`,
             },
           },
         },

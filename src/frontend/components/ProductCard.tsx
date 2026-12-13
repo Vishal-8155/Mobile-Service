@@ -57,9 +57,11 @@ export function ProductCard({
         </span>
         <span
           className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs ${
-            (product.networkType || "5G").toUpperCase() === "4G"
-              ? "bg-rose-600"
-              : "bg-[#0142FC]"
+            (product.networkType || "5G").toUpperCase() === "3G"
+              ? "bg-orange-500"
+              : (product.networkType || "5G").toUpperCase() === "4G"
+                ? "bg-rose-600"
+                : "bg-[#0142FC]"
           }`}
         >
           {product.networkType || "5G"}

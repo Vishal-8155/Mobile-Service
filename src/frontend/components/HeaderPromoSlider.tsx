@@ -2,38 +2,104 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ArrowRight, CalendarClock, Sparkles, Tablet } from "lucide-react";
 
 interface BannerSlide {
   id: string;
-  src: string;
-  alt: string;
   href: string;
+  ariaLabel: string;
   bgClass: string;
+  renderContent: () => React.ReactNode;
 }
 
 const BASE_SLIDES: BannerSlide[] = [
   {
     id: "rewards-tablet",
-    src: "/images/banners/banner-rewards-tablet.png",
-    alt: "100 Buy Mobiles — Receive a Business Tablet to Grow Your Mobile Shop",
     href: "/rewards",
-    bgClass: "bg-gradient-to-r from-emerald-950 via-emerald-800 to-emerald-950",
+    ariaLabel: "100 Buy Mobiles — Get a Business Tablet to Grow Your Mobile Shop",
+    bgClass: "bg-gradient-to-r from-[#06231a] via-[#0b4632] to-[#06231a]",
+    renderContent: () => (
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/20 text-amber-300 sm:h-11 sm:w-11">
+            <Tablet className="h-5 w-5 sm:h-6 sm:w-6" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-extrabold tracking-wide text-white sm:text-sm md:text-base">
+              100 BUY MOBILES →{" "}
+              <span className="text-amber-300">GET A BUSINESS TABLET</span>
+            </p>
+            <p className="truncate text-[10px] text-emerald-100/90 sm:text-xs">
+              Business &amp; Marketing Support Tool to Grow Your Mobile Shop
+            </p>
+          </div>
+        </div>
+        <span className="hidden shrink-0 items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200 sm:inline-flex">
+          Track Progress
+          <ArrowRight className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    ),
   },
   {
     id: "membership-offer",
-    src: "/images/banners/banner-membership.png",
-    alt: "First 1 Month Free Membership — From 2nd Month ₹1,000 OFF (₹2,999 → ₹1,999)",
     href: "/account",
-    bgClass: "bg-gradient-to-r from-blue-950 via-blue-800 to-blue-950",
+    ariaLabel:
+      "First 1 Month Free Membership for New Shop Owners — From 2nd Month ₹1,999 (₹1,000 OFF from ₹2,999)",
+    bgClass: "bg-gradient-to-r from-[#081b4b] via-[#0142FC] to-[#081b4b]",
+    renderContent: () => (
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-white/15 text-amber-300 sm:h-11 sm:w-11">
+            <Sparkles className="h-5 w-5 sm:h-6 sm:w-6" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-extrabold tracking-wide text-white sm:text-sm md:text-base">
+              NEW SHOP OWNERS:{" "}
+              <span className="text-amber-300">1ST MONTH FREE MEMBERSHIP</span>
+            </p>
+            <p className="truncate text-[10px] text-blue-100 sm:text-xs">
+              From 2nd Month:{" "}
+              <span className="line-through opacity-75">₹2,999</span>{" "}
+              <strong className="text-white">₹1,999/mo</strong> (₹1,000 OFF)
+            </p>
+          </div>
+        </div>
+        <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0142FC] shadow-xs sm:inline-flex">
+          ₹1,000 OFF Plan
+          <ArrowRight className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    ),
   },
 ];
 
 const MONTHLY_SALE_SLIDE: BannerSlide = {
   id: "monthly-sale",
-  src: "/images/banners/banner-monthly-sale.png",
-  alt: "Monthly Mega Sale (1st to 2nd Sunday) — 50% OFF Delivery (₹99) & Platform Fee (₹125)",
   href: "/mobiles",
-  bgClass: "bg-gradient-to-r from-orange-700 via-orange-600 to-orange-700",
+  ariaLabel:
+    "2nd Sunday Only 1-Day Offer — 50% OFF Delivery (₹99) & Platform Fee (₹125)",
+  bgClass: "bg-gradient-to-r from-orange-700 via-rose-600 to-orange-700",
+  renderContent: () => (
+    <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-200/40 bg-white/15 text-amber-200 sm:h-11 sm:w-11">
+          <CalendarClock className="h-5 w-5 sm:h-6 sm:w-6" />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-xs font-extrabold tracking-wide text-white sm:text-sm md:text-base">
+            MONTHLY MEGA SALE • 50% OFF DELIVERY &amp; PLATFORM FEES
+          </p>
+          <p className="truncate text-[10px] text-orange-50 sm:text-xs">
+            Delivery ₹99 • Platform Fee ₹125 • Valid Today Only (2nd Sunday)
+          </p>
+        </div>
+      </div>
+      <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1 text-xs font-extrabold text-orange-700 shadow-xs sm:inline-flex">
+        2ND SUNDAY • 1-DAY OFFER
+      </span>
+    </div>
+  ),
 };
 
 export function HeaderPromoSlider({
@@ -51,7 +117,7 @@ export function HeaderPromoSlider({
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 10000);
+    }, 8000);
     return () => clearInterval(timer);
   }, [slides.length]);
 
@@ -69,14 +135,10 @@ export function HeaderPromoSlider({
           <Link
             key={slide.id}
             href={slide.href}
-            className={`relative flex w-full shrink-0 items-center justify-center overflow-hidden ${slide.bgClass}`}
+            aria-label={slide.ariaLabel}
+            className={`relative flex w-full shrink-0 items-center ${slide.bgClass}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={slide.src}
-              alt={slide.alt}
-              className="mx-auto h-auto max-h-20 w-auto max-w-full object-contain sm:max-h-24 md:max-h-28 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
-            />
+            {slide.renderContent()}
           </Link>
         ))}
       </div>
@@ -87,7 +149,7 @@ export function HeaderPromoSlider({
           <button
             key={slide.id}
             type="button"
-            aria-label={`Show banner ${idx + 1}: ${slide.alt}`}
+            aria-label={`Show banner ${idx + 1}: ${slide.ariaLabel}`}
             onClick={() => setActiveIndex(idx)}
             className={`h-1.5 rounded-full transition-all ${
               idx === safeIndex

@@ -121,7 +121,10 @@ export async function getCatalogData(
 ) {
   const q = sp.q?.trim() || "";
   const brandSlug = sp.brand?.trim() || "";
-  const network = sp.network === "4G" || sp.network === "5G" ? sp.network : "";
+  const network =
+    sp.network === "3G" || sp.network === "4G" || sp.network === "5G"
+      ? sp.network
+      : "";
   const storage = sp.storage?.trim() || "";
   const ram = sp.ram?.trim() || "";
   const minPriceNum =
@@ -234,7 +237,14 @@ export async function getCatalogData(
     minPrice: range.minPrice,
     maxPrice: range.maxPrice,
     count: bucketCounts[idx] ?? 0,
-  }));
+  })).filter(
+    (b) =>
+      b.count > 0 ||
+      (minPriceNum !== undefined &&
+        maxPriceNum !== undefined &&
+        b.minPrice === minPriceNum &&
+        b.maxPrice === maxPriceNum)
+  );
 
   const brands: DynamicBrandOption[] = allBrands
     .map((b) => ({

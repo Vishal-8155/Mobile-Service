@@ -222,7 +222,7 @@ export function MobileFilterDropdowns({
           );
         })}
 
-        {(["5G", "4G"] as const).map((net) => {
+        {(["5G", "4G", "3G"] as const).map((net) => {
           const active = filters.network === net;
           return (
             <button
@@ -276,12 +276,13 @@ export function MobileFilterDropdowns({
         )}
 
         <FilterSelect
-          ariaLabel="Filter by 4G/5G and storage"
+          ariaLabel="Filter by 3G/4G/5G and storage"
           value={hidePrice ? filters.network : activeNetStorage}
           options={[
-            { value: "", label: "All 4G/5G" },
+            { value: "", label: "All 3G/4G/5G" },
             { value: hidePrice ? "5G" : "net:5G", label: "5G" },
             { value: hidePrice ? "4G" : "net:4G", label: "4G" },
+            { value: hidePrice ? "3G" : "net:3G", label: "3G" },
             ...(!hidePrice
               ? storageOptions.map((st) => ({ value: `st:${st}`, label: st }))
               : []),

@@ -38,7 +38,7 @@ export function AdminCreateUserForm() {
   const [idProof, setIdProof] = useState("");
   const [address, setAddress] = useState("");
   const [gstNumber, setGstNumber] = useState("");
-  const [amount, setAmount] = useState("1999");
+  const [amount, setAmount] = useState("0");
   const [cashAdminPhone, setCashAdminPhone] = useState("");
   const [cashPin, setCashPin] = useState("");
   const [username, setUsername] = useState("");
@@ -107,7 +107,7 @@ export function AdminCreateUserForm() {
           idProof: idProof.trim() || undefined,
           address: address.trim() || undefined,
           gstNumber: gstNumber.trim() || undefined,
-          amount: Number(amount) || 1999,
+          amount: Number.isFinite(Number(amount)) ? Number(amount) : 0,
           cashAdminPhone,
           cashPin,
           username: username.trim() || undefined,

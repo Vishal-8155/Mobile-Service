@@ -7,6 +7,7 @@ import { resolveProductImageUrl } from "@/backend/lib/phone-images";
 import { formatDateIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { AdminListingDeleteButton } from "@/frontend/components/admin/AdminListingDeleteButton";
+import { AdminListingReviewButton } from "@/frontend/components/admin/AdminListingReviewButton";
 import { AdminListingStatusButton } from "@/frontend/components/admin/AdminListingStatusButton";
 import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
 
@@ -32,8 +33,8 @@ export default async function AdminListingsPage({
       take: PAGE_SIZE,
       include: {
         brand: { select: { name: true } },
-        seller: { select: { id: true, name: true, shopName: true, username: true } },
-        images: { orderBy: { sortOrder: "asc" }, take: 1 },
+        seller: { select: { id: true, name: true, shopName: true, username: true, phone: true } },
+        images: { orderBy: { sortOrder: "asc" } },
       },
     }),
   ]);
@@ -103,6 +104,41 @@ export default async function AdminListingsPage({
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-2.5">
+                    <AdminListingReviewButton
+                      listing={{
+                        id: item.id,
+                        slug: item.slug,
+                        title: item.title,
+                        modelName: item.modelName,
+                        ram: item.ram,
+                        storage: item.storage,
+                        networkType: item.networkType,
+                        usageDuration: item.usageDuration,
+                        buyingDateLabel: item.buyingDate ? formatDateIST(item.buyingDate) : null,
+                        manufacturingDateLabel: item.manufacturingDate
+                          ? formatDateIST(item.manufacturingDate)
+                          : null,
+                        hasBilling: item.hasBilling,
+                        billNumber: item.billNumber,
+                        billingPhoto: item.billingPhoto
+                          ? resolveProductImageUrl(item.billingPhoto, item.slug)
+                          : null,
+                        imeiLast4: item.imeiLast4,
+                        imeiCheckStatus: item.imeiCheckStatus,
+                        verificationNote: item.verificationNote,
+                        price: item.price,
+                        condition: item.condition,
+                        description: item.description,
+                        specifications: item.specifications,
+                        status: item.status,
+                        createdAtLabel: formatDateIST(item.createdAt),
+                        brandName: item.brand.name,
+                        seller: item.seller,
+                        images: item.images.map((img) =>
+                          resolveProductImageUrl(img.url, item.slug)
+                        ),
+                      }}
+                    />
                     <Link
                       href={`/admin/listings/${item.id}/edit`}
                       className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
@@ -203,6 +239,43 @@ export default async function AdminListingsPage({
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <AdminListingReviewButton
+                            listing={{
+                              id: item.id,
+                              slug: item.slug,
+                              title: item.title,
+                              modelName: item.modelName,
+                              ram: item.ram,
+                              storage: item.storage,
+                              networkType: item.networkType,
+                              usageDuration: item.usageDuration,
+                              buyingDateLabel: item.buyingDate
+                                ? formatDateIST(item.buyingDate)
+                                : null,
+                              manufacturingDateLabel: item.manufacturingDate
+                                ? formatDateIST(item.manufacturingDate)
+                                : null,
+                              hasBilling: item.hasBilling,
+                              billNumber: item.billNumber,
+                              billingPhoto: item.billingPhoto
+                                ? resolveProductImageUrl(item.billingPhoto, item.slug)
+                                : null,
+                              imeiLast4: item.imeiLast4,
+                              imeiCheckStatus: item.imeiCheckStatus,
+                              verificationNote: item.verificationNote,
+                              price: item.price,
+                              condition: item.condition,
+                              description: item.description,
+                              specifications: item.specifications,
+                              status: item.status,
+                              createdAtLabel: formatDateIST(item.createdAt),
+                              brandName: item.brand.name,
+                              seller: item.seller,
+                              images: item.images.map((img) =>
+                                resolveProductImageUrl(img.url, item.slug)
+                              ),
+                            }}
+                          />
                           <Link
                             href={`/admin/listings/${item.id}/edit`}
                             className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-50"

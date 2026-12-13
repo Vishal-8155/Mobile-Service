@@ -8,7 +8,7 @@ export const listingSchema = z.object({
   modelName: z.string().trim().min(1, "Model number is required").max(100),
   ram: z.string().trim().min(1, "RAM is required").max(30),
   storage: z.string().trim().min(1, "Storage is required").max(30),
-  networkType: z.enum(["4G", "5G"]).default("5G"),
+  networkType: z.enum(["3G", "4G", "5G"]).default("5G"),
   usageDuration: z.string().trim().min(1, "Phone usage duration is required").max(60),
   buyingDate: z.string().trim().optional().nullable(),
   manufacturingDate: z.string().trim().optional().nullable(),

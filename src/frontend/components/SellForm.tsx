@@ -39,7 +39,7 @@ export interface InitialListingData {
   modelName: string;
   ram: string;
   storage: string;
-  networkType?: "4G" | "5G";
+  networkType?: "3G" | "4G" | "5G";
   price: number;
   condition: string;
   description: string;
@@ -66,7 +66,7 @@ export function SellForm({
   const [modelName, setModelName] = useState(initialListing?.modelName || "");
   const [ram, setRam] = useState(initialListing?.ram || "");
   const [storage, setStorage] = useState(initialListing?.storage || "");
-  const [networkType, setNetworkType] = useState<"4G" | "5G">(
+  const [networkType, setNetworkType] = useState<"3G" | "4G" | "5G">(
     initialListing?.networkType || "5G"
   );
   const [usageDuration, setUsageDuration] = useState("");
@@ -370,11 +370,12 @@ export function SellForm({
           </label>
           <select
             value={networkType}
-            onChange={(e) => setNetworkType(e.target.value as "4G" | "5G")}
+            onChange={(e) => setNetworkType(e.target.value as "3G" | "4G" | "5G")}
             className="input"
           >
             <option value="5G">5G</option>
             <option value="4G">4G</option>
+            <option value="3G">3G</option>
           </select>
         </div>
 
