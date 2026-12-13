@@ -224,7 +224,9 @@ export const getVerifiedSession = cache(
         ? [ADMIN_SESSION_COOKIE_NAME]
         : portal === "delivery"
           ? [DELIVERY_SESSION_COOKIE_NAME]
-          : [SESSION_COOKIE_NAME];
+          : portal === "shop"
+            ? [SHOP_SESSION_COOKIE_NAME]
+            : [SESSION_COOKIE_NAME];
 
     for (const name of candidateNames) {
       const token = cookieStore.get(name)?.value;
@@ -232,6 +234,7 @@ export const getVerifiedSession = cache(
       const verified = await verifySessionToken(token);
       if (!verified) continue;
       if (portal === "admin" && !isAdminRole(verified.accountType)) continue;
+      if (portal === "shop" && !isAdminRole(verified.accountType)) continue;
       if (portal === "delivery" && verified.accountType !== "DELIVERY") continue;
       if (portal === "user" && verified.accountType === "DELIVERY") continue;
       return verified;
