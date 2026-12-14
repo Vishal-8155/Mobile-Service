@@ -69,6 +69,7 @@ export function DeliveryReturnPickupForm({ orderId }: { orderId: string }) {
           title="Live Mobile Condition Photo"
           subtitle="Capture live camera photo of the returned mobile condition"
           facingMode="environment"
+          scope="evidence"
         />
       </div>
 

@@ -10,12 +10,14 @@ export function CameraSelfieCapture({
   title = "Real-Time Face Photo (No Mask)",
   subtitle = "Capture live photo via camera with face clearly visible",
   facingMode = "user",
+  scope = "kyc",
 }: {
   value: string;
   onChange: (url: string) => void;
   title?: string;
   subtitle?: string;
   facingMode?: "user" | "environment";
+  scope?: "kyc" | "evidence" | "catalog";
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -66,7 +68,7 @@ export function CameraSelfieCapture({
     try {
       const { url } = await uploadImageFile(
         new File([blob], filename, { type: "image/jpeg" }),
-        "kyc"
+        scope
       );
       onChange(url);
     } catch (err) {
