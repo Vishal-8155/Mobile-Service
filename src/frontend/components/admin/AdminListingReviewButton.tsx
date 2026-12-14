@@ -101,7 +101,7 @@ export function AdminListingReviewButton({
           setError(null);
           setOpen(true);
         }}
-        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
+        className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
       >
         <Eye className="h-3.5 w-3.5" />
         Review

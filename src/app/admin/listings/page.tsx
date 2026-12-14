@@ -62,10 +62,10 @@ export default async function AdminListingsPage({
           </Link>
         </div>
 
-        {/* Mobile & Tablet Stacked Cards */}
-        <div className="space-y-3 lg:hidden">
+        {/* Mobile & Tablet Cards */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
           {listings.length === 0 ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs text-zinc-500">
+            <div className="col-span-full rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs text-zinc-500">
               No listings in the central catalog yet.
             </div>
           ) : (
@@ -105,7 +105,7 @@ export default async function AdminListingsPage({
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-2.5">
+                  <div className="grid grid-cols-2 gap-1.5 border-t border-zinc-100 pt-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
                     <AdminListingReviewButton
                       listing={{
                         id: item.id,
@@ -143,7 +143,7 @@ export default async function AdminListingsPage({
                     />
                     <Link
                       href={`/admin/listings/${item.id}/edit`}
-                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                      className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
                     >
                       Edit
                     </Link>
@@ -238,8 +238,8 @@ export default async function AdminListingsPage({
                       <td className="px-4 py-3 text-zinc-500">
                         {formatDateIST(item.createdAt)}
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      <td className="w-[1%] whitespace-nowrap px-4 py-3 text-right">
+                        <div className="inline-grid grid-cols-2 gap-1.5 xl:inline-flex xl:flex-nowrap xl:items-center xl:justify-end">
                           <AdminListingReviewButton
                             listing={{
                               id: item.id,
@@ -279,7 +279,7 @@ export default async function AdminListingsPage({
                           />
                           <Link
                             href={`/admin/listings/${item.id}/edit`}
-                            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-50"
+                            className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-50"
                           >
                             Edit
                           </Link>
