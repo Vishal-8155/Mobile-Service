@@ -84,4 +84,4 @@ jobs:
           node-version: "22"
       - name: Build Cloudflare keepalive worker
         working-directory: cloudflare/keepalive
-        run: npm ci && npx tsc --noEmit && npx cf build
+        run: npm ci && npx cf workers types && npx tsc --noEmit && npx cf build
