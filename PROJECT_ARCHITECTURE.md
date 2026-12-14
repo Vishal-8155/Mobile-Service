@@ -4,7 +4,7 @@ A plain-English, visual guide to how **TRADe** works today, every room inside it
 
 > **Current Status (`2026-12-14` on `main` @ `ad6f052`):**
 > - **Codebase & Branches:** `audit/pre-launch` is merged into **`main`** (`e9f01f3` + `ad6f052`) with the **3-Portal Split (`PORTAL_MODE`)**, shared cross-portal `OTP_SECRET` hardening (`dd38c01`), Admin listing review modal, `3G`/4G/5G + dynamic price filters, 2nd-Sunday 1-day Monthly Offer (`8e2e50d`), Rider lifecycle/issue reporting (`edef77c`), video uploads + `/admin/activity` (`1a3ce63`), Playwright E2E suite, and GitHub CI/QA workflows (`c254452`).
-> - **Live 3-Portal Vercel Deployment (`trad-e` / `tradekart1622-7285`, Mumbai `bom1`):** Isolated into 3 Vercel projects from 1 repo—**Marketplace** (`trade-marketplace`, `PORTAL_MODE=marketplace` at `trade-marketplace-psi.vercel.app`), **Admin Ops** (`trade-ops-admin`, `PORTAL_MODE=admin` at `trade-ops-admin.vercel.app`), and **Rider PWA** (`trade-delivery-rider`, `PORTAL_MODE=delivery` at `trade-delivery-rider.vercel.app`)—with dual-layer portal guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, `NEXT_PUBLIC_MARKETPLACE_URL`, and `scripts/vercel-ignore.mjs`. Interactive DB APIs stay in **`bom1` (Mumbai)** next to Supabase Mumbai (`~2 ms`).
+> - **Live 3-Portal Vercel Deployment (`trad-e` / `tradekart1622-7285`, Mumbai `bom1`):** Isolated into 3 Vercel projects from 1 repo—**Marketplace** (`trade-marketplace`, `PORTAL_MODE=marketplace` at `trade-mobiles.vercel.app`), **Admin Ops** (`trade-ops-admin`, `PORTAL_MODE=admin` at `trade-mobiles-admin.vercel.app`), and **Rider PWA** (`trade-delivery-rider`, `PORTAL_MODE=delivery` at `trade-mobiles-rider.vercel.app`)—with dual-layer portal guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, `NEXT_PUBLIC_MARKETPLACE_URL`, and `scripts/vercel-ignore.mjs`. Interactive DB APIs stay in **`bom1` (Mumbai)** next to Supabase Mumbai (`~2 ms`).
 > - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com`, S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn`, 3 `arm64` Lambdas, EventBridge 12h scheduler), with live multi-origin CORS across portal/preview domains. CloudFront CDN (`-c enableCdn=true`) awaits AWS Support verification.
 > - **✅ Database & Automated Checks:** All `11` Prisma migrations (`0001_init`..`0011_product_videos`) are up to date on Supabase Mumbai (`pg_trgm` indexes preserved). On `main`: `tsc --noEmit` passes (`0` errors), `npm run lint` passes (`0` errors), and all `60` unit/integration/security/concurrency tests pass; `tests/e2e/*.spec.ts` covers `327` Playwright specs for local/staging runs.
 > - **Remaining Commercial & Edge Cutover Items:** Manual Vercel WAF block/rate-limit rules (`trade-mobiles` / `trade-admin`), optional custom domains & Upstash Redis (`UPSTASH_REDIS_REST_*`), CloudFront `-c enableCdn=true`, Vercel/Supabase Pro plan upgrades, and human legal/CA/pilot items in [HUMAN_ONLY_CHECKLIST.md](file:///e:/Mobile-Service/audit/HUMAN_ONLY_CHECKLIST.md).
@@ -150,9 +150,9 @@ flowchart TD
     end
 
     subgraph WebApps ["3 Isolated Vercel Sites (Mumbai bom1)"]
-        PublicAndDealer["Site 1: Marketplace + Display (trade-marketplace-psi.vercel.app)"]
-        DeliveryApp["Site 2: Delivery Partner PWA (trade-delivery-rider.vercel.app)"]
-        AdminApp["Site 3: Admin Control Room (trade-ops-admin.vercel.app)"]
+        PublicAndDealer["Site 1: Marketplace + Display (trade-mobiles.vercel.app)"]
+        DeliveryApp["Site 2: Delivery Partner PWA (trade-mobiles-rider.vercel.app)"]
+        AdminApp["Site 3: Admin Control Room (trade-mobiles-admin.vercel.app)"]
     end
 
     PublicAndDealer --> DB
