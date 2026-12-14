@@ -2,16 +2,12 @@
 
 A plain-English, visual guide to how **TRADe** works today, every room inside it (Storefront, Dealer Portal, **Delivery Portal**, and Admin Control Room), and which pieces run in Vercel, Supabase, and AWS.
 
-> **Current Status (`2026-12-11`):**
-> - **Codebase & 3-Portal Split (`PORTAL_MODE`):** Supports isolating **Customer/Dealer Marketplace (`marketplace`)**, **Admin Ops (`admin`)**, and **Delivery Rider PWA (`delivery`)** as 3 separate Vercel projects from this single repo (`PORTAL_MODE=all` remains default locally), backed by dual-layer guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, and `scripts/vercel-ignore.mjs`. Pushed to branch `audit/pre-launch`.
-> - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com` + S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn` + 3 `arm64` Lambdas + EventBridge 12h scheduler), configured for comma-separated `appOrigins` CORS. Interactive DB APIs stay on **Vercel `bom1` (Mumbai)** next to Supabase Mumbai (`~2 ms`) rather than bouncing through Sydney (`~153 ms/RTT`).
-> - **Local Workspace (`localhost:3000`):** Synced with the 4 active phone listings (`27` photos) from Supabase on offline PGlite (`127.0.0.1:5432`).
-> - **Live 3-Portal Vercel Deployment (`vishals-projects-55e6dc64`, Mumbai `bom1`):** All 3 Vercel projects (`trade-mobiles` / `marketplace` at `trade-mobiles.vercel.app`, `trade-admin` / `admin` at `trade-mobiles-admin.vercel.app`, `trade-rider` / `delivery` at `trade-mobiles-rider.vercel.app`) are configured with all 21 env vars, `scripts/vercel-ignore.mjs`, and live on `main`; AWS `TradeBackendStack` S3, HTTP API, and Lambda CORS origins are live for all portal and preview domains; Supabase additive schema updates (`0008`/`0009`) are applied.
-> - **✅ Prisma Baseline & Migrations Complete:** All 11 migrations (`0001_init`..`0011_product_videos`) are applied to Supabase. Database schema up to date. `Product_title_trgm_idx` / `Product_modelName_trgm_idx` preserved (not dropped).
-> - **✅ E2E & Upload Verification Complete:** All 55 unit/integration/security/concurrency tests pass. Local smoke test (6/6), [trade.e2e.mjs](file:///e:/Mobile-Service/tests/e2e/trade.e2e.mjs), and expanded multi-portal Playwright specs (`tests/e2e/*.spec.ts`) are typechecked; browser presigned S3 upload flow verified (`PUT` → `TradeImageWorker` Lambda EXIF strip → signed `GET`).
-> - **CI Status:** GitHub Actions CI (`.github/workflows/ci.yml`) configured for lint, typecheck, unit tests, build, and E2E against local PostgreSQL. Nightly QA (`.github/workflows/nightly-qa.yml`) runs strict known-bug tracking.
-> - **Edge Hardening Status:** Security headers (HSTS, CSP, Permissions-Policy) in `next.config.ts`. Rate limiter with Upstash Redis REST fallback (not yet configured). CloudFront CDN available via `-c enableCdn=true` (awaits AWS Support verification). Vercel WAF rules pending manual config.
-> - **Pending for Production Cutover:** Configure Vercel WAF block/rate-limit rules on `trade-mobiles`/`trade-admin` (manual in Vercel Dashboard), optionally add custom domains, then merge `audit/pre-launch` → `main` to promote all 3 portals to production.
+> **Current Status (`2026-12-14` on `main` @ `ad6f052`):**
+> - **Codebase & Branches:** `audit/pre-launch` is merged into **`main`** (`e9f01f3` + `ad6f052`) with the **3-Portal Split (`PORTAL_MODE`)**, shared cross-portal `OTP_SECRET` hardening (`dd38c01`), Admin listing review modal, `3G`/4G/5G + dynamic price filters, 2nd-Sunday 1-day Monthly Offer (`8e2e50d`), Rider lifecycle/issue reporting (`edef77c`), video uploads + `/admin/activity` (`1a3ce63`), Playwright E2E suite, and GitHub CI/QA workflows (`c254452`).
+> - **Live 3-Portal Vercel Deployment (`trad-e` / `tradekart1622-7285`, Mumbai `bom1`):** Isolated into 3 Vercel projects from 1 repo—**Marketplace** (`trade-marketplace`, `PORTAL_MODE=marketplace` at `trade-marketplace-psi.vercel.app`), **Admin Ops** (`trade-ops-admin`, `PORTAL_MODE=admin` at `trade-ops-admin.vercel.app`), and **Rider PWA** (`trade-delivery-rider`, `PORTAL_MODE=delivery` at `trade-delivery-rider.vercel.app`)—with dual-layer portal guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, `NEXT_PUBLIC_MARKETPLACE_URL`, and `scripts/vercel-ignore.mjs`. Interactive DB APIs stay in **`bom1` (Mumbai)** next to Supabase Mumbai (`~2 ms`).
+> - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com`, S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn`, 3 `arm64` Lambdas, EventBridge 12h scheduler), with live multi-origin CORS across portal/preview domains. CloudFront CDN (`-c enableCdn=true`) awaits AWS Support verification.
+> - **✅ Database & Automated Checks:** All `11` Prisma migrations (`0001_init`..`0011_product_videos`) are up to date on Supabase Mumbai (`pg_trgm` indexes preserved). On `main`: `tsc --noEmit` passes (`0` errors), `npm run lint` passes (`0` errors), and all `60` unit/integration/security/concurrency tests pass; `tests/e2e/*.spec.ts` covers `327` Playwright specs for local/staging runs.
+> - **Remaining Commercial & Edge Cutover Items:** Manual Vercel WAF block/rate-limit rules (`trade-mobiles` / `trade-admin`), optional custom domains & Upstash Redis (`UPSTASH_REDIS_REST_*`), CloudFront `-c enableCdn=true`, Vercel/Supabase Pro plan upgrades, and human legal/CA/pilot items in [HUMAN_ONLY_CHECKLIST.md](file:///e:/Mobile-Service/audit/HUMAN_ONLY_CHECKLIST.md).
 
 ---
 
@@ -74,9 +70,9 @@ flowchart TD
 
 ### What each portal does
 1. **Customer Display Portal (`/` and `/display`):** Safe walk-in mode so a shop owner can show phones to customers without exposing wholesale costs, seller tools, or private orders.
-2. **Dealer Portal (`/mobiles`, `/sell`, `/orders`, `/account`, `/rewards`):** Protected by a **Portal PIN** and an active **yearly subscription** (`Rs. 1,999`). Lets verified shops search live catalog inventory (`/api/catalog/search`), buy/sell phones (using pre-filled device specs, up to 10 photos + up to 2 device inspection videos, and optional bill number), pin their shop location on a map, track buys/sales with placed/delivered durations, request cancellations/returns, receive live bell + sound alerts, and track progress toward **Rewards** (e.g., 100 completed buys unlocks a Business Tablet). Use mobile-compact cards, real vector brand logos, and a bottom navigation bar on phones.
-3. **Delivery Portal (`/delivery`, `/delivery/orders/[id]`, `/delivery/profile`):** Mobile-friendly workspace with KPI counters (**Assigned**, **Pending Pickups**, **In Transit**, **Completed**, **Failed**) where riders toggle **Online / Offline**, accept assigned pickups, mark **In Transit**, report **Delivery Issues** (and optionally mark Failed), navigate to Seller and Buyer shops, collect COD, verify **Pickup / Handover / Return OTPs**, and manage KYC profiles.
-4. **Admin Control Room (`/admin`):** Forest-green sidebar on desktop and mobile bottom navigation/card layouts for managing shops & subscriptions, monitoring **Rider Fleet Statistics** & onboarding/editing/deactivating/resetting credentials for delivery partners (`/admin/delivery`), viewing **Recent Admin Activity** (`/admin/activity`), viewing rider-wise status tabs, resolving reported delivery issues, recovering/reassigning failed deliveries, approving/creating/editing phone listings (photos + videos), reviewing returns, and tracking live OTP orders (`/admin/tracking`). **Super Admins (`OWNER`)** also get revenue/profit split reports (`/admin/reports`), admin account management (`/admin/super-admins`), and an Owner-only **Clean Inventory** reset tool (`/api/admin/clean-inventory`) for clearing test data before going live.
+2. **Dealer Portal (`/mobiles`, `/sell`, `/orders`, `/account`, `/rewards`):** Protected by a **Portal PIN** and an active **monthly/30-day subscription** (`Rs. 1,999`). Lets verified shops search live catalog inventory (`/api/catalog/search`, supporting **3G/4G/5G**, separate Storage ROM filters, and dynamic price buckets), buy/sell phones (using pre-filled device specs, up to 10 photos + up to 2 device inspection videos, and optional bill number), pin their shop location on a map, track buys/sales with placed/delivered durations, request cancellations/returns, receive live bell + sound alerts, and track progress toward **Rewards** (e.g., 100 completed buys unlocks a Business Tablet). Uses mobile-compact cards, real vector brand logos, and a bottom navigation bar on phones.
+3. **Delivery Portal (`/delivery`, `/delivery/orders/[id]`, `/delivery/profile`):** Isolated **Rider PWA** (`PORTAL_MODE=delivery`) with KPI counters (**Assigned**, **Pending Pickups**, **In Transit**, **Completed**, **Failed**) where riders toggle **Online / Offline**, accept assigned pickups, mark **In Transit**, report **Delivery Issues** (and optionally mark Failed), navigate to Seller and Buyer shops, collect COD, verify **Pickup / Handover / Return OTPs** (using shared `OTP_SECRET` / `AUTH_SECRET` fallback with `DECRYPT_ERROR` protection so key mismatches don't burn retry attempts), and manage KYC profiles.
+4. **Admin Control Room (`/admin`):** Isolated **Admin Ops Site** (`PORTAL_MODE=admin`) with a forest-green sidebar on desktop and mobile bottom navigation/card layouts for managing shops & subscriptions, monitoring **Rider Fleet Statistics** & onboarding/editing/deactivating/resetting credentials for delivery partners (`/admin/delivery`), viewing **Recent Admin Activity** (`/admin/activity`), viewing rider-wise status tabs, resolving reported delivery issues, recovering/reassigning failed deliveries, reviewing listings in the **Admin Listing Review Modal** (`AdminListingReviewButton`) and approving/creating/editing phone listings (photos + videos), reviewing returns, and tracking live OTP orders (`/admin/tracking`). **Super Admins (`OWNER`)** also get revenue/profit split reports (`/admin/reports`), admin account management (`/admin/super-admins`), and an Owner-only **Clean Inventory** reset tool (`/api/admin/clean-inventory`).
 
 ### Behind-the-Scenes Helpers
 - **First-Time Legal & Consent (`/welcome`, `/privacy`, `/terms`, `/policies/*`):** New shop owners review draft Terms, Privacy Notice (DPDP), Return Policy, and IMEI Policy with unbundled consent + 18+ confirmation logged in `ConsentLog`.
@@ -115,7 +111,7 @@ flowchart TD
 - **4 Active Tabs (+ Returns):** **Pending Pickups** (awaiting accept/pickup OTP), **In Transit** (picked up & heading to buyer), **Returns** (assigned return pickups), and **History** (Completed, Failed, Cancelled deliveries).
 - **Issue Reporting & Failure Recovery:** Riders can log structured delivery issues (`SHOP_CLOSED`, `CUSTOMER_UNAVAILABLE`, `WRONG_ADDRESS`, `DEVICE_MISMATCH`, `DEVICE_DAMAGED`, `OTP_ISSUE`, `OTHER`), optionally mark a delivery **Failed**, and Admins can resolve issues or reassign/resume failed deliveries from `/admin/delivery/[id]` or `/admin/orders/[id]`.
 - **Privacy Lock Until Pickup:** Buyer shop name, phone, and map directions stay hidden until the rider verifies the **Seller Pickup OTP**.
-- **COD Collection Calculation:** Shows the exact Cash on Delivery amount (`Phone Price + Rs. 199 Delivery Fee + Rs. 250 Platform Fee - Promo Discount`).
+- **COD Collection Calculation & 2nd-Sunday Offer:** Shows the exact Cash on Delivery amount (`Phone Price + Delivery Fee + Platform Fee`). Standard fees are `Rs. 199` Delivery + `Rs. 250` Platform Fee (`Rs. 250` on seller payout); on the **2nd Sunday of every month (IST, 1-day offer)**, fees drop to `Rs. 99` + `Rs. 125` with zero cash-losing phone price deduction (`PROMO_MOBILE_DISCOUNT = ₹0`).
 - **Profile & Onboarding (`/delivery/profile` & `/admin/delivery`):** Stores rider contact, alternate phone, blood group, and live camera selfie.
 
 ---
@@ -139,46 +135,46 @@ flowchart LR
 
 ---
 
-## 5. What Is Separate Today vs. What Can Be Deployed Differently
+## 5. What Is Already Split vs. Remaining Separation Options
 
-Think of the system as **1 Shared Brain (Database + Photos)** and **4 Rooms** that you can separate cleanly whenever needed:
+The system runs as **1 Shared Cloud Core (Database + S3 Photos + Cron)** serving **3 Separate Isolated Vercel Portals** (`PORTAL_MODE=marketplace | admin | delivery`):
 
 ```mermaid
 flowchart TD
     subgraph SharedCore ["Shared Cloud Foundation (Live)"]
-        DB["Database (Supabase Mumbai)"]
+        DB["Database (Supabase Mumbai ~2ms)"]
         S3["Photo Storage (AWS S3 ap-southeast-2 + S3 EXIF Lambda)"]
         AwsApi["AWS Backend API (HTTP API + arm64 Lambda)"]
         Cron["12h Maintenance Worker (AWS EventBridge + Lambda)"]
         CDN["Optional CDN (CloudFront OAC via enableCdn=true)"]
     end
 
-    subgraph WebApps ["Frontend Web Portals (Vercel bom1)"]
-        PublicAndDealer["Storefront + Dealer Portal"]
-        DeliveryApp["Delivery Partner Portal (/delivery)"]
-        AdminApp["Admin Control Room (/admin)"]
+    subgraph WebApps ["3 Isolated Vercel Sites (Mumbai bom1)"]
+        PublicAndDealer["Site 1: Marketplace + Display (trade-marketplace-psi.vercel.app)"]
+        DeliveryApp["Site 2: Delivery Partner PWA (trade-delivery-rider.vercel.app)"]
+        AdminApp["Site 3: Admin Control Room (trade-ops-admin.vercel.app)"]
     end
 
-    PublicAndDealer --> AwsApi
     PublicAndDealer --> DB
-    AwsApi --> DB
-    AwsApi --> S3
+    AdminApp --> DB
+    DeliveryApp --> DB
+    PublicAndDealer -->|"Direct Presigned Upload"| S3
+    AdminApp -->|"Direct Presigned Upload"| S3
+    DeliveryApp -->|"Direct Presigned Upload"| S3
     S3 -.-> CDN
     Cron --> DB
-    DeliveryApp -.->|"Future Split: Own mobile subdomain or PWA"| SharedCore
-    AdminApp -.->|"Future Split: Private internal admin domain"| SharedCore
 ```
 
-### Plain-English Deployment Options
+### Plain-English Deployment Status & Options
 
-| Module | Today | If Deployed Separately | Effort & Best Reason to Split |
+| Module | Today (Live Setup) | Optional Next Upgrade | Why It Matters |
 | :--- | :--- | :--- | :--- |
-| **Database (`Supabase`)** | Separate (Mumbai) | Keep as single shared source of truth | Already done; ensures stock, orders, and OTPs never go out of sync |
-| **Photo Vault (`AWS S3` + optional `CloudFront` / `Supabase`)** | Live in `ap-southeast-2` (`TradeBackendStack`); direct presigned PUT + S3 fallback | Add `-c enableCdn=true` once AWS Support unlocks CloudFront | Zero Vercel bandwidth/4.5 MB cap on uploads; async EXIF cleaning; fast edge image caching |
-| **AWS Backend & Crons (`backend/` + `aws/`)** | Live in `ap-southeast-2` (`TradeBackendStack`) | Enable proxy routing via `BACKEND_API_URL` + `BACKEND_PROXY_PATHS` on Vercel | Gradually shifts API & 12h maintenance load to AWS Graviton Lambda while keeping Vercel frontend |
-| **Customer + Dealer Portals** | Inside Main Vercel App | Keep together on Vercel | Same catalog, same login, fast shared page cache |
-| **Delivery Partner Portal** | Inside Main Vercel App (`/delivery` + `/api/delivery/*`) | Own subdomain (e.g. `delivery.yourdomain.com`) or mobile app/PWA | **Easiest & highest payoff split:** lighter mobile app for riders with separate cookie (`ms_delivery_session`) |
-| **Admin Control Room** | Inside Main Vercel App (`/admin` + `/api/admin/*`) | Private subdomain (e.g. `admin.yourdomain.com`) | Stronger staff security—isolates back-office tools and reports away from customer traffic |
+| **Database (`Supabase Mumbai`)** | Shared single source of truth; `0001`–`0011` up to date | Upgrade to Supabase Pro + PITR backups | Ensures stock, orders, and OTPs never go out of sync across all 3 sites |
+| **Photo Vault (`AWS S3` + `TradeImageWorker`)** | Live in `ap-southeast-2` (`TradeBackendStack`) | Enable CloudFront (`-c enableCdn=true`) once AWS Support verifies | Direct browser PUT avoids Vercel's 4.5 MB cap; Lambda strips EXIF/GPS |
+| **AWS Backend & Crons (`backend/` + `aws/`)** | Live HTTP API + 12h EventBridge scheduler in `ap-southeast-2` | Keep DB APIs in Vercel `bom1`; use AWS for media & crons | Avoids ~153 ms Mumbai ↔ Sydney RTT on interactive catalog/order queries |
+| **Customer + Dealer Portal (`trade-marketplace`)** | Dedicated Vercel project (`PORTAL_MODE=marketplace`, `bom1`) | Add custom domain + Vercel WAF block on `/admin*` & `/delivery*` | Hides `/admin` and `/delivery` routes (`404`) from buyers & search bots |
+| **Delivery Partner Portal (`trade-delivery-rider`)** | Dedicated Vercel PWA (`PORTAL_MODE=delivery`, `start_url: /delivery`) | Attach custom domain (e.g. `rider.yourdomain.com`) | Standalone installable Rider app + push scope (`ms_delivery_session`) |
+| **Admin Control Room (`trade-ops-admin`)** | Dedicated Vercel project (`PORTAL_MODE=admin`, `worker-src 'none'`) | Add custom domain + Vercel Auth/WAF login rate limits | Isolates back-office tools, reports, and Owner clean-up from public traffic |
 
 ---
 
