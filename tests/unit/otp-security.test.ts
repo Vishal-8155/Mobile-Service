@@ -7,6 +7,7 @@ import {
   generatePersonalisedPassword,
   generateSecurePassword,
   verifyOtpCode,
+  verifyOtpCodeDetailed,
 } from "@/backend/lib/security";
 import { buildGoogleMapsDirectionsUrl } from "@/backend/lib/maps";
 import { verifyTurnstileToken } from "@/backend/lib/turnstile";
@@ -29,6 +30,32 @@ test("otp: encryptOtp / decryptOtp / verifyOtpCode round-trips and rejects wrong
   assert.equal(verifyOtpCode("482914", enc), false);
   assert.equal(verifyOtpCode("4829", enc), false);
   assert.equal(verifyOtpCode("482913", "tampered.payload.data"), false);
+  assert.equal(verifyOtpCodeDetailed("482913", enc), "MATCH");
+  assert.equal(verifyOtpCodeDetailed("482914", enc), "MISMATCH");
+  assert.equal(verifyOtpCodeDetailed("482913", "tampered.payload.data"), "DECRYPT_ERROR");
+});
+
+test("otp: OTP_SECRET takes precedence over AUTH_SECRET for cross-portal OTPs", () => {
+  const prevOtpSecret = process.env.OTP_SECRET;
+  const prevAuthSecret = process.env.AUTH_SECRET;
+  try {
+    process.env.OTP_SECRET = "shared-cross-portal-otp-secret-1234";
+    process.env.AUTH_SECRET = "marketplace-portal-auth-secret";
+    const enc = encryptOtp("254687");
+
+    // Different AUTH_SECRET on delivery portal still verifies when OTP_SECRET matches
+    process.env.AUTH_SECRET = "delivery-portal-auth-secret";
+    assert.equal(verifyOtpCodeDetailed("254687", enc), "MATCH");
+
+    // Mismatched OTP_SECRET reports DECRYPT_ERROR instead of MISMATCH
+    process.env.OTP_SECRET = "wrong-otp-secret";
+    assert.equal(verifyOtpCodeDetailed("254687", enc), "DECRYPT_ERROR");
+  } finally {
+    if (prevOtpSecret === undefined) delete process.env.OTP_SECRET;
+    else process.env.OTP_SECRET = prevOtpSecret;
+    if (prevAuthSecret === undefined) delete process.env.AUTH_SECRET;
+    else process.env.AUTH_SECRET = prevAuthSecret;
+  }
 });
 
 test("security: generateSecurePassword generates >=12 char high-entropy passwords", () => {

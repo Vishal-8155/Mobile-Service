@@ -179,10 +179,10 @@ export function PortalCatalog({
       </div>
       )}
 
-      {/* Network (4G / 5G) & Storage Filters */}
+      {/* Network (3G / 4G / 5G) & Storage Filters */}
       <div className={`space-y-2 ${!hidePrice ? "border-t border-zinc-100 pt-4" : ""}`}>
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-zinc-900">Network (4G / 5G)</h2>
+          <h2 className="text-xs font-semibold text-zinc-900">Network (3G / 4G / 5G)</h2>
           {filters.network && (
             <Link
               href={buildHref({ network: "", page: 1 })}
@@ -194,7 +194,7 @@ export function PortalCatalog({
           )}
         </div>
         <div className="flex gap-1.5">
-          {["", "5G", "4G"].map((net) => {
+          {["", "5G", "4G", "3G"].map((net) => {
             const active = (filters.network || "") === net;
             return (
               <Link

@@ -19,7 +19,7 @@ export const listingSchema = z.object({
     .min(1, "Storage is required")
     .max(30)
     .transform(normalizeMemorySpec),
-  networkType: z.enum(["4G", "5G"]).default("5G"),
+  networkType: z.enum(["3G", "4G", "5G"]).default("5G"),
   usageDuration: z.string().trim().min(1, "Phone usage duration is required").max(60),
   buyingDate: z.string().trim().optional().nullable(),
   manufacturingDate: z.string().trim().optional().nullable(),

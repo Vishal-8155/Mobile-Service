@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-typecheck-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - name: Run unit, auth-matrix, concurrency & security regression tests
+        env:
+          QA_ALLOW_KNOWN_BUGS: "1"
+        run: npx tsx --test tests/unit/*.test.ts tests/integration/*.test.ts tests/security/*.test.ts tests/concurrency/*.test.ts
+
+  build-and-e2e:
+    needs: lint-typecheck-unit
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: trade_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/trade_ci?sslmode=disable
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/trade_ci?sslmode=disable
+      AUTH_SECRET: ${{ secrets.CI_AUTH_SECRET || 'ci-ephemeral-secret-not-for-production' }}
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma db push --skip-generate
+      - name: Build Next.js (without Vercel DB sync)
+        run: npx next build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start server, run smoke + E2E
+        run: |
+          nohup npx next start -p 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          BASE_URL=http://127.0.0.1:3000 node scripts/smoke.mjs
+          BASE_URL=http://127.0.0.1:3000 npx tsx tests/e2e/trade.e2e.mjs
+      - name: Upload server logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-e2e-logs
+          path: /tmp/next.log
+
+  worker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build Cloudflare keepalive worker
+        working-directory: cloudflare/keepalive
+        run: npm ci && npx tsc --noEmit && npx cf build

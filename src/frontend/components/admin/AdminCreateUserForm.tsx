@@ -45,7 +45,7 @@ export function AdminCreateUserForm() {
   const [idProof, setIdProof] = useState("");
   const [address, setAddress] = useState("");
   const [gstNumber, setGstNumber] = useState("");
-  const [amount, setAmount] = useState("1999");
+  const [amount, setAmount] = useState("0");
   const [cashAdminPhone, setCashAdminPhone] = useState("");
   const [cashPin, setCashPin] = useState("");
   const [username, setUsername] = useState("");

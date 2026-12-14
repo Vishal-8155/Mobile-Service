@@ -62,7 +62,12 @@ export default async function AdminEditListingPage({
             modelName: product.modelName,
             ram: product.ram,
             storage: product.storage,
-            networkType: product.networkType === "4G" ? "4G" : "5G",
+            networkType:
+              product.networkType === "3G"
+                ? "3G"
+                : product.networkType === "4G"
+                  ? "4G"
+                  : "5G",
             price: product.price,
             condition: product.condition,
             description: product.description,

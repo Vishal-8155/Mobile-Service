@@ -92,7 +92,7 @@ export default async function AccountPage({
             <div className="text-sm">
               <p className="font-semibold">Subscription Expired or Inactive</p>
               <p className="mt-0.5 text-xs text-amber-800">
-                Your 30-day shop subscription is not active. Please contact TRADe admin to renew (₹1,999 / 30 days) and regain access to buying and selling.
+                Your 30-day shop subscription is not active. Please contact TRADe admin to renew (₹1,999 / 30 days — ₹1,000 OFF from ₹2,999) and regain access to buying and selling.
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <a
@@ -199,8 +199,18 @@ export default async function AccountPage({
                 <SubscriptionCountdown
                   expiryIso={user.subscription.expiryDate.toISOString()}
                 />
-                <div className="flex items-center justify-between text-[11px] text-zinc-500">
-                  <span>Plan: {formatINR(user.subscription.amount)} / 30 days</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
+                  <span>
+                    {user.subscription.amount === 0 ? (
+                      <>
+                        Plan: <strong className="text-emerald-700">1st Month FREE</strong> • Next: <span className="line-through">₹2,999</span> ₹1,999/mo
+                      </>
+                    ) : (
+                      <>
+                        Plan: <span className="line-through">₹2,999</span> {formatINR(user.subscription.amount)} / 30 days (₹1,000 OFF)
+                      </>
+                    )}
+                  </span>
                   <span>Expires: {formatDateIST(user.subscription.expiryDate)} IST</span>
                 </div>
               </>

@@ -216,7 +216,7 @@ export function MobileFilterDropdowns({
           );
         })}
 
-        {(["5G", "4G"] as const).map((net) => {
+        {(["5G", "4G", "3G"] as const).map((net) => {
           const active = filters.network === net;
           return (
             <button
@@ -260,12 +260,13 @@ export function MobileFilterDropdowns({
         )}
 
         <FilterSelect
-          ariaLabel="Filter by 4G/5G"
+          ariaLabel="Filter by 3G/4G/5G"
           value={filters.network}
           options={[
-            { value: "", label: "4G/5G" },
+            { value: "", label: "3G/4G/5G" },
             { value: "5G", label: "5G" },
             { value: "4G", label: "4G" },
+            { value: "3G", label: "3G" },
           ]}
           onChange={(val) => navigate({ network: val })}
         />

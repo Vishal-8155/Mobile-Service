@@ -23,12 +23,12 @@ export function getSecondSundayDate(year: number, monthIndex: number): number {
 }
 
 /**
- * Monthly Offer is active from the 1st date of every month through the 2nd Sunday (inclusive) in IST.
+ * Monthly Offer is active ONLY on the 2nd Sunday of every month (one-day offer in IST).
  */
 export function isMonthlyOfferActive(now: Date = new Date()): boolean {
   const { year, month, day } = getIstParts(now);
   const secondSunday = getSecondSundayDate(year, month);
-  return day >= 1 && day <= secondSunday;
+  return day === secondSunday;
 }
 
 export function getMonthlyOfferWindowLabel(now: Date = new Date()): string {
@@ -38,5 +38,5 @@ export function getMonthlyOfferWindowLabel(now: Date = new Date()): string {
     month: "short",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(year, month, 1)));
-  return `1 ${monthName} – ${secondSunday} ${monthName}`;
+  return `2nd Sunday • ${secondSunday} ${monthName}`;
 }

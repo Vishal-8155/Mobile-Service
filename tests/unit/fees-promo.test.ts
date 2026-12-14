@@ -33,13 +33,17 @@ test("fees: standard non-promo order calculates exact COD total and seller payou
   assert.ok(fees.buyerTotal >= fees.sellerPayout, "platform cashflow must not be negative");
 });
 
-test("promo: IST boundary at 2nd Sunday 23:59:59 vs Monday 00:00:00", () => {
+test("promo: IST boundary on 2nd Sunday only (one-day offer)", () => {
   // Dec 2026: 2nd Sunday is Dec 13
   assert.equal(getSecondSundayDate(2026, 11), 13);
 
+  const dayBefore = istDate(2026, 12, 12, 23, 59, 59);
+  const startOfPromo = istDate(2026, 12, 13, 0, 0, 0);
   const lastSecondPromo = istDate(2026, 12, 13, 23, 59, 59);
   const firstSecondAfter = istDate(2026, 12, 14, 0, 0, 0);
 
+  assert.equal(isMonthlyOfferActive(dayBefore), false);
+  assert.equal(isMonthlyOfferActive(startOfPromo), true);
   assert.equal(isMonthlyOfferActive(lastSecondPromo), true);
   assert.equal(isMonthlyOfferActive(firstSecondAfter), false);
 });
@@ -65,7 +69,7 @@ test("@known-bug F-OM-001 F-TS-002: Monthly Offer promo must not create negative
     t.todo("@known-bug F-OM-001 F-TS-002: Monthly Offer causes -₹526/order cash loss");
     return;
   }
-  const promoDate = istDate(2026, 12, 10, 12, 0, 0); // Dec 10 <= Dec 13 (2nd Sunday)
+  const promoDate = istDate(2026, 12, 13, 12, 0, 0); // Dec 13 = 2nd Sunday (1-day offer)
   assert.equal(isMonthlyOfferActive(promoDate), true);
 
   const fees = calculateOrderFees(1000, promoDate);

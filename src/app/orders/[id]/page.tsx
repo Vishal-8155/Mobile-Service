@@ -74,11 +74,14 @@ export default async function OrderDetailPage({
     order.status !== "CANCELLED" &&
     order.status !== "COMPLETED";
 
+  const now = new Date();
   let pickupOtpCode = canSellerSeePickup
     ? safeDecryptOtp(order.pickupOtpEnc)
     : null;
   let pickupExpiresAt = order.pickupOtpExpiresAt;
-  if (canSellerSeePickup && !pickupOtpCode) {
+  const pickupMissingOrExpired =
+    !order.pickupOtpEnc || !order.pickupOtpExpiresAt || now > order.pickupOtpExpiresAt;
+  if (canSellerSeePickup && pickupMissingOrExpired) {
     const fresh = await issueFreshOtp(order.id, "PICKUP");
     pickupOtpCode = fresh.otp;
     pickupExpiresAt = fresh.expiresAt;
@@ -88,7 +91,9 @@ export default async function OrderDetailPage({
     ? safeDecryptOtp(order.handoverOtpEnc)
     : null;
   let handoverExpiresAt = order.handoverOtpExpiresAt;
-  if (canBuyerSeeHandover && !handoverOtpCode) {
+  const handoverMissingOrExpired =
+    !order.handoverOtpEnc || !order.handoverOtpExpiresAt || now > order.handoverOtpExpiresAt;
+  if (canBuyerSeeHandover && handoverMissingOrExpired) {
     const fresh = await issueFreshOtp(order.id, "HANDOVER");
     handoverOtpCode = fresh.otp;
     handoverExpiresAt = fresh.expiresAt;
