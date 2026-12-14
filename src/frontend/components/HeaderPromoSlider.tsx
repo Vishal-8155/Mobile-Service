@@ -74,42 +74,48 @@ const BASE_SLIDES: BannerSlide[] = [
   },
 ];
 
-const MONTHLY_SALE_SLIDE: BannerSlide = {
-  id: "monthly-sale",
-  href: "/mobiles",
-  ariaLabel:
-    "2nd Sunday Only 1-Day Offer — 50% OFF Delivery (₹99) & Platform Fee (₹125)",
-  bgClass: "bg-gradient-to-r from-orange-700 via-rose-600 to-orange-700",
-  renderContent: () => (
-    <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
-      <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-200/40 bg-white/15 text-amber-200 sm:h-11 sm:w-11">
-          <CalendarClock className="h-5 w-5 sm:h-6 sm:w-6" />
+function getMonthlySaleSlide(monthlyOfferActive: boolean): BannerSlide {
+  return {
+    id: "monthly-sale",
+    href: "/mobiles",
+    ariaLabel: monthlyOfferActive
+      ? "2nd Sunday Only 1-Day Offer — 50% OFF Delivery (₹99) & Platform Fee (₹125) — Live Today"
+      : "Monthly 2nd Sunday 1-Day Offer — 50% OFF Delivery (₹99) & Platform Fee (₹125)",
+    bgClass: "bg-gradient-to-r from-orange-700 via-rose-600 to-orange-700",
+    renderContent: () => (
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-200/40 bg-white/15 text-amber-200 sm:h-11 sm:w-11">
+            <CalendarClock className="h-5 w-5 sm:h-6 sm:w-6" />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-extrabold tracking-wide text-white sm:text-sm md:text-base">
+              MONTHLY MEGA SALE • 50% OFF DELIVERY &amp; PLATFORM FEES
+            </p>
+            <p className="truncate text-[10px] text-orange-50 sm:text-xs">
+              Delivery ₹99 • Platform Fee ₹125 •{" "}
+              {monthlyOfferActive
+                ? "Valid Today Only (2nd Sunday)"
+                : "Every Month 2nd Sunday (1-Day Offer)"}
+            </p>
+          </div>
         </div>
-        <div className="min-w-0">
-          <p className="truncate text-xs font-extrabold tracking-wide text-white sm:text-sm md:text-base">
-            MONTHLY MEGA SALE • 50% OFF DELIVERY &amp; PLATFORM FEES
-          </p>
-          <p className="truncate text-[10px] text-orange-50 sm:text-xs">
-            Delivery ₹99 • Platform Fee ₹125 • Valid Today Only (2nd Sunday)
-          </p>
-        </div>
+        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1 text-xs font-extrabold text-orange-700 shadow-xs sm:inline-flex">
+          {monthlyOfferActive
+            ? "2ND SUNDAY • LIVE TODAY"
+            : "EVERY 2ND SUNDAY • 1-DAY OFFER"}
+        </span>
       </div>
-      <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1 text-xs font-extrabold text-orange-700 shadow-xs sm:inline-flex">
-        2ND SUNDAY • 1-DAY OFFER
-      </span>
-    </div>
-  ),
-};
+    ),
+  };
+}
 
 export function HeaderPromoSlider({
   monthlyOfferActive = false,
 }: {
   monthlyOfferActive?: boolean;
 }) {
-  const slides = monthlyOfferActive
-    ? [...BASE_SLIDES, MONTHLY_SALE_SLIDE]
-    : BASE_SLIDES;
+  const slides = [...BASE_SLIDES, getMonthlySaleSlide(monthlyOfferActive)];
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
