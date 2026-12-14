@@ -170,7 +170,7 @@ export default async function AdminListingsPage({
 
         {/* Desktop Table */}
         <div className="hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white lg:block">
-          <table className="w-full min-w-[780px] text-left text-xs">
+          <table className="w-full min-w-[920px] text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-4 py-3 font-semibold">Mobile</th>
@@ -238,8 +238,8 @@ export default async function AdminListingsPage({
                       <td className="px-4 py-3 text-zinc-500">
                         {formatDateIST(item.createdAt)}
                       </td>
-                      <td className="w-[1%] whitespace-nowrap px-4 py-3 text-right">
-                        <div className="inline-grid grid-cols-2 gap-1.5 xl:inline-flex xl:flex-nowrap xl:items-center xl:justify-end">
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <div className="inline-grid grid-cols-[repeat(2,max-content)] gap-1.5 xl:inline-flex xl:flex-nowrap xl:items-center xl:justify-end">
                           <AdminListingReviewButton
                             listing={{
                               id: item.id,
