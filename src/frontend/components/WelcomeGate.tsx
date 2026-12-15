@@ -54,6 +54,10 @@ export function WelcomeGate({
         Welcome, {ownerName}!
       </h1>
 
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left text-xs text-emerald-900">
+        <p className="font-semibold">Your next steps</p>
+        <p className="mt-1">Show phones in Customer View. When you are ready to buy or sell, open Dealer Portal and set your PIN. Your Account page helps you add your shop location and optional email alerts.</p>
+      </div>
       <div className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-left text-xs text-zinc-700">
         <label className="flex items-start gap-2.5 cursor-pointer">
           <input

@@ -8,7 +8,6 @@ import { CONDITION_LABELS } from "@/backend/lib/format";
 import { formatDateIST } from "@/backend/lib/time";
 import { ImageCarousel } from "@/frontend/components/ImageCarousel";
 import { CheckingWarrantyBadge } from "@/frontend/components/CheckingWarrantyBadge";
-import { NetworkTitle } from "@/frontend/components/NetworkTitle";
 import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
 import { SimilarPhonesTabs } from "@/frontend/components/SimilarPhonesTabs";
 import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
@@ -87,7 +86,7 @@ export default async function CustomerDisplayProductPage({
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
 
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-screen bg-[#FAF8F4]">
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
@@ -127,41 +126,54 @@ export default async function CustomerDisplayProductPage({
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                   {product.brand.name}
                 </span>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
-                >
-                  {statusStyle.label}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
+                  >
+                    {statusStyle.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${
+                      (product.networkType || "5G").toUpperCase() === "3G"
+                        ? "bg-orange-500"
+                        : (product.networkType || "5G").toUpperCase() === "4G"
+                          ? "bg-rose-600"
+                          : "bg-[#0142FC]"
+                    }`}
+                  >
+                    {product.networkType || "5G"}
+                  </span>
+                </div>
               </div>
 
-              <h1 className="mt-2 text-2xl font-bold text-zinc-900">
-                <NetworkTitle title={product.title} networkType={product.networkType} />
+              <h1 className="mt-2.5 text-2xl font-bold text-[#0A2E23]">
+                {product.title}
               </h1>
               <p className="mt-1 font-mono text-xs text-zinc-500">
                 Model: {product.modelName}
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 sm:grid-cols-4">
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">Network</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">Network</p>
                   <p className="mt-0.5 text-sm font-bold text-zinc-900">
                     {product.networkType}
                   </p>
                 </div>
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">Storage</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">Storage</p>
                   <p className="mt-0.5 text-sm font-bold text-emerald-700">
                     {product.storage}
                   </p>
                 </div>
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">RAM</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">RAM</p>
                   <p className="mt-0.5 text-sm font-semibold text-zinc-900">
                     {product.ram}
                   </p>
                 </div>
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">Condition</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">Condition</p>
                   <p className="mt-0.5 text-sm font-semibold text-zinc-900">
                     {CONDITION_LABELS[product.condition]}
                   </p>

@@ -22,14 +22,17 @@ const PAGE_SIZE = 50;
 export default async function AdminListingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; status?: string }>;
 }) {
   const [admin, sp] = await Promise.all([requireAdminPage(), searchParams]);
   const page = Math.max(1, Number.parseInt(sp.page || "1", 10) || 1);
 
+  const pendingOnly = sp.status === "pending";
+  const where = pendingOnly ? { status: "PENDING_VERIFICATION" as const } : {};
   const [totalCount, listings] = await Promise.all([
-    prisma.product.count(),
+    prisma.product.count({ where }),
     prisma.product.findMany({
+      where,
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
@@ -62,6 +65,10 @@ export default async function AdminListingsPage({
           </Link>
         </div>
 
+        <nav aria-label="Listing filters" className="flex gap-2 text-xs font-semibold">
+          <Link href="/admin/listings" className="rounded-lg border border-zinc-200 bg-white px-3 py-2">All listings</Link>
+          <Link href="/admin/listings?status=pending" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">Awaiting review</Link>
+        </nav>
         {/* Mobile & Tablet Cards */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
           {listings.length === 0 ? (
@@ -315,7 +322,7 @@ export default async function AdminListingsPage({
             <div className="flex gap-2">
               {page > 1 && (
                 <Link
-                  href={`/admin/listings?page=${page - 1}`}
+                  href={`/admin/listings?status=${pendingOnly ? "pending" : ""}&page=${page - 1}`}
                   className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-medium hover:bg-zinc-50"
                 >
                   Previous
@@ -323,7 +330,7 @@ export default async function AdminListingsPage({
               )}
               {page < totalPages && (
                 <Link
-                  href={`/admin/listings?page=${page + 1}`}
+                  href={`/admin/listings?status=${pendingOnly ? "pending" : ""}&page=${page + 1}`}
                   className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-medium hover:bg-zinc-50"
                 >
                   Next

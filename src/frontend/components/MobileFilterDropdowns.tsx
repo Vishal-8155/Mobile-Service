@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, LayoutGrid, Signal } from "lucide-react";
+import { LayoutGrid, Signal } from "lucide-react";
 import { BrandLabel } from "./BrandLogo";
+import { CustomSelect, type CustomSelectOption } from "./CustomSelect";
 
-interface SelectOption {
-  value: string;
-  label: string;
-}
+type SelectOption = CustomSelectOption;
 
 function FilterSelect({
   ariaLabel,
@@ -21,84 +18,15 @@ function FilterSelect({
   options: SelectOption[];
   onChange: (val: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function handleOutside(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [open]);
-
-  const selected = options.find((o) => o.value === value) ?? options[0];
-  const isFiltered = Boolean(value);
-
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        aria-haspopup="listbox"
-        onClick={() => setOpen((v) => !v)}
-        className={`flex w-full items-center justify-between gap-1.5 rounded-full border px-3 py-2 text-xs font-medium transition ${
-          open || isFiltered
-            ? "border-[#0B3B2B] bg-emerald-50/70 text-[#0B3B2B]"
-            : "border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50"
-        }`}
-      >
-        <span className="truncate">{selected?.label}</span>
-        <ChevronDown
-          className={`h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform ${
-            open ? "rotate-180 text-[#0B3B2B]" : ""
-          }`}
-        />
-      </button>
-
-      {open && (
-        <div
-          role="listbox"
-          aria-label={ariaLabel}
-          className="absolute left-0 right-0 z-40 mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-xl"
-        >
-          {options.map((opt) => {
-            const active = opt.value === value;
-            return (
-              <button
-                key={opt.value || "__all"}
-                type="button"
-                role="option"
-                aria-selected={active}
-                onClick={() => {
-                  setOpen(false);
-                  if (opt.value !== value) onChange(opt.value);
-                }}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition ${
-                  active
-                    ? "bg-emerald-50 font-semibold text-[#0B3B2B]"
-                    : "text-zinc-700 hover:bg-zinc-50"
-                }`}
-              >
-                <span className="truncate">{opt.label}</span>
-                {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#0B3B2B]" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+    <CustomSelect
+      ariaLabel={ariaLabel}
+      value={value}
+      options={options}
+      onChange={onChange}
+      variant="pill"
+      highlightActive
+    />
   );
 }
 

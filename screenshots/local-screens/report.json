@@ -1,0 +1,507 @@
+﻿[
+    {
+        "value":  [
+                      {
+                          "size":  "desktop",
+                          "route":  "/login",
+                          "actual":  "/login",
+                          "status":  200,
+                          "file":  "desktop-login.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/terms",
+                          "actual":  "/terms",
+                          "status":  200,
+                          "file":  "desktop-terms.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/privacy",
+                          "actual":  "/privacy",
+                          "status":  200,
+                          "file":  "desktop-privacy.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/policies/returns",
+                          "actual":  "/policies/returns",
+                          "status":  200,
+                          "file":  "desktop-returns-policy.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/policies/imei",
+                          "actual":  "/policies/imei",
+                          "status":  200,
+                          "file":  "desktop-imei-policy.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/login",
+                          "actual":  "/admin/login",
+                          "status":  200,
+                          "file":  "desktop-admin-login.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/delivery/login",
+                          "actual":  "/delivery/login",
+                          "status":  200,
+                          "file":  "desktop-rider-login.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/mobiles",
+                          "actual":  "/mobiles",
+                          "status":  200,
+                          "file":  "desktop-mobiles.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/sell",
+                          "actual":  "/sell",
+                          "status":  200,
+                          "file":  "desktop-sell.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/account",
+                          "actual":  "/account",
+                          "status":  200,
+                          "file":  "desktop-account.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/rewards",
+                          "actual":  "/rewards",
+                          "status":  200,
+                          "file":  "desktop-rewards.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/product/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "actual":  "/product/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "status":  200,
+                          "file":  "desktop-product.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin",
+                          "actual":  "/admin",
+                          "status":  200,
+                          "file":  "desktop-admin-dashboard.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/users",
+                          "actual":  "/admin/users",
+                          "status":  200,
+                          "file":  "desktop-admin-users.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/listings",
+                          "actual":  "/admin/listings",
+                          "status":  200,
+                          "file":  "desktop-admin-listings.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/listings/new",
+                          "actual":  "/admin/listings/new",
+                          "status":  200,
+                          "file":  "desktop-admin-listings-new.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/orders",
+                          "actual":  "/admin/orders",
+                          "status":  200,
+                          "file":  "desktop-admin-orders.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/tracking",
+                          "actual":  "/admin/tracking",
+                          "status":  200,
+                          "file":  "desktop-admin-tracking.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/reports",
+                          "actual":  "/admin/reports",
+                          "status":  200,
+                          "file":  "desktop-admin-reports.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/delivery",
+                          "actual":  "/admin/delivery",
+                          "status":  200,
+                          "file":  "desktop-admin-delivery.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/super-admins",
+                          "actual":  "/admin/super-admins",
+                          "status":  200,
+                          "file":  "desktop-admin-super-admins.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/activity",
+                          "actual":  "/admin/activity",
+                          "status":  200,
+                          "file":  "desktop-admin-activity.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/listings/cmxisezgc00020ircd1r06ihg/edit",
+                          "actual":  "/admin/listings/cmxisezgc00020ircd1r06ihg/edit",
+                          "status":  200,
+                          "file":  "desktop-admin-listing-edit.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/users/cmxhdl0rg00040iqkvyvy4f7g",
+                          "actual":  "/admin/users/cmxhdl0rg00040iqkvyvy4f7g",
+                          "status":  200,
+                          "file":  "desktop-admin-user-detail.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/delivery/cmxn7rm0400170ik0svqdzcr5",
+                          "actual":  "/admin/delivery/cmxn7rm0400170ik0svqdzcr5",
+                          "status":  200,
+                          "file":  "desktop-admin-rider-detail.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/admin/orders/cmxhfmva500010i14kjen8ksa",
+                          "actual":  "/admin/orders/cmxhfmva500010i14kjen8ksa",
+                          "status":  200,
+                          "file":  "desktop-admin-order-detail.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/delivery",
+                          "actual":  "/delivery",
+                          "status":  200,
+                          "file":  "desktop-rider-dashboard.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/delivery/profile",
+                          "actual":  "/delivery/profile",
+                          "status":  200,
+                          "file":  "desktop-rider-profile.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/login",
+                          "actual":  "/login",
+                          "status":  200,
+                          "file":  "mobile-login.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/terms",
+                          "actual":  "/terms",
+                          "status":  200,
+                          "file":  "mobile-terms.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/privacy",
+                          "actual":  "/privacy",
+                          "status":  200,
+                          "file":  "mobile-privacy.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/policies/returns",
+                          "actual":  "/policies/returns",
+                          "status":  200,
+                          "file":  "mobile-returns-policy.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/policies/imei",
+                          "actual":  "/policies/imei",
+                          "status":  200,
+                          "file":  "mobile-imei-policy.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/login",
+                          "actual":  "/admin/login",
+                          "status":  200,
+                          "file":  "mobile-admin-login.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/delivery/login",
+                          "actual":  "/delivery/login",
+                          "status":  200,
+                          "file":  "mobile-rider-login.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/mobiles",
+                          "actual":  "/mobiles",
+                          "status":  200,
+                          "file":  "mobile-mobiles.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/sell",
+                          "actual":  "/sell",
+                          "status":  200,
+                          "file":  "mobile-sell.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/account",
+                          "actual":  "/account",
+                          "status":  200,
+                          "file":  "mobile-account.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/rewards",
+                          "actual":  "/rewards",
+                          "status":  200,
+                          "file":  "mobile-rewards.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/product/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "actual":  "/product/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "status":  200,
+                          "file":  "mobile-product.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin",
+                          "actual":  "/admin",
+                          "status":  200,
+                          "file":  "mobile-admin-dashboard.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/users",
+                          "actual":  "/admin/users",
+                          "status":  200,
+                          "file":  "mobile-admin-users.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/listings",
+                          "actual":  "/admin/listings",
+                          "status":  200,
+                          "file":  "mobile-admin-listings.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/listings/new",
+                          "actual":  "/admin/listings/new",
+                          "status":  200,
+                          "file":  "mobile-admin-listings-new.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/orders",
+                          "actual":  "/admin/orders",
+                          "status":  200,
+                          "file":  "mobile-admin-orders.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/tracking",
+                          "actual":  "/admin/tracking",
+                          "status":  200,
+                          "file":  "mobile-admin-tracking.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/reports",
+                          "actual":  "/admin/reports",
+                          "status":  200,
+                          "file":  "mobile-admin-reports.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/delivery",
+                          "actual":  "/admin/delivery",
+                          "status":  200,
+                          "file":  "mobile-admin-delivery.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/super-admins",
+                          "actual":  "/admin/super-admins",
+                          "status":  200,
+                          "file":  "mobile-admin-super-admins.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/activity",
+                          "actual":  "/admin/activity",
+                          "status":  200,
+                          "file":  "mobile-admin-activity.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/listings/cmxisezgc00020ircd1r06ihg/edit",
+                          "actual":  "/admin/listings/cmxisezgc00020ircd1r06ihg/edit",
+                          "status":  200,
+                          "file":  "mobile-admin-listing-edit.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/users/cmxhdl0rg00040iqkvyvy4f7g",
+                          "actual":  "/admin/users/cmxhdl0rg00040iqkvyvy4f7g",
+                          "status":  200,
+                          "file":  "mobile-admin-user-detail.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/delivery/cmxn7rm0400170ik0svqdzcr5",
+                          "actual":  "/admin/delivery/cmxn7rm0400170ik0svqdzcr5",
+                          "status":  200,
+                          "file":  "mobile-admin-rider-detail.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/admin/orders/cmxhfmva500010i14kjen8ksa",
+                          "actual":  "/admin/orders/cmxhfmva500010i14kjen8ksa",
+                          "status":  200,
+                          "file":  "mobile-admin-order-detail.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/delivery",
+                          "actual":  "/delivery",
+                          "status":  200,
+                          "file":  "mobile-rider-dashboard.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/delivery/profile",
+                          "actual":  "/delivery/profile",
+                          "status":  200,
+                          "file":  "mobile-rider-profile.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/",
+                          "actual":  "/",
+                          "status":  200,
+                          "file":  "desktop-home.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/display",
+                          "actual":  "/",
+                          "status":  200,
+                          "file":  "desktop-display.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/display/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "actual":  "/display/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "status":  200,
+                          "file":  "desktop-display-product.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/orders/cmxn7tj0p001n0ik07g2se2gm",
+                          "actual":  "/orders/cmxn7tj0p001n0ik07g2se2gm",
+                          "status":  200,
+                          "file":  "desktop-order-detail.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/sell/cmxn7ngs100010ik08147tjty/edit",
+                          "actual":  "/sell/cmxn7ngs100010ik08147tjty/edit",
+                          "status":  200,
+                          "file":  "desktop-sell-edit.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/",
+                          "actual":  "/",
+                          "status":  200,
+                          "file":  "mobile-home.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/display",
+                          "actual":  "/",
+                          "status":  200,
+                          "file":  "mobile-display.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/display/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "actual":  "/display/samsung-galaxy-f15-5g-6gb-128gb-jazzy-green",
+                          "status":  200,
+                          "file":  "mobile-display-product.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/orders/cmxn7tj0p001n0ik07g2se2gm",
+                          "actual":  "/orders/cmxn7tj0p001n0ik07g2se2gm",
+                          "status":  200,
+                          "file":  "mobile-order-detail.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/sell/cmxn7ngs100010ik08147tjty/edit",
+                          "actual":  "/sell/cmxn7ngs100010ik08147tjty/edit",
+                          "status":  200,
+                          "file":  "mobile-sell-edit.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/welcome",
+                          "actual":  "/",
+                          "status":  200,
+                          "file":  "desktop-welcome.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "route":  "/delivery/orders/cmxhfmva500010i14kjen8ksa",
+                          "actual":  "/delivery/orders/cmxhfmva500010i14kjen8ksa",
+                          "status":  200,
+                          "file":  "desktop-rider-order-detail.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/welcome",
+                          "actual":  "/",
+                          "status":  200,
+                          "file":  "mobile-welcome.png"
+                      },
+                      {
+                          "size":  "mobile",
+                          "route":  "/delivery/orders/cmxhfmva500010i14kjen8ksa",
+                          "actual":  "/delivery/orders/cmxhfmva500010i14kjen8ksa",
+                          "status":  200,
+                          "file":  "mobile-rider-order-detail.png"
+                      },
+                      {
+                          "size":  "desktop",
+                          "role":  "welcome",
+                          "error":  "No active local test user"
+                      },
+                      {
+                          "size":  "mobile",
+                          "role":  "welcome",
+                          "error":  "No active local test user"
+                      }
+                  ],
+        "Count":  72
+    }
+]

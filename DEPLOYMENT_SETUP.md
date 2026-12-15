@@ -27,14 +27,11 @@
 ├──────────────────────┬──────────────────────────┬──────────────────────────┤
 │  PORTAL_MODE         │  Vercel Project          │  Live URL                │
 ├──────────────────────┼──────────────────────────┼──────────────────────────┤
-│  marketplace         │  trade-mobiles           │  https://trade-mobiles.vercel.app     │
-│  (customer + dealer) │  prj_KcqR6u2qQrBLp2qd... │  Preview: ...git-audit-pre-launch...  │
+│  marketplace         │  trade-marketplace       │  https://trade-mobiles.vercel.app     │
 ├──────────────────────┼──────────────────────────┼──────────────────────────┤
-│  admin               │  trade-admin             │  https://trade-mobiles-admin.vercel.app│
-│  (back-office)       │  prj_IAOipgeI2RZ2V7PT... │  Preview: ...git-audit-pre-launch...  │
+│  admin               │  trade-ops-admin         │  https://trade-mobiles-admin.vercel.app│
 ├──────────────────────┼──────────────────────────┼──────────────────────────┤
-│  delivery            │  trade-rider             │  https://trade-mobiles-rider.vercel.app│
-│  (rider PWA)         │  prj_5jsiRwyN83ps6MAG... │  Preview: ...git-audit-pre-launch...  │
+│  delivery            │  trade-delivery-rider    │  https://trade-mobiles-rider.vercel.app│
 └──────────────────────┴──────────────────────────┴──────────────────────────┘
 ```
 
@@ -62,7 +59,7 @@
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
 │                              VERCEL (bom1, Mumbai)                                       │
 │  ┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐               │
-│  │  trade-mobiles      │  │  trade-admin        │  │  trade-rider        │               │
+│  │  trade-marketplace  │  │  trade-ops-admin    │  │  trade-delivery-rider│               │
 │  │  PORTAL_MODE=       │  │  PORTAL_MODE=       │  │  PORTAL_MODE=       │               │
 │  │  marketplace        │  │  admin              │  │  delivery           │               │
 │  │                     │  │                     │  │                     │               │

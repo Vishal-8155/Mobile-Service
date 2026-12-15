@@ -89,10 +89,10 @@ npx playwright test tests/e2e/fixtures/auth.setup.ts
 BASE_URL=https://trade-mobiles.vercel.app ALLOW_STAGING_E2E=1 npx playwright test
 
 # For admin portal
-BASE_URL=https://mobile-service-red.vercel.app ALLOW_STAGING_E2E=1 npx playwright test admin.spec.ts
+BASE_URL=https://trade-mobiles-admin.vercel.app ALLOW_STAGING_E2E=1 npx playwright test admin.spec.ts
 
 # For delivery portal
-BASE_URL=https://mobile-service-dovz.vercel.app ALLOW_STAGING_E2E=1 npx playwright test delivery.spec.ts
+BASE_URL=https://trade-mobiles-rider.vercel.app ALLOW_STAGING_E2E=1 npx playwright test delivery.spec.ts
 ```
 
 ## Test Accounts (Seeded)

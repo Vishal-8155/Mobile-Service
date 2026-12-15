@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { LogoutButton } from "../LogoutButton";
+import { TradeWordmark } from "../TradeWordmark";
 
 export interface AdminNavItem {
   href: string;
@@ -79,7 +80,7 @@ export function AdminMobileChrome({
           </button>
           <Link href="/admin" className="flex items-center gap-2 text-lg font-bold tracking-tight text-zinc-900">
             <span>
-              TRAD<span className="text-[#0142FC]">e</span>
+              <TradeWordmark />
             </span>
             <span className="rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
               {roleLabel}
@@ -108,7 +109,7 @@ export function AdminMobileChrome({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-xl font-bold tracking-tight">
-                    TRAD<span className="text-emerald-400">e</span>
+                    <TradeWordmark dark />
                   </span>
                   <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0A2E23]">
                     {roleLabel}

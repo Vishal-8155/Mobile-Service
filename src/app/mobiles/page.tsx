@@ -31,7 +31,7 @@ export default async function MobilesPage({
     (await getCatalogData(sp, isAdminRole(user.accountType) ? undefined : user.id));
 
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-screen bg-[#FAF8F4]">
       <AppHeader user={user} searchQuery={resolvedCatalog.filters.q} />
       <PortalCatalog
         basePath="/mobiles"

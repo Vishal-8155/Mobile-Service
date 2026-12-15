@@ -66,6 +66,36 @@ export function AdminReturnReviewCard({
     }
   }
 
+  async function handleInspection(decision: "COMPLETE" | "REJECT") {
+    if (decision === "REJECT" && !note.trim()) {
+      setError("Add an inspection note explaining the rejection.");
+      return;
+    }
+    const message = decision === "COMPLETE"
+      ? "Complete this return? This records the buyer refund and seller payout clawback."
+      : "Reject this return after inspection?";
+    if (!window.confirm(message)) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/return/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, note: note.trim() || undefined }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not save inspection outcome.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error while saving inspection outcome. Check the return status before retrying.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -122,6 +152,18 @@ export function AdminReturnReviewCard({
         </div>
       )}
 
+      {returnStatus === "PICKED_UP" && (
+        <div className="space-y-3 border-t border-amber-200 pt-3">
+          <h3 className="text-sm font-bold text-zinc-900">Return inspection</h3>
+          <p className="text-xs text-zinc-700">Inspect the returned device and review the photos before recording an outcome. Completion records a refund and seller payout clawback; it does not itself transfer money.</p>
+          <label htmlFor="return-inspection-note" className="block text-xs font-medium text-zinc-700">Inspection note (required for rejection)</label>
+          <textarea id="return-inspection-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} className="input" rows={3} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => handleInspection("COMPLETE")} className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Complete return</button>
+            <button type="button" disabled={busy} onClick={() => handleInspection("REJECT")} className="rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-700 disabled:opacity-50">Reject after inspection</button>
+          </div>
+        </div>
+      )}
       {(returnStatus === "REQUESTED" || returnStatus === "APPROVED") && (
         <div className="space-y-3 border-t border-amber-200 pt-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

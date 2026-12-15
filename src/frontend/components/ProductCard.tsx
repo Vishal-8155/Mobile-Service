@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import type { ProductCondition, ProductStatus } from "@prisma/client";
 import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
 import { resolveProductImageUrl } from "@/backend/lib/phone-images";
@@ -37,9 +37,9 @@ export function ProductCard({
   return (
     <Link
       href={`${basePath}/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-2xs transition-all hover:border-[#0B3B2B] hover:shadow-sm"
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-[0_2px_10px_rgba(10,46,35,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#0B3B2B] hover:shadow-[0_10px_24px_rgba(10,46,35,0.10)]"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100 sm:aspect-square">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f3f1ec] sm:aspect-square">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={imageUrl}
@@ -48,10 +48,10 @@ export function ProductCard({
           height={400}
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
         <span
-          className={`absolute left-3 top-3 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${statusStyle.badgeClass}`}
+          className={`absolute left-3 top-3 rounded-full border bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm backdrop-blur ${statusStyle.badgeClass}`}
         >
           {statusStyle.label}
         </span>
@@ -87,32 +87,37 @@ export function ProductCard({
             {product.modelName}
           </p>
 
-          <div className="mt-2 flex items-end justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap gap-1.5">
-              <span
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
-                  /256|512|1TB/i.test(product.storage)
-                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-                    : /128/i.test(product.storage)
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-amber-200 bg-amber-50 text-amber-800"
-                }`}
-              >
-                {product.storage}
-              </span>
-              <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
-                {product.ram}
-              </span>
-              <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
-                {CONDITION_LABELS[product.condition]}
-              </span>
-            </div>
+          {hidePrice && (
+            <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Listing details checked
+            </p>
+          )}
 
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#0B3B2B] px-2.5 py-1.5 text-[11px] font-semibold text-white sm:hidden">
-              View Details
-              <ArrowRight className="h-3 w-3" />
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            <span
+              className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+                /256|512|1TB/i.test(product.storage)
+                  ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                  : /128/i.test(product.storage)
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+              }`}
+            >
+              {product.storage}
+            </span>
+            <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
+              {product.ram}
+            </span>
+            <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
+              {CONDITION_LABELS[product.condition]}
             </span>
           </div>
+
+          <span className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/90 py-2 text-xs font-semibold text-emerald-800 transition group-hover:bg-emerald-100 sm:hidden">
+            View Details
+            <ArrowRight className="h-3.5 w-3.5" />
+          </span>
         </div>
 
         {/* Tablet/Desktop: Full-width footer row so phone titles never truncate */}
@@ -122,8 +127,9 @@ export function ProductCard({
               {formatINR(product.price)}
             </span>
           ) : (
-            <span className="text-[11px] font-medium text-zinc-500">
-              View Specs
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              Photos &amp; specs
             </span>
           )}
           <span className="inline-flex items-center gap-1 rounded-xl bg-[#0B3B2B] px-3 py-1.5 text-[11px] font-semibold text-white transition group-hover:bg-emerald-800">

@@ -7,9 +7,22 @@ A plain-English, visual guide to how **TRADe** works today, every room inside it
 > - **Live 3-Portal Vercel Deployment (`trad-e` / `tradekart1622-7285`, Mumbai `bom1`):** Isolated into 3 Vercel projects from 1 repo—**Marketplace** (`trade-marketplace`, `PORTAL_MODE=marketplace` at `trade-mobiles.vercel.app`), **Admin Ops** (`trade-ops-admin`, `PORTAL_MODE=admin` at `trade-mobiles-admin.vercel.app`), and **Rider PWA** (`trade-delivery-rider`, `PORTAL_MODE=delivery` at `trade-mobiles-rider.vercel.app`)—with dual-layer portal guards (`src/proxy.ts` + `src/backend/lib/auth.ts`), per-portal CSP (`worker-src 'none'` on Admin), dynamic PWA `manifest.ts`, `NEXT_PUBLIC_MARKETPLACE_URL`, and `scripts/vercel-ignore.mjs`. Interactive DB APIs stay in **`bom1` (Mumbai)** next to Supabase Mumbai (`~2 ms`).
 > - **AWS Backend (`ap-southeast-2`, Account `872738227504`):** `TradeBackendStack` is **live** (`https://bzv33v4qf8.execute-api.ap-southeast-2.amazonaws.com`, S3 bucket `tradebackendstack-trademediabucketcde3075a-yj6ai1asdkqn`, 3 `arm64` Lambdas, EventBridge 12h scheduler), with live multi-origin CORS across portal/preview domains. CloudFront CDN (`-c enableCdn=true`) awaits AWS Support verification.
 > - **✅ Database & Automated Checks:** All `11` Prisma migrations (`0001_init`..`0011_product_videos`) are up to date on Supabase Mumbai (`pg_trgm` indexes preserved). On `main`: `tsc --noEmit` passes (`0` errors), `npm run lint` passes (`0` errors), and all `60` unit/integration/security/concurrency tests pass; `tests/e2e/*.spec.ts` covers `327` Playwright specs for local/staging runs.
-> - **Remaining Commercial & Edge Cutover Items:** Manual Vercel WAF block/rate-limit rules (`trade-mobiles` / `trade-admin`), optional custom domains & Upstash Redis (`UPSTASH_REDIS_REST_*`), CloudFront `-c enableCdn=true`, Vercel/Supabase Pro plan upgrades, and human legal/CA/pilot items in [HUMAN_ONLY_CHECKLIST.md](file:///e:/Mobile-Service/audit/HUMAN_ONLY_CHECKLIST.md).
+> - **Remaining Commercial & Edge Cutover Items:** Manual Vercel WAF block/rate-limit rules (`trade-marketplace` / `trade-ops-admin`), optional custom domains & Upstash Redis (`UPSTASH_REDIS_REST_*`), CloudFront `-c enableCdn=true`, Vercel/Supabase Pro plan upgrades, and human legal/CA/pilot items in [HUMAN_ONLY_CHECKLIST.md](file:///e:/Mobile-Service/audit/HUMAN_ONLY_CHECKLIST.md).
 
 ---
+
+## User journey additions
+
+```mermaid
+flowchart LR
+    Shop[Shop account: setup, orders and listing status] --> Order[Order and return]
+    Admin[Admin action queue] --> Review[Return inspection]
+    Rider[Rider guide and issue report] --> Order
+    Order --> Review
+    Review --> Ledger[Record refund and payout adjustment]
+```
+
+Admin return inspection uses the existing protected return completion service. Recording a refund does not itself move funds.
 
 ## 1. The Big Picture (How Everything Connects)
 

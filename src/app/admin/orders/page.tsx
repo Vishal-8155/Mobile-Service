@@ -23,6 +23,7 @@ const FILTER_OPTIONS = [
   { value: "COMPLETED", label: "Completed" },
   { value: "CANCELLED", label: "Cancelled" },
   { value: "RETURNS", label: "Return Requests" },
+  { value: "ISSUES", label: "Open Delivery Issues" },
 ];
 
 const PAGE_SIZE = 50;
@@ -40,7 +41,9 @@ export default async function AdminOrdersPage({
   const where: Prisma.OrderWhereInput = {
     ...(status === "ACTIVE"
       ? { status: { notIn: ["COMPLETED", "CANCELLED"] } }
-      : status === "RETURNS"
+      : status === "ISSUES"
+        ? { deliveryIssues: { some: { status: "OPEN" } } }
+        : status === "RETURNS"
         ? { returnStatus: { not: "NONE" } }
         : status && status in ORDER_STATUS_STYLES
           ? { status: status as OrderStatus }

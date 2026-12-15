@@ -42,7 +42,6 @@ export function PortalCatalog({
   heading,
   subheading,
   products,
-  total,
   totalInStock,
   page,
   totalPages,
@@ -412,26 +411,25 @@ export function PortalCatalog({
 
   return (
     <main
-      className={`mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 ${
-        !hidePrice ? "pb-20 md:pb-6" : ""
+      className={`mx-auto max-w-7xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 ${
+        !hidePrice ? "pb-20 md:pb-6" : "pb-10"
       }`}
     >
-      {/* Minimal Portal Welcome Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-200/80 pb-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">
-            {heading}
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-500">{subheading}</p>
-        </div>
-
-        <span className="tabular-nums text-xs font-medium text-zinc-500">
-          {total} {total === 1 ? "phone" : "phones"} available
-        </span>
+      <div className="min-w-0">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#0A2E23] sm:text-3xl">
+          {heading}
+        </h1>
+        <p className="mt-0.5 max-w-xl text-xs leading-5 text-zinc-600 sm:text-sm sm:leading-6">
+          {subheading}
+        </p>
       </div>
 
       {/* Mobile Filters (< 768px): 3 Dropdowns in 1 row + Custom Price & Sort */}
       <div className="space-y-2.5 md:hidden">
+        <div className="flex items-center justify-between px-1">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-500">Refine results</p>
+          <span className="text-[11px] text-zinc-400">Tap a filter to browse</span>
+        </div>
         <MobileFilterDropdowns
           basePath={basePath}
           hidePrice={hidePrice}
@@ -514,7 +512,7 @@ export function PortalCatalog({
 
       {/* Tablet & Desktop Split: Left Side Tabs (1. Price, 2. Brand, 3. Custom Price & Sort) -> Right Phone Grid */}
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
-        <aside className="hidden rounded-2xl border border-zinc-200 bg-white p-4 md:sticky md:top-20 md:col-span-4 md:block lg:col-span-3">
+        <aside className="hidden rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm md:sticky md:top-20 md:col-span-4 md:block lg:col-span-3">
           {filterSidebarContent}
         </aside>
 

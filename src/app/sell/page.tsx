@@ -23,7 +23,7 @@ export default async function SellPage() {
         <div>
           <h1 className="text-2xl font-bold text-zinc-900">List a Smartphone</h1>
           <p className="mt-1 text-xs text-zinc-500">
-            Published listings are immediately visible to active shop owners on TRADe.
+            Your listing is reviewed before it becomes available to other shop owners. You can check its status in Account.
           </p>
         </div>
 

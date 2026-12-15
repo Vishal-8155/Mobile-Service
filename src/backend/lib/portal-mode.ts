@@ -145,9 +145,9 @@ export function buildManifestForMode(
 ): MetadataRoute.Manifest {
   const icons = [
     {
-      src: "/brand/trade-icon.jpg",
-      sizes: "512x512",
-      type: "image/jpeg",
+      src: "/brand/trade-icon.png",
+      sizes: "256x256",
+      type: "image/png",
     },
   ];
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ShieldCheck, Truck } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
 import {
   getVerifiedSession,
@@ -12,7 +12,6 @@ import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
 import { formatDateIST } from "@/backend/lib/time";
 import { AppHeader } from "@/frontend/components/AppHeader";
 import { ImageCarousel } from "@/frontend/components/ImageCarousel";
-import { NetworkTitle } from "@/frontend/components/NetworkTitle";
 import { BuyButton } from "@/frontend/components/BuyButton";
 import { CheckingWarrantyBadge } from "@/frontend/components/CheckingWarrantyBadge";
 import { SimilarPhonesTabs } from "@/frontend/components/SimilarPhonesTabs";
@@ -85,10 +84,10 @@ export default async function ProductDetailPage({
   const statusStyle = PRODUCT_STATUS_STYLES[product.status];
 
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-screen bg-[#FAF8F4]">
       <AppHeader user={user} />
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl space-y-5 px-4 py-5 pb-24 sm:px-6 sm:py-6 md:pb-8">
         <Link
           href="/mobiles"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900"
@@ -97,104 +96,121 @@ export default async function ProductDetailPage({
           Back to Mobiles
         </Link>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <ImageCarousel
-            images={product.images}
-            videos={product.videos}
-            title={product.title}
-            slug={product.slug}
-          />
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-8">
+          <div className="rounded-3xl border border-zinc-200 bg-white p-2.5 shadow-sm sm:p-3">
+            <ImageCarousel
+              images={product.images}
+              videos={product.videos}
+              title={product.title}
+              slug={product.slug}
+            />
+          </div>
 
           <div className="space-y-3">
-            <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+            <div className="rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                   {product.brand.name}
                 </span>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
-                >
-                  {statusStyle.label}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyle.badgeClass}`}
+                  >
+                    {statusStyle.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${
+                      (product.networkType || "5G").toUpperCase() === "3G"
+                        ? "bg-orange-500"
+                        : (product.networkType || "5G").toUpperCase() === "4G"
+                          ? "bg-rose-600"
+                          : "bg-[#0142FC]"
+                    }`}
+                  >
+                    {product.networkType || "5G"}
+                  </span>
+                </div>
               </div>
 
-              <h1 className="mt-2 text-2xl font-bold text-zinc-900">
-                <NetworkTitle title={product.title} networkType={product.networkType} />
+              <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-[#0A2E23] sm:text-3xl">
+                {product.title}
               </h1>
               <p className="mt-1 font-mono text-xs text-zinc-500">
                 Model: {product.modelName}
               </p>
 
-              <p className="tabular-nums mt-4 text-3xl font-bold text-zinc-900">
+              <p className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[#0A2E23] sm:text-4xl">
                 {formatINR(product.price)}
               </p>
 
+              <div className="mt-2.5">
+                <CheckingWarrantyBadge />
+              </div>
+
               <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 sm:grid-cols-4">
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">Network</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">Network</p>
                   <p className="mt-0.5 text-xs font-bold text-zinc-900">{product.networkType}</p>
                 </div>
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">Storage</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">Storage</p>
                   <p className="mt-0.5 text-xs font-bold text-emerald-700">{product.storage}</p>
                 </div>
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">RAM</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">RAM</p>
                   <p className="mt-0.5 text-xs font-semibold text-zinc-900">{product.ram}</p>
                 </div>
-                <div className="bg-zinc-50 px-3 py-2.5">
-                  <p className="text-[11px] text-zinc-500">Condition</p>
+                <div className="bg-white px-3.5 py-3">
+                  <p className="text-[11px] font-medium text-zinc-500">Condition</p>
                   <p className="mt-0.5 text-xs font-semibold text-zinc-900">
                     {CONDITION_LABELS[product.condition]}
                   </p>
                 </div>
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 text-xs sm:grid-cols-4">
-                <div className="bg-white px-3 py-2.5">
+              <div className="mt-3 divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white text-xs sm:grid sm:grid-cols-4 sm:gap-px sm:divide-y-0 sm:bg-zinc-200">
+                <div className="flex items-center justify-between bg-white px-3.5 py-2.5 sm:block sm:px-3">
                   <p className="text-[11px] text-zinc-500">Phone Used</p>
-                  <p className="mt-0.5 font-semibold text-zinc-900">
+                  <p className="font-semibold text-zinc-900 sm:mt-0.5">
                     {product.usageDuration || "—"}
                   </p>
                 </div>
-                <div className="bg-white px-3 py-2.5">
+                <div className="flex items-center justify-between bg-white px-3.5 py-2.5 sm:block sm:px-3">
                   <p className="text-[11px] text-zinc-500">Buying Date</p>
-                  <p className="mt-0.5 font-semibold text-zinc-900">
+                  <p className="font-semibold text-zinc-900 sm:mt-0.5">
                     {product.buyingDate ? formatDateIST(product.buyingDate) : "—"}
                   </p>
                 </div>
-                <div className="bg-white px-3 py-2.5">
+                <div className="flex items-center justify-between bg-white px-3.5 py-2.5 sm:block sm:px-3">
                   <p className="text-[11px] text-zinc-500">Mfg Date (Dealer)</p>
-                  <p className="mt-0.5 font-semibold text-zinc-900">
+                  <p className="font-semibold text-zinc-900 sm:mt-0.5">
                     {product.manufacturingDate
                       ? formatDateIST(product.manufacturingDate)
                       : "—"}
                   </p>
                 </div>
-                <div className="bg-white px-3 py-2.5">
+                <div className="flex items-center justify-between bg-white px-3.5 py-2.5 sm:block sm:px-3">
                   <p className="text-[11px] text-zinc-500">Billing</p>
-                  <p className="mt-0.5 font-semibold text-zinc-900">
-                    {product.hasBilling
-                      ? product.billNumber
-                        ? `Available (#${product.billNumber})`
-                        : "Available"
-                      : "No"}
-                  </p>
-                  {product.hasBilling && product.billingPhoto && (
-                    <a
-                      href={product.billingPhoto}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-0.5 inline-block text-[11px] font-medium text-emerald-700 hover:underline"
-                    >
-                      View Bill Photo
-                    </a>
-                  )}
+                  <div className="text-right sm:mt-0.5 sm:text-left">
+                    <p className="font-semibold text-zinc-900">
+                      {product.hasBilling
+                        ? product.billNumber
+                          ? `Available (#${product.billNumber})`
+                          : "Available"
+                        : "No"}
+                    </p>
+                    {product.hasBilling && product.billingPhoto && (
+                      <a
+                        href={product.billingPhoto}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-0.5 inline-block text-[11px] font-medium text-emerald-700 hover:underline"
+                      >
+                        View Bill Photo
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </div>
-
-              <div className="mt-4">
-                <CheckingWarrantyBadge />
               </div>
 
               <div className="mt-5">
@@ -228,6 +244,30 @@ export default async function ProductDetailPage({
                   {product.description}
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-2.5 rounded-2xl border border-emerald-100 bg-[#f0f8f4] p-3.5 sm:grid-cols-3 sm:p-4">
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+            <div>
+              <p className="text-xs font-semibold text-[#0B3B2B]">Dealer-verified listing</p>
+              <p className="mt-0.5 text-[11px] text-emerald-900/70">Photos and core specs are provided by the seller.</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+            <div>
+              <p className="text-xs font-semibold text-[#0B3B2B]">Review before you buy</p>
+              <p className="mt-0.5 text-[11px] text-emerald-900/70">Inspect the gallery, condition, billing, and warranty cues.</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-2.5">
+            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+            <div>
+              <p className="text-xs font-semibold text-[#0B3B2B]">COD delivery flow</p>
+              <p className="mt-0.5 text-[11px] text-emerald-900/70">Place an order with OTP-verified handover.</p>
             </div>
           </div>
         </div>

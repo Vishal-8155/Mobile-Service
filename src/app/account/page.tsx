@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ expired?: string }>;
+  searchParams: Promise<{ expired?: string; listing?: string }>;
 }) {
   const [session, sp] = await Promise.all([getVerifiedSession(), searchParams]);
   const userId = session?.sub;
@@ -37,6 +37,7 @@ export default async function AccountPage({
     productTitle: true,
     price: true,
     status: true,
+    returnStatus: true,
     createdAt: true,
   } as const;
 
@@ -82,6 +83,13 @@ export default async function AccountPage({
     ? SUBSCRIPTION_STATUS_STYLES[user.subscription.effectiveStatus]
     : null;
 
+  const hasShopLocation = Boolean(
+    user.address?.trim() ||
+      (user.latitude != null && user.longitude != null) ||
+      user.googleMapsUrl?.trim()
+  );
+  const hasPendingSetup = !user.hasPortalPin || !hasShopLocation;
+
   return (
     <div className="min-h-screen bg-zinc-50">
       <AppHeader user={user} />
@@ -109,6 +117,37 @@ export default async function AccountPage({
           </div>
         )}
 
+        {sp.listing === "submitted" && (
+          <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">Listing submitted for review. Track its status under My Listed Mobiles below.</div>
+        )}
+        {hasPendingSetup && (
+          <section aria-labelledby="setup-heading" className="rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5">
+            <h2 id="setup-heading" className="font-bold text-zinc-900">Get your shop ready</h2>
+            <p className="mt-1 text-xs text-zinc-600">Customer View is for showing phones. Dealer Portal is for buying and selling.</p>
+            <ul className="mt-3 flex flex-wrap gap-2 text-xs">
+              {!user.hasPortalPin && (
+                <li><a className="inline-flex rounded-lg border border-zinc-200 px-3 py-2 font-semibold text-emerald-800" href="#portal-pin">Set up your PIN</a></li>
+              )}
+              {!hasShopLocation && (
+                <li><a className="inline-flex rounded-lg border border-zinc-200 px-3 py-2 font-semibold text-emerald-800" href="#shop-location">Add shop location</a></li>
+              )}
+              {!user.email && (
+                <li><a className="inline-flex rounded-lg border border-zinc-200 px-3 py-2 font-semibold text-emerald-800" href="#email-alerts">Add email alerts (optional)</a></li>
+              )}
+            </ul>
+          </section>
+        )}
+        <section aria-labelledby="orders-hub-heading" className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+          <h2 id="orders-hub-heading" className="font-bold text-zinc-900">Your orders</h2>
+          <p className="mt-1 text-xs text-zinc-600">Open an order to track delivery, find your handover or pickup OTP, and view any return.</p>
+          {[...purchases.map((order) => ({ ...order, side: "Buy" })), ...sales.map((order) => ({ ...order, side: "Sell" }))].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 3).map((order) => (
+            <Link key={`${order.side}-${order.id}`} href={`/orders/${order.id}`} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-100 p-3 text-xs hover:bg-zinc-50">
+              <span><strong>{order.side}: {order.productTitle}</strong><span className="block text-zinc-500">{order.orderNumber}</span></span>
+              <span className="font-semibold text-emerald-800">{order.returnStatus !== "NONE" ? `Return: ${order.returnStatus.replace(/_/g, " ")}` : ORDER_STATUS_STYLES[order.status].label} &rarr;</span>
+            </Link>
+          ))}
+          <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold"><a href="#buy-orders" className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">Buy orders ({purchases.length})</a><a href="#sell-orders" className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">Sell orders ({sales.length})</a><a href="#my-listings" className="rounded-lg bg-zinc-100 px-3 py-2 text-zinc-700">My listings ({listings.length})</a></div>
+        </section>
         {/* Mobile Quick-Jump Strip */}
         <nav
           aria-label="Account sections"
@@ -221,7 +260,7 @@ export default async function AccountPage({
           </div>
         </div>
 
-        <AccountEmailCard initialEmail={user.email} />
+        <div id="email-alerts"><AccountEmailCard initialEmail={user.email} /></div>
 
         <PortalPinSetupCard hasPortalPin={user.hasPortalPin} />
 
@@ -361,7 +400,7 @@ export default async function AccountPage({
           </section>
         </div>
 
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+        <section id="my-listings" className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-zinc-900">
               My Listed Mobiles ({listings.length})
@@ -415,6 +454,8 @@ export default async function AccountPage({
                         >
                           {item.title}
                         </Link>
+                        {item.status === "PENDING_VERIFICATION" && <p className="mt-1 text-xs text-amber-800">Under review. Your listing will appear after it is approved.</p>}
+                        {item.status === "REJECTED" && <p className="mt-1 text-xs text-rose-700">This listing was not approved. Contact your TRADe representative for help.</p>}
                         <p className="text-xs text-zinc-500">
                           {item.brand.name} • {item.ram}/{item.storage} •{" "}
                           <span className="font-semibold text-zinc-800">

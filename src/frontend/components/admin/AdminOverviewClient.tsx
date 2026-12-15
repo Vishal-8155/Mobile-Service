@@ -178,6 +178,15 @@ export function AdminOverviewClient({
 
   return (
     <div className="space-y-5">
+      <section aria-label="Action queue shortcuts" className="rounded-2xl border border-emerald-200 bg-white p-4">
+        <h2 className="text-sm font-bold text-zinc-900">Action queue</h2>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+          <Link href="/admin/orders?status=RECEIVED" className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Unassigned orders</Link>
+          <Link href="/admin/listings?status=pending" className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-900">Listings awaiting review ({queues.pendingListings})</Link>
+          <Link href="/admin/orders?status=RETURNS" className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Returns</Link>
+          <Link href="/admin/orders?status=ISSUES" className="rounded-lg bg-zinc-100 px-3 py-2 text-zinc-800">Delivery issues</Link>
+        </div>
+      </section>
       {/* Header Toolbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>

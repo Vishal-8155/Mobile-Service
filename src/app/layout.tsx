@@ -29,7 +29,11 @@ export function generateMetadata(): Metadata {
     },
     description: portalMeta.description,
     icons: {
-      icon: "/brand/trade-icon.jpg",
+      icon: [
+        { url: "/brand/trade-icon.png", type: "image/png" },
+      ],
+      shortcut: "/brand/trade-icon.png",
+      apple: "/brand/trade-icon.png",
     },
   };
 }

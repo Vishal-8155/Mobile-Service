@@ -8,6 +8,7 @@ import {
 } from "@/backend/lib/format";
 import {
   getSecondSundayDate,
+  getUpcomingOfferWindowLabel,
   isMonthlyOfferActive,
   PROMO_DELIVERY_FEE,
   PROMO_MOBILE_DISCOUNT,
@@ -114,4 +115,19 @@ test("@known-bug F-TS-001: listingSchema requires valid 15-digit IMEI", (t) => {
   assert.ok("imei" in shape, "listingSchema must include an imei field per Telecom Cyber Security Rules 2025");
   assert.equal(isValidImeiLuhn("490154203237518"), true, "Valid 15-digit Luhn IMEI should pass");
   assert.equal(isValidImeiLuhn("490154203237519"), false, "Invalid Luhn check digit should fail");
+});
+
+test("promo: getUpcomingOfferWindowLabel rolls forward to next month 2nd Sunday after offer day passes", () => {
+  assert.equal(
+    getUpcomingOfferWindowLabel(istDate(2026, 12, 10, 12, 0, 0)),
+    "13 Dec (2nd Sunday)"
+  );
+  assert.equal(
+    getUpcomingOfferWindowLabel(istDate(2026, 12, 13, 12, 0, 0)),
+    "Live Today • 13 Dec"
+  );
+  assert.equal(
+    getUpcomingOfferWindowLabel(istDate(2026, 12, 15, 12, 0, 0)),
+    "10 Jan (2nd Sunday)"
+  );
 });

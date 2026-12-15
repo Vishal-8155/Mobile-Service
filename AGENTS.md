@@ -88,6 +88,10 @@ Constraints for each level:
 <!-- BEGIN Project Workflow rules -->
 ## Project Workflow Rules
 
+- **Refresh screen images:** When a screen changes, use Playwright to replace its existing images in `screenshots/local-screens` with updated desktop and mobile captures. Report any screen that cannot be captured.
+- **Re-index major changes:** After major project changes, run a full `codebase-memory` index for `e:\Mobile-Service` when the tool is available, and report any indexing blocker.
+- **Apply requested skills:** Use `karpathy-guidelines` and the Ponytail skill for project work when available. If Ponytail cannot be found, report that limitation.
+- **Update ECC unified memory automatically.** When a task establishes a lasting decision, preference, verified outcome, or unresolved blocker, save a concise project-scoped entry with `mcp__ecc_memory__memory_save` before handing off. Omit credentials, secret values, and duplicate entries. If a save fails, report it.
 - **Keep Architecture Doc Updated:** Whenever any change happens to routes, portals, database models, external services, workers, or deployment structure, always update `PROJECT_ARCHITECTURE.md` in minimal, visual, non-coder style.
 - **Re-index After Git Sync:** After every `git pull` or `git push`, always re-index `e:\Mobile-Service` in `codebase-memory` MCP (`index_repository`, `mode: "full"`).
 - **Never Remove Functions Without Permission:** Do not remove any existing function; if removal seems needed, ask the user for permission first.

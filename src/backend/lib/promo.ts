@@ -40,3 +40,29 @@ export function getMonthlyOfferWindowLabel(now: Date = new Date()): string {
   }).format(new Date(Date.UTC(year, month, 1)));
   return `2nd Sunday • ${secondSunday} ${monthName}`;
 }
+
+/**
+ * Returns the current or next upcoming 2nd Sunday offer date in IST.
+ */
+export function getUpcomingOfferWindowLabel(now: Date = new Date()): string {
+  const { year, month, day } = getIstParts(now);
+  const thisSecondSunday = getSecondSundayDate(year, month);
+  let targetYear = year;
+  let targetMonth = month;
+  let targetDay = thisSecondSunday;
+
+  if (day > thisSecondSunday) {
+    targetMonth = month === 11 ? 0 : month + 1;
+    targetYear = month === 11 ? year + 1 : year;
+    targetDay = getSecondSundayDate(targetYear, targetMonth);
+  }
+
+  const monthName = new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(targetYear, targetMonth, 1)));
+
+  return day === thisSecondSunday
+    ? `Live Today • ${targetDay} ${monthName}`
+    : `${targetDay} ${monthName} (2nd Sunday)`;
+}

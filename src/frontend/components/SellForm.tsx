@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Info, Sparkles, Upload, Video, X } from "lucide-react";
 import { uploadImageFile, uploadMediaFile } from "@/frontend/lib/image-compress";
 import { calculateOrderFees, PLATFORM_FEE, formatINR } from "@/backend/lib/format";
+import { CustomSelect } from "./CustomSelect";
 
 function isValidImeiLuhnClient(digits: string): boolean {
   if (!/^\d{15}$/.test(digits)) return false;
@@ -240,7 +241,7 @@ export function SellForm({
           ? "/admin/listings"
           : isEdit
             ? `/product/${json.product.slug}`
-            : "/account"
+            : "/account?listing=submitted#my-listings"
       );
       router.refresh();
     } catch {
@@ -264,38 +265,38 @@ export function SellForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+          <label htmlFor="sell-brand" className="mb-1.5 block text-xs font-medium text-zinc-700">
             Brand
           </label>
-          <select
+          <CustomSelect
+            id="sell-brand"
+            name="brandId"
+            ariaLabel="Brand"
             value={brandId}
-            onChange={(e) => setBrandId(e.target.value)}
             required
-            className="input"
-          >
-            {brands.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setBrandId(val)}
+            options={brands.map((b) => ({ value: b.id, label: b.name }))}
+          />
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+          <label htmlFor="sell-condition" className="mb-1.5 block text-xs font-medium text-zinc-700">
             Condition
           </label>
-          <select
+          <CustomSelect
+            id="sell-condition"
+            name="condition"
+            ariaLabel="Condition"
             value={condition}
-            onChange={(e) => setCondition(e.target.value)}
             required
-            className="input"
-          >
-            <option value="LIKE_NEW">Like New</option>
-            <option value="EXCELLENT">Excellent</option>
-            <option value="GOOD">Good</option>
-            <option value="FAIR">Fair</option>
-          </select>
+            onChange={(val) => setCondition(val)}
+            options={[
+              { value: "LIKE_NEW", label: "Like New" },
+              { value: "EXCELLENT", label: "Excellent" },
+              { value: "GOOD", label: "Good" },
+              { value: "FAIR", label: "Fair" },
+            ]}
+          />
         </div>
 
         <div>
@@ -391,18 +392,21 @@ export function SellForm({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+          <label htmlFor="sell-network" className="mb-1.5 block text-xs font-medium text-zinc-700">
             Network Support (Main Focus) *
           </label>
-          <select
+          <CustomSelect
+            id="sell-network"
+            name="networkType"
+            ariaLabel="Network Support"
             value={networkType}
-            onChange={(e) => setNetworkType(e.target.value as "3G" | "4G" | "5G")}
-            className="input"
-          >
-            <option value="5G">5G</option>
-            <option value="4G">4G</option>
-            <option value="3G">3G</option>
-          </select>
+            onChange={(val) => setNetworkType(val as "3G" | "4G" | "5G")}
+            options={[
+              { value: "5G", label: "5G" },
+              { value: "4G", label: "4G" },
+              { value: "3G", label: "3G" },
+            ]}
+          />
         </div>
 
         <div>
@@ -772,7 +776,7 @@ export function SellForm({
             : "Publishing Listing..."
           : isEdit
             ? "Save Listing Changes"
-            : "Publish Smartphone"}
+            : isAdminMode ? "Publish Smartphone" : "Submit for Review"}
       </button>
     </form>
   );

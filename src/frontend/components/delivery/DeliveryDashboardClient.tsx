@@ -369,6 +369,16 @@ export function DeliveryDashboardClient({
         </div>
       )}
 
+      <details className="rounded-2xl border border-emerald-200 bg-white p-4 text-sm text-zinc-700">
+        <summary className="cursor-pointer font-bold text-zinc-900">Getting started with deliveries</summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-relaxed">
+          <li>Go online when available and enable alerts if you want notifications.</li>
+          <li>Open an assigned pickup, accept it, and travel to the seller.</li>
+          <li>Inspect the device, take a photo, and verify the seller pickup OTP.</li>
+          <li>Travel to the buyer, collect COD and verify the handover OTP.</li>
+          <li>If anything prevents the trip, open the order and report an issue. For returns, photograph the condition and verify the return pickup OTP.</li>
+        </ol>
+      </details>
       {/* Tabs: Assigned / In Progress / Delivered */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-bold text-zinc-900">

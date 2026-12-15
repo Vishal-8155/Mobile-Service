@@ -15,7 +15,7 @@ interface BannerSlide {
 const BASE_SLIDES: BannerSlide[] = [
   {
     id: "rewards-tablet",
-    href: "/rewards",
+    href: "/rewards#tablet-milestone",
     ariaLabel: "100 Buy Mobiles — Get a Business Tablet to Grow Your Mobile Shop",
     bgClass: "bg-gradient-to-r from-[#06231a] via-[#0b4632] to-[#06231a]",
     renderContent: () => (
@@ -34,16 +34,17 @@ const BASE_SLIDES: BannerSlide[] = [
             </p>
           </div>
         </div>
-        <span className="hidden shrink-0 items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-200 sm:inline-flex">
-          Track Progress
-          <ArrowRight className="h-3.5 w-3.5" />
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/40 bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold text-amber-200 sm:px-3 sm:text-xs">
+          <span className="hidden sm:inline">View Milestone</span>
+          <span className="sm:hidden">Info</span>
+          <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         </span>
       </div>
     ),
   },
   {
     id: "membership-offer",
-    href: "/account",
+    href: "/rewards#membership-offer",
     ariaLabel:
       "First 1 Month Free Membership for New Shop Owners — From 2nd Month ₹1,999 (₹1,000 OFF from ₹2,999)",
     bgClass: "bg-gradient-to-r from-[#081b4b] via-[#0142FC] to-[#081b4b]",
@@ -65,9 +66,10 @@ const BASE_SLIDES: BannerSlide[] = [
             </p>
           </div>
         </div>
-        <span className="hidden shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0142FC] shadow-xs sm:inline-flex">
-          ₹1,000 OFF Plan
-          <ArrowRight className="h-3.5 w-3.5" />
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-[#0142FC] shadow-xs sm:gap-1.5 sm:px-3 sm:text-xs">
+          <span className="hidden sm:inline">Offer Details</span>
+          <span className="sm:hidden">Details</span>
+          <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         </span>
       </div>
     ),
@@ -77,7 +79,7 @@ const BASE_SLIDES: BannerSlide[] = [
 function getMonthlySaleSlide(monthlyOfferActive: boolean): BannerSlide {
   return {
     id: "monthly-sale",
-    href: "/mobiles",
+    href: "/rewards#monthly-sale",
     ariaLabel: monthlyOfferActive
       ? "2nd Sunday Only 1-Day Offer — 50% OFF Delivery (₹99) & Platform Fee (₹125) — Live Today"
       : "Monthly 2nd Sunday 1-Day Offer — 50% OFF Delivery (₹99) & Platform Fee (₹125)",
@@ -100,10 +102,12 @@ function getMonthlySaleSlide(monthlyOfferActive: boolean): BannerSlide {
             </p>
           </div>
         </div>
-        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-amber-200/70 bg-amber-50 px-3 py-1 text-xs font-extrabold text-orange-700 shadow-xs sm:inline-flex">
-          {monthlyOfferActive
-            ? "2ND SUNDAY • LIVE TODAY"
-            : "EVERY 2ND SUNDAY • 1-DAY OFFER"}
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200/70 bg-amber-50 px-2.5 py-1 text-[10px] font-extrabold text-orange-700 shadow-xs sm:px-3 sm:text-xs">
+          <span className="hidden sm:inline">
+            {monthlyOfferActive ? "LIVE TODAY • VIEW OFFER" : "VIEW 2ND SUNDAY OFFER"}
+          </span>
+          <span className="sm:hidden">Offer</span>
+          <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
         </span>
       </div>
     ),

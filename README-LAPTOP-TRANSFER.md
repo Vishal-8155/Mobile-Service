@@ -56,10 +56,11 @@ npm run dev
 ## 3. Re-Authenticating Optional CLIs on the New Laptop
 
 1. **GitHub Push:** Sign into GitHub CLI / Git Credential Manager. To push `.github/workflows/*.yml`, authenticate with `workflow` scope or upload them via GitHub Web UI.
-2. **Vercel CLI (to re-deploy `trade-mobiles`, `trade-admin`, `trade-rider` in team `vishals-projects-55e6dc64`):**
+2. **Vercel CLI (account `tradekart1622-7285`, team `trad-e`, projects `trade-marketplace`, `trade-ops-admin`, and `trade-delivery-rider`):**
    ```powershell
    npm i -g vercel
    vercel login
+   vercel project ls --scope trad-e
    ```
 3. **AWS CLI / CDK (`TradeBackendStack` in `ap-southeast-2`, Account `872738227504`):**
    ```powershell

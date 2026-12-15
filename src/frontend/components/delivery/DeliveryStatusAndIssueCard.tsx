@@ -170,6 +170,9 @@ export function DeliveryStatusAndIssueCard({
           </div>
 
           {showIssueForm && canReportIssue && (
+            <p className="text-xs text-zinc-600">Choose the closest issue and explain what happened. If you cannot safely continue, mark the delivery failed so operations can follow up. Your details remain here if submission fails.</p>
+          )}
+          {showIssueForm && canReportIssue && (
             <form
               onSubmit={handleSubmitIssue}
               className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4"

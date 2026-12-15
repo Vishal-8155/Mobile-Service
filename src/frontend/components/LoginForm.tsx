@@ -189,6 +189,11 @@ export function LoginForm({
         </div>
       </div>
 
+      <details className="rounded-xl border border-zinc-200 p-3 text-sm text-zinc-700">
+        <summary className="cursor-pointer font-semibold">Need help signing in?</summary>
+        <p className="mt-2 text-xs leading-relaxed">If you forgot your credentials, your account is inactive, or your subscription has expired, contact your existing TRADe representative for help. Do not share your password or PIN.</p>
+      </details>
+
       {TURNSTILE_SITE_KEY && (
         <div className="flex justify-center">
           <div ref={widgetContainerRef} />
