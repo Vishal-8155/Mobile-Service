@@ -1,0 +1,6 @@
+[mcp_servers.ecc-memory]
+command = "node"
+args = ["scripts/ecc-memory-mcp.mjs"]
+
+[mcp_servers.ecc-memory.env]
+ECC_MEMORY_HARNESS = "codex"

@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ecc-memory": {
+      "command": "node",
+      "args": [
+        "-e",
+        "import('node:fs').then(async fs=>{for(const p of ['scripts/ecc-memory-mcp.mjs','../../../scripts/ecc-memory-mcp.mjs'])if(fs.existsSync(p))return import(new URL('file:///'+fs.realpathSync(p).replace(/\\\\/g,'/')));throw new Error('scripts/ecc-memory-mcp.mjs not found from '+process.cwd());})"
+      ],
+      "env": {
+        "ECC_MEMORY_HARNESS": "antigravity"
+      }
+    }
+  }
+}

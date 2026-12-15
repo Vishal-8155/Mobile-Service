@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ecc-memory": {
+      "command": "node",
+      "args": ["scripts/ecc-memory-mcp.mjs"],
+      "env": {
+        "ECC_MEMORY_HARNESS": "claude"
+      }
+    }
+  }
+}
