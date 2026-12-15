@@ -10,6 +10,13 @@ import {
   getClientIp,
   verifyOtpCode,
 } from "@/backend/lib/security";
+import {
+  getMarketplaceOrderUrl,
+  getRiderOrderUrl,
+  notifyAccountAlertCourier,
+  notifyOrderOtpCourier,
+  notifyOrderTransitCourier,
+} from "@/backend/lib/courier";
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -76,7 +83,20 @@ export async function POST(
     );
   }
 
-  const order = await prisma.order.findUnique({ where: { id } });
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+      seller: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+      deliveryPartner: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+    },
+  });
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
@@ -94,11 +114,24 @@ export async function POST(
 
     let partnerName = data.pickupPersonName?.trim() || "";
     let partnerId: string | null = null;
+    let assignedPartner: {
+      id: string;
+      name: string;
+      email: string | null;
+      phone: string | null;
+    } | null = null;
 
     if (data.deliveryPartnerId) {
       const partner = await prisma.user.findUnique({
         where: { id: data.deliveryPartnerId },
-        select: { id: true, name: true, accountType: true, isActive: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          accountType: true,
+          isActive: true,
+        },
       });
       if (!partner || partner.accountType !== "DELIVERY" || !partner.isActive) {
         return NextResponse.json(
@@ -108,6 +141,7 @@ export async function POST(
       }
       partnerId = partner.id;
       partnerName = partner.name;
+      assignedPartner = partner;
     }
 
     if (partnerName.length < 2) {
@@ -171,6 +205,30 @@ export async function POST(
         : []),
     ]);
 
+    notifyOrderTransitCourier({
+      recipient: order.seller,
+      role: "SELLER",
+      order,
+      stage: "PICKUP_ASSIGNED",
+      riderName: partnerName,
+    });
+    notifyOrderTransitCourier({
+      recipient: order.buyer,
+      role: "BUYER",
+      order,
+      stage: "PICKUP_ASSIGNED",
+      riderName: partnerName,
+    });
+    if (assignedPartner) {
+      notifyOrderTransitCourier({
+        recipient: assignedPartner,
+        role: "RIDER",
+        order,
+        stage: "PICKUP_ASSIGNED",
+        riderName: partnerName,
+      });
+    }
+
     return NextResponse.json({ order: updated });
   }
 
@@ -183,7 +241,15 @@ export async function POST(
     }
     const partner = await prisma.user.findUnique({
       where: { id: data.deliveryPartnerId },
-      select: { id: true, name: true, accountType: true, isActive: true, isOnline: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        accountType: true,
+        isActive: true,
+        isOnline: true,
+      },
     });
     if (!partner || partner.accountType !== "DELIVERY" || !partner.isActive) {
       return NextResponse.json(
@@ -259,6 +325,35 @@ export async function POST(
         metadata: { previousPartnerId, newPartnerId: partner.id },
       }),
     ]);
+
+    const reassignNonce = `reassign-${partner.id}-${Date.now()}`;
+    notifyOrderTransitCourier({
+      recipient: partner,
+      role: "RIDER",
+      order,
+      stage: "PICKUP_ASSIGNED",
+      riderName: partner.name,
+      nonce: reassignNonce,
+    });
+    notifyOrderTransitCourier({
+      recipient: order.buyer,
+      role: "BUYER",
+      order,
+      stage: "REASSIGNED",
+      riderName: partner.name,
+      nonce: reassignNonce,
+    });
+    if (!order.pickupVerifiedAt) {
+      notifyOrderTransitCourier({
+        recipient: order.seller,
+        role: "SELLER",
+        order,
+        stage: "REASSIGNED",
+        riderName: partner.name,
+        nonce: reassignNonce,
+      });
+    }
+
     return NextResponse.json({ order: updated });
   }
 
@@ -561,6 +656,14 @@ export async function POST(
           },
         },
       });
+      notifyOrderOtpCourier({
+        recipient: order.seller,
+        order,
+        otpType: "PICKUP",
+        otpCode: newOtp,
+        validUntil: expiresAt,
+        requestNonce: `regen-pickup-${Date.now()}`,
+      });
       return NextResponse.json({ order: updated });
     }
 
@@ -584,6 +687,14 @@ export async function POST(
           },
         },
       },
+    });
+    notifyOrderOtpCourier({
+      recipient: order.buyer,
+      order,
+      otpType: "HANDOVER",
+      otpCode: newOtp,
+      validUntil: expiresAt,
+      requestNonce: `regen-handover-${Date.now()}`,
     });
     return NextResponse.json({ order: updated });
   }
@@ -656,6 +767,42 @@ export async function POST(
     }
     return tx.order.findUniqueOrThrow({ where: { id: order.id } });
   });
+
+  void notifyAccountAlertCourier({
+    recipient: order.seller,
+    subjectLine: `Order Cancelled by Admin: ${order.orderNumber}`,
+    headline: "Order Cancelled",
+    messageBody: `Order ${order.orderNumber} (${order.productTitle}) was cancelled by Admin. Your listing is published and live again.`,
+    highlightBox: `Reason: ${data.reason}`,
+    ctaLabel: "View Order",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `admin-cancel-seller-${order.id}`,
+    tags: ["orders", "cancelled", "admin"],
+  });
+  void notifyAccountAlertCourier({
+    recipient: order.buyer,
+    subjectLine: `Order Cancelled by Admin: ${order.orderNumber}`,
+    headline: "Order Cancelled",
+    messageBody: `Your COD order ${order.orderNumber} (${order.productTitle}) was cancelled by Admin before pickup.`,
+    highlightBox: `Reason: ${data.reason}`,
+    ctaLabel: "View Order",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `admin-cancel-buyer-${order.id}`,
+    tags: ["orders", "cancelled", "admin"],
+  });
+  if (order.deliveryPartner) {
+    void notifyAccountAlertCourier({
+      recipient: order.deliveryPartner,
+      subjectLine: `Pickup Cancelled: ${order.orderNumber}`,
+      headline: "Assigned Pickup Cancelled",
+      messageBody: `Order ${order.orderNumber} (${order.productTitle}) was cancelled before pickup.`,
+      highlightBox: `Reason: ${data.reason}`,
+      ctaLabel: "Open Order",
+      ctaUrl: getRiderOrderUrl(order.id),
+      idempotencyKey: `admin-cancel-rider-${order.id}`,
+      tags: ["orders", "cancelled", "rider"],
+    });
+  }
 
   return NextResponse.json({ order: updated });
   }

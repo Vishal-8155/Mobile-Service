@@ -3,6 +3,12 @@ import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
 import { encryptOtp, generateOtpCode } from "@/backend/lib/security";
+import {
+  getMarketplaceOrderUrl,
+  getRiderOrderUrl,
+  notifyAccountAlertCourier,
+  notifyOrderOtpCourier,
+} from "@/backend/lib/courier";
 
 const adminReturnSchema = z.object({
   action: z.enum(["APPROVE", "REJECT"]),
@@ -41,6 +47,9 @@ export async function POST(
       buyerId: true,
       productTitle: true,
       returnStatus: true,
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
     },
   });
 
@@ -80,6 +89,18 @@ export async function POST(
       },
     });
 
+    void notifyAccountAlertCourier({
+      recipient: order.buyer,
+      subjectLine: `Return Request Declined: ${order.orderNumber}`,
+      headline: "Return Request Declined",
+      messageBody: `Your return request for ${order.orderNumber} (${order.productTitle}) was declined by Admin.${parsed.data.note ? ` Reason: ${parsed.data.note}` : ""}`,
+      highlightBox: `Order: ${order.orderNumber} • Return Status: REJECTED`,
+      ctaLabel: "View Order",
+      ctaUrl: getMarketplaceOrderUrl(order.id),
+      idempotencyKey: `return-rejected-${order.id}`,
+      tags: ["returns", "rejected"],
+    });
+
     return NextResponse.json({ returnStatus: "REJECTED" });
   }
 
@@ -92,7 +113,14 @@ export async function POST(
 
   const partner = await prisma.user.findUnique({
     where: { id: parsed.data.deliveryPartnerId },
-    select: { id: true, name: true, accountType: true, isActive: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      accountType: true,
+      isActive: true,
+    },
   });
   if (!partner || partner.accountType !== "DELIVERY" || !partner.isActive) {
     return NextResponse.json({ error: "Invalid delivery partner" }, { status: 400 });
@@ -137,6 +165,39 @@ export async function POST(
         link: `/delivery/orders/${order.id}`,
       },
     ],
+  });
+
+  void notifyAccountAlertCourier({
+    recipient: order.buyer,
+    subjectLine: `Return Approved: ${order.orderNumber}`,
+    headline: "Return Approved — Pickup Scheduled",
+    messageBody: `Your return for ${order.orderNumber} (${order.productTitle}) is approved. ${partner.name} will collect the device after inspecting condition and verifying your Return Pickup OTP.`,
+    highlightBox: `Runner: ${partner.name} • Return Pickup OTP Sent`,
+    ctaLabel: "View Return OTP",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `return-approved-buyer-${order.id}`,
+    tags: ["returns", "approved", "buyer"],
+  });
+
+  notifyOrderOtpCourier({
+    recipient: order.buyer,
+    order,
+    otpType: "RETURN_PICKUP",
+    otpCode: otp,
+    validUntil: expiresAt,
+    requestNonce: `return-approved-${order.id}`,
+  });
+
+  void notifyAccountAlertCourier({
+    recipient: partner,
+    subjectLine: `Return Pickup Assigned: ${order.orderNumber}`,
+    headline: "New Return Pickup Assigned",
+    messageBody: `Collect return device ${order.productTitle} (${order.orderNumber}) from the buyer shop. Capture live camera photo and verify Return Pickup OTP.`,
+    highlightBox: `Order: ${order.orderNumber} • Task: Return Pickup`,
+    ctaLabel: "Open Delivery Order",
+    ctaUrl: getRiderOrderUrl(order.id),
+    idempotencyKey: `return-approved-rider-${order.id}-${partner.id}`,
+    tags: ["returns", "approved", "rider"],
   });
 
   return NextResponse.json({ returnStatus: "PICKUP_ASSIGNED" });

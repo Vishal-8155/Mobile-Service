@@ -17,6 +17,7 @@ import {
   isValidPersonOrShopName,
   normalizeIndianMobile,
 } from "@/backend/lib/validation";
+import { notifyWelcomeCourier } from "@/backend/lib/courier";
 
 const createUserSchema = z.object({
   name: z
@@ -348,9 +349,27 @@ export async function POST(req: Request) {
       shopName: true,
       username: true,
       phone: true,
+      email: true,
       isActive: true,
       subscription: true,
     },
+  });
+
+  notifyWelcomeCourier({
+    recipient: {
+      id: created.id,
+      name: created.name,
+      email: created.email,
+      phone: created.phone,
+      shopName: created.shopName,
+      username: created.username,
+      accountType: "USER",
+    },
+    role: "SHOP",
+    planSummary:
+      amount === 0
+        ? `1st Month FREE Trial (${SUBSCRIPTION_DAYS} days)`
+        : `₹${amount} (${SUBSCRIPTION_DAYS} days)`,
   });
 
   return NextResponse.json(

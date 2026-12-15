@@ -86,8 +86,8 @@ export function DeliveryReturnPickupForm({ orderId }: { orderId: string }) {
           pattern="\d{6}"
           value={otp}
           onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-          placeholder="6-digit OTP from buyer"
-          className="input font-mono text-lg tracking-[0.3em]"
+          placeholder="6-digit OTP"
+          className="input font-mono text-lg tracking-[0.2em]"
         />
       </div>
 

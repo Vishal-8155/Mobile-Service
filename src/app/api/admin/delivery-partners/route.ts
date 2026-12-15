@@ -10,6 +10,7 @@ import {
   isValidPersonOrShopName,
   normalizeIndianMobile,
 } from "@/backend/lib/validation";
+import { notifyWelcomeCourier } from "@/backend/lib/courier";
 
 const createPartnerSchema = z
   .object({
@@ -188,8 +189,24 @@ export async function POST(req: Request) {
       name: true,
       username: true,
       phone: true,
+      email: true,
       isActive: true,
     },
+  });
+
+  notifyWelcomeCourier({
+    recipient: {
+      id: created.id,
+      name: created.name,
+      email: created.email,
+      phone: created.phone,
+      shopName: "TRADe Delivery",
+      username: created.username,
+      accountType: "DELIVERY",
+    },
+    role: "RIDER",
+    planSummary: "Active TRADe Delivery Partner",
+    partnerCode: created.username,
   });
 
   return NextResponse.json(

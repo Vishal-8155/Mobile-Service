@@ -1,7 +1,7 @@
 # TRADe Design System & Visual Audit
 
 ## 1. Visual Identity & Rationale
-- **Palette (`#0A2E23` Forest + `#047857` Emerald + `#0142FC` Accent):** High-trust B2B commerce palette combining crisp white elevated cards over warm neutral surfaces (`#FAF8F4` storefront, `#F5F7F6` operations) and deep forest green (`#0A2E23`) for Admin command chrome.
+- **Palette (`#0A2E23` Forest + `#059669` Brand Emerald + `#047857` Primary + `#0142FC` 5G Badge Only):** High-trust B2B commerce palette combining crisp white elevated cards over warm neutral surfaces (`#FAF8F4` storefront, `#F5F7F6` operations), emerald green (`#059669`) on the `TRADe` mark and interactive controls, deep forest green (`#0A2E23`) for Admin command chrome, and `#0142FC` reserved exclusively for `5G` network badges.
 - **Typography:**
   - `Plus Jakarta Sans` (`--font-jakarta`): Crisp geometric UI copy across forms, tables, and buttons.
   - `Fraunces` (`--font-display`): Editorial serif character on catalog storefront headings (`Smartphones`, `Buy Mobiles`).

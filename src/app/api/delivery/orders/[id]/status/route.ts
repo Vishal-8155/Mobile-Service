@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryApi } from "@/backend/lib/auth";
 import { canTransitionOrder } from "@/backend/lib/order-ledger";
+import { notifyOrderTransitCourier } from "@/backend/lib/courier";
 
 const statusSchema = z.object({
   status: z.enum(["IN_TRANSIT", "HANDOVER_PENDING"]),
@@ -28,7 +29,14 @@ export async function POST(
     return NextResponse.json({ error: "Invalid status update" }, { status: 400 });
   }
 
-  const order = await prisma.order.findUnique({ where: { id } });
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+    },
+  });
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
@@ -84,6 +92,14 @@ export async function POST(
     });
 
     return tx.order.findUnique({ where: { id: order.id } });
+  });
+
+  notifyOrderTransitCourier({
+    recipient: order.buyer,
+    role: "BUYER",
+    order,
+    stage: "IN_TRANSIT",
+    riderName: partnerName,
   });
 
   return NextResponse.json({ order: updated });

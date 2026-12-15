@@ -9,6 +9,11 @@ import {
   verifyOtpCodeDetailed,
 } from "@/backend/lib/security";
 import { SELLER_HOLD_DAYS } from "@/backend/lib/order-ledger";
+import {
+  notifyOrderDeliveredCourier,
+  notifyOrderOtpCourier,
+  notifyOrderTransitCourier,
+} from "@/backend/lib/courier";
 
 const MAX_OTP_ATTEMPTS = 5;
 
@@ -51,7 +56,17 @@ export async function POST(
     );
   }
 
-  const order = await prisma.order.findUnique({ where: { id } });
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+      seller: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+    },
+  });
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
@@ -222,6 +237,29 @@ export async function POST(
       });
     });
 
+    notifyOrderTransitCourier({
+      recipient: order.buyer,
+      role: "BUYER",
+      order,
+      stage: "COLLECTED",
+      riderName: verifierName,
+    });
+    notifyOrderTransitCourier({
+      recipient: order.seller,
+      role: "SELLER",
+      order,
+      stage: "COLLECTED",
+      riderName: verifierName,
+    });
+    notifyOrderOtpCourier({
+      recipient: order.buyer,
+      order,
+      otpType: "HANDOVER",
+      otpCode: handoverOtp,
+      validUntil: handoverOtpExpiresAt,
+      requestNonce: `collected-${order.id}`,
+    });
+
     return NextResponse.json({ order: updated });
   }
 
@@ -311,6 +349,11 @@ export async function POST(
     );
   }
 
+  const handoverAt = new Date();
+  const holdUntil = new Date(
+    handoverAt.getTime() + SELLER_HOLD_DAYS * 24 * 60 * 60 * 1000
+  );
+
   const updated = await prisma.$transaction(async (tx) => {
     await tx.otpVerification.create({
       data: {
@@ -344,10 +387,6 @@ export async function POST(
         },
       ],
     });
-    const handoverAt = new Date();
-    const holdUntil = new Date(
-      handoverAt.getTime() + SELLER_HOLD_DAYS * 24 * 60 * 60 * 1000
-    );
     const updatedOrder = await tx.order.update({
       where: { id: order.id },
       data: {
@@ -378,6 +417,15 @@ export async function POST(
       },
     });
     return updatedOrder;
+  });
+
+  notifyOrderDeliveredCourier({
+    order,
+    buyer: order.buyer,
+    seller: order.seller,
+    deliveredAt: handoverAt,
+    warrantyEndsAt: holdUntil,
+    payoutEligibleAt: holdUntil,
   });
 
   return NextResponse.json({ order: updated });

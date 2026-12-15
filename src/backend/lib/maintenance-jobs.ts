@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { getMarketplaceAccountUrl, notifyAccountAlertCourier } from "./courier";
 
 export async function runSubscriptionExpiryJob(): Promise<{
   expiredCount: number;
@@ -9,7 +10,14 @@ export async function runSubscriptionExpiryJob(): Promise<{
       status: "ACTIVE",
       expiryDate: { lte: now },
     },
-    select: { id: true, userId: true },
+    select: {
+      id: true,
+      userId: true,
+      expiryDate: true,
+      user: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+    },
   });
 
   if (overdue.length === 0) {
@@ -32,6 +40,24 @@ export async function runSubscriptionExpiryJob(): Promise<{
       })),
     }),
   ]);
+
+  await Promise.allSettled(
+    overdue.map((s) =>
+      notifyAccountAlertCourier({
+        recipient: s.user,
+        subjectLine: "Your TRADe Subscription Has Expired",
+        headline: "Subscription Expired — Renew to Keep Selling",
+        messageBody:
+          "Your 30-day TRADe dealer subscription has expired. Contact your TRADe representative or Admin to renew your plan and keep your Buy/Sell portal active.",
+        highlightBox: `Expired on ${s.expiryDate.toISOString().slice(0, 10)} • Status: EXPIRED`,
+        ctaLabel: "Open My Account",
+        ctaUrl: getMarketplaceAccountUrl(),
+        idempotencyKey: `sub-expired-${s.id}-${s.expiryDate.toISOString()}`,
+        tags: ["subscriptions", "expired"],
+        awaitInline: true,
+      })
+    )
+  );
 
   return { expiredCount: overdue.length };
 }

@@ -12,6 +12,7 @@ import { NetworkTitle } from "@/frontend/components/NetworkTitle";
 import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
 import { SimilarPhonesTabs } from "@/frontend/components/SimilarPhonesTabs";
 import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
+import { TradeWordmark } from "@/frontend/components/TradeWordmark";
 
 export const metadata: Metadata = {
   title: "Smartphone Specifications",
@@ -95,7 +96,7 @@ export default async function CustomerDisplayProductPage({
               prefetch
               className="text-xl font-bold tracking-tight text-zinc-900"
             >
-              TRAD<span className="text-[#0142FC]">e</span>
+              <TradeWordmark />
             </Link>
           </div>
 

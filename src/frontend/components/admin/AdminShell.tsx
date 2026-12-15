@@ -14,6 +14,7 @@ import type { CurrentUser } from "@/backend/lib/auth";
 import { getMarketplaceUrl } from "@/backend/lib/portal-mode";
 import { LogoutButton } from "../LogoutButton";
 import { AdminMobileChrome, type AdminNavItem } from "./AdminMobileChrome";
+import { TradeWordmark } from "../TradeWordmark";
 
 const ICONS = {
   overview: LayoutDashboard,
@@ -76,7 +77,7 @@ export function AdminShell({
         <div className="space-y-6">
           <Link href="/admin" prefetch className="flex flex-col gap-2 px-2">
             <span className="text-2xl font-bold tracking-tight text-white">
-              TRAD<span className="text-emerald-400">e</span>
+              <TradeWordmark dark />
             </span>
             <span className="inline-flex w-fit rounded-md bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0A2E23]">
               {roleLabel}

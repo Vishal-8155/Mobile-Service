@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { isAdminRole, requireActiveUserApi } from "@/backend/lib/auth";
+import { getMarketplaceOrderUrl, getRiderOrderUrl, notifyAccountAlertCourier } from "@/backend/lib/courier";
 
 const cancelSchema = z.object({
   reason: z.string().trim().max(300).optional(),
@@ -48,6 +49,15 @@ export async function POST(
       status: true,
       pickupVerifiedAt: true,
       productTitle: true,
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+      seller: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+      deliveryPartner: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
     },
   });
 
@@ -141,6 +151,44 @@ export async function POST(
     });
   }
   await prisma.notification.createMany({ data: notifications });
+
+  void notifyAccountAlertCourier({
+    recipient: order.seller,
+    subjectLine: `Order Cancelled: ${order.orderNumber}`,
+    headline: "Order Cancelled Before Pickup",
+    messageBody: `Order ${order.orderNumber} (${order.productTitle}) was cancelled before pickup. Your listing is live again.`,
+    highlightBox: `Reason: ${reason}`,
+    ctaLabel: "View Order",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `cancel-seller-${order.id}`,
+    tags: ["orders", "cancelled", "seller"],
+  });
+
+  void notifyAccountAlertCourier({
+    recipient: order.buyer,
+    subjectLine: `Order Cancelled: ${order.orderNumber}`,
+    headline: "Order Cancelled",
+    messageBody: `Your COD order ${order.orderNumber} (${order.productTitle}) has been cancelled before pickup.`,
+    highlightBox: `Reason: ${reason}`,
+    ctaLabel: "View Order",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `cancel-buyer-${order.id}`,
+    tags: ["orders", "cancelled", "buyer"],
+  });
+
+  if (order.deliveryPartner) {
+    void notifyAccountAlertCourier({
+      recipient: order.deliveryPartner,
+      subjectLine: `Assigned Pickup Cancelled: ${order.orderNumber}`,
+      headline: "Assigned Pickup Cancelled",
+      messageBody: `Order ${order.orderNumber} (${order.productTitle}) was cancelled before pickup. You do not need to collect this device.`,
+      highlightBox: `Reason: ${reason}`,
+      ctaLabel: "Open Order",
+      ctaUrl: getRiderOrderUrl(order.id),
+      idempotencyKey: `cancel-rider-${order.id}`,
+      tags: ["orders", "cancelled", "rider"],
+    });
+  }
 
   return NextResponse.json({ status: "CANCELLED" });
 }

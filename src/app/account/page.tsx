@@ -7,6 +7,7 @@ import { formatINR } from "@/backend/lib/format";
 import { resolveProductImageUrl } from "@/backend/lib/phone-images";
 import { formatDateIST, formatIST } from "@/backend/lib/time";
 import { AppHeader } from "@/frontend/components/AppHeader";
+import { AccountEmailCard } from "@/frontend/components/AccountEmailCard";
 import { PortalPinSetupCard } from "@/frontend/components/PortalPinSetupCard";
 import { ShopLocationEditor } from "@/frontend/components/ShopLocationEditor";
 import { RemoveListingButton } from "@/frontend/components/RemoveListingButton";
@@ -219,6 +220,8 @@ export default async function AccountPage({
             )}
           </div>
         </div>
+
+        <AccountEmailCard initialEmail={user.email} />
 
         <PortalPinSetupCard hasPortalPin={user.hasPortalPin} />
 

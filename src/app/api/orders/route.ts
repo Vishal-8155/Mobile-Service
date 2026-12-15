@@ -5,6 +5,7 @@ import { prisma } from "@/backend/lib/prisma";
 import { requireDealerUnlockedApi, verifyPassword } from "@/backend/lib/auth";
 import { encryptOtp, generateOtpCode } from "@/backend/lib/security";
 import { CONDITION_LABELS, calculateOrderFees } from "@/backend/lib/format";
+import { notifyOrderBookedCourier } from "@/backend/lib/courier";
 
 const createOrderSchema = z.object({
   productId: z.string().min(1, "Product ID is required"),
@@ -127,7 +128,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const order = await prisma.$transaction(async (tx) => {
+    const booking = await prisma.$transaction(async (tx) => {
       const product = await tx.product.findUnique({
         where: { id: productId },
         include: {
@@ -235,11 +236,30 @@ export async function POST(req: Request) {
             ],
           },
         },
-        select: { id: true, orderNumber: true, sellerId: true, productTitle: true },
+        select: {
+          id: true,
+          orderNumber: true,
+          sellerId: true,
+          productTitle: true,
+          price: true,
+          buyerTotal: true,
+          sellerPayout: true,
+          seller: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              shopName: true,
+            },
+          },
+        },
       });
 
-      return created;
+      return { created, pickupOtp, pickupOtpExpiresAt };
     }, { maxWait: 10000, timeout: 20000 });
+
+    const { created: order, pickupOtp, pickupOtpExpiresAt } = booking;
 
     await prisma.notification.createMany({
       data: [
@@ -256,6 +276,29 @@ export async function POST(req: Request) {
           link: `/orders/${order.id}`,
         },
       ],
+    });
+
+    notifyOrderBookedCourier({
+      order: {
+        id: order.id,
+        orderNumber: order.orderNumber,
+        productTitle: order.productTitle,
+        price: order.price,
+        buyerTotal: order.buyerTotal,
+        sellerPayout: order.sellerPayout,
+      },
+      buyer: {
+        id: auth.user.id,
+        name: auth.user.name,
+        email: auth.user.email,
+        phone: auth.user.phone,
+        shopName: auth.user.shopName,
+        username: auth.user.username,
+        accountType: auth.user.accountType,
+      },
+      seller: order.seller,
+      pickupOtp,
+      pickupValidUntil: pickupOtpExpiresAt,
     });
 
     return NextResponse.json({ order: { id: order.id, orderNumber: order.orderNumber } }, { status: 201 });

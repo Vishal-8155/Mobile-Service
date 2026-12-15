@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireActiveUserApi } from "@/backend/lib/auth";
+import { getAdminOrderUrl, getMarketplaceOrderUrl, notifyAccountAlertCourier } from "@/backend/lib/courier";
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -44,6 +45,9 @@ export async function POST(
       handoverVerifiedAt: true,
       returnStatus: true,
       productTitle: true,
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
     },
   });
 
@@ -107,7 +111,7 @@ export async function POST(
 
   const admins = await prisma.user.findMany({
     where: { accountType: { in: ["OWNER", "SUPER_ADMIN"] }, isActive: true },
-    select: { id: true },
+    select: { id: true, name: true, email: true, phone: true, shopName: true },
   });
   if (admins.length > 0) {
     await prisma.notification.createMany({
@@ -118,7 +122,32 @@ export async function POST(
         link: `/admin/orders/${order.id}`,
       })),
     });
+    for (const admin of admins) {
+      void notifyAccountAlertCourier({
+        recipient: admin,
+        subjectLine: `New Return Request: ${order.orderNumber}`,
+        headline: "7-Day Return Request Submitted",
+        messageBody: `A buyer requested a 7-day warranty return for ${order.productTitle} (${order.orderNumber}). Review evidence and assign return pickup.`,
+        highlightBox: `Reason: ${parsed.data.reason}`,
+        ctaLabel: "Review Order",
+        ctaUrl: getAdminOrderUrl(order.id),
+        idempotencyKey: `return-req-admin-${order.id}-${admin.id}`,
+        tags: ["returns", "requested", "admin"],
+      });
+    }
   }
+
+  void notifyAccountAlertCourier({
+    recipient: order.buyer,
+    subjectLine: `Return Request Received: ${order.orderNumber}`,
+    headline: "Return Request Submitted",
+    messageBody: `Your 7-day checking warranty return request for ${order.productTitle} (${order.orderNumber}) has been submitted for admin review.`,
+    highlightBox: `Reason: ${parsed.data.reason}`,
+    ctaLabel: "Track Return Status",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `return-req-buyer-${order.id}`,
+    tags: ["returns", "requested", "buyer"],
+  });
 
   return NextResponse.json({ returnStatus: "REQUESTED" });
 }

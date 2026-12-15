@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { isAdminRole, requireActivePageUser } from "@/backend/lib/auth";
 import { getPortalMode, resolvePortalRoute } from "@/backend/lib/portal-mode";
 import { HeaderSearchBar } from "@/frontend/components/HeaderSearchBar";
+import { TradeWordmark } from "@/frontend/components/TradeWordmark";
 import { getCatalogData, type CatalogSearchParams } from "@/backend/lib/catalog";
 import { PortalCatalog } from "@/frontend/components/PortalCatalog";
 import { PortalSwitchButton } from "@/frontend/components/PortalSwitchButton";
@@ -40,7 +41,7 @@ export default async function HomePage({
               href="/"
               className="text-xl font-bold tracking-tight text-zinc-900"
             >
-              TRAD<span className="text-[#0142FC]">e</span>
+              <TradeWordmark />
             </Link>
           </div>
 

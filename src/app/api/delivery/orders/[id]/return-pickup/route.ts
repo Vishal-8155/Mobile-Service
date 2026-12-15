@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryApi } from "@/backend/lib/auth";
 import { verifyOtpCode } from "@/backend/lib/security";
+import { getMarketplaceOrderUrl, notifyAccountAlertCourier } from "@/backend/lib/courier";
 
 const returnPickupSchema = z.object({
   otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit Return Pickup OTP"),
@@ -48,6 +49,9 @@ export async function POST(
       returnPickupOtpEnc: true,
       returnPickupOtpExpiresAt: true,
       returnPickupOtpAttempts: true,
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
     },
   });
 
@@ -144,6 +148,18 @@ export async function POST(
       message: `Your return for ${order.orderNumber} (${order.productTitle}) was collected by ${auth.user.name}.`,
       link: `/orders/${order.id}`,
     },
+  });
+
+  void notifyAccountAlertCourier({
+    recipient: order.buyer,
+    subjectLine: `Return Picked Up: ${order.orderNumber}`,
+    headline: "Return Device Collected",
+    messageBody: `Your return for ${order.orderNumber} (${order.productTitle}) was collected by ${auth.user.name}. Final refund settlement follows admin verification.`,
+    highlightBox: `Order: ${order.orderNumber} • Return Status: PICKED_UP`,
+    ctaLabel: "View Order",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `return-picked-up-${order.id}`,
+    tags: ["returns", "picked-up"],
   });
 
   return NextResponse.json({ returnStatus: "PICKED_UP" });

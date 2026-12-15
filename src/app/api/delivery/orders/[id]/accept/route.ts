@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryApi } from "@/backend/lib/auth";
+import { notifyOrderTransitCourier } from "@/backend/lib/courier";
 
 export async function POST(
   _req: Request,
@@ -10,7 +11,17 @@ export async function POST(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  const order = await prisma.order.findUnique({ where: { id } });
+  const order = await prisma.order.findUnique({
+    where: { id },
+    include: {
+      seller: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+    },
+  });
   if (!order) {
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
@@ -63,6 +74,21 @@ export async function POST(
         },
       },
     });
+  });
+
+  notifyOrderTransitCourier({
+    recipient: order.seller,
+    role: "SELLER",
+    order,
+    stage: "PICKUP_ACCEPTED",
+    riderName: partnerName,
+  });
+  notifyOrderTransitCourier({
+    recipient: order.buyer,
+    role: "BUYER",
+    order,
+    stage: "PICKUP_ACCEPTED",
+    riderName: partnerName,
   });
 
   return NextResponse.json({ order: updated });

@@ -4,6 +4,7 @@ import type { DeliveryIssueStage } from "@prisma/client";
 import { prisma } from "@/backend/lib/prisma";
 import { requireDeliveryApi } from "@/backend/lib/auth";
 import { canTransitionOrder } from "@/backend/lib/order-ledger";
+import { getAdminOrderUrl, notifyAccountAlertCourier } from "@/backend/lib/courier";
 
 const ISSUE_TYPES = [
   "SHOP_CLOSED",
@@ -124,7 +125,7 @@ export async function POST(
 
   const admins = await prisma.user.findMany({
     where: { accountType: { in: ["OWNER", "SUPER_ADMIN"] }, isActive: true },
-    select: { id: true },
+    select: { id: true, name: true, email: true, phone: true, shopName: true },
   });
   if (admins.length > 0) {
     await prisma.notification.createMany({
@@ -137,6 +138,23 @@ export async function POST(
         link: `/admin/orders/${order.id}`,
       })),
     });
+    for (const admin of admins) {
+      void notifyAccountAlertCourier({
+        recipient: admin,
+        subjectLine: markAsFailed
+          ? `Delivery Failed: ${order.orderNumber}`
+          : `Delivery Issue: ${order.orderNumber}`,
+        headline: markAsFailed
+          ? "Delivery Marked Failed — Action Required"
+          : "Delivery Issue Reported by Runner",
+        messageBody: `${partnerName} reported ${issueType.replace(/_/g, " ")} on ${order.productTitle} (${order.orderNumber}): ${description}`,
+        highlightBox: `Stage: ${stage} • Issue: ${issueType.replace(/_/g, " ")}`,
+        ctaLabel: "Inspect Order in Admin",
+        ctaUrl: getAdminOrderUrl(order.id),
+        idempotencyKey: `delivery-issue-${issue.id}-${admin.id}`,
+        tags: ["delivery", markAsFailed ? "failed" : "issue"],
+      });
+    }
   }
 
   return NextResponse.json({ issue }, { status: 201 });

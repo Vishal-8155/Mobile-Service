@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "courier": {
+      "commit": "da3bce8d86719149748b4e1871dcf121be4caccc",
+      "computedHash": "734c3de7bbedbb75a790dcefadb5003e9b36b53149f974694c9456aaa5761c3f",
+      "skillPath": "skills/courier/SKILL.md",
+      "source": "trycourier/courier-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

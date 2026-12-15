@@ -4,6 +4,11 @@ import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
 import { listingSchema } from "@/backend/lib/listing-validation";
+import {
+  getMarketplaceAccountUrl,
+  getMarketplaceProductUrl,
+  notifyAccountAlertCourier,
+} from "@/backend/lib/courier";
 
 const statusSchema = z.object({
   status: z.enum(["PUBLISHED", "ARCHIVED", "REJECTED"]),
@@ -18,7 +23,14 @@ export async function PATCH(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  const product = await prisma.product.findUnique({ where: { id } });
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      seller: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
+    },
+  });
   if (!product) {
     return NextResponse.json({ error: "Listing not found" }, { status: 404 });
   }
@@ -143,6 +155,25 @@ export async function PATCH(
       link: "/account",
     },
   });
+
+  if (parsed.data.status === "PUBLISHED" || parsed.data.status === "REJECTED") {
+    const isLive = parsed.data.status === "PUBLISHED";
+    void notifyAccountAlertCourier({
+      recipient: product.seller,
+      subjectLine: `${notifTitle}: ${product.title}`,
+      headline: notifTitle,
+      messageBody: notifMessage,
+      highlightBox: isLive
+        ? `Listed Price: ₹${product.price.toLocaleString("en-IN")} • Model: ${product.modelName}`
+        : `Listing: ${product.title}${parsed.data.note ? ` • Reason: ${parsed.data.note}` : ""}`,
+      ctaLabel: isLive ? "View Live Listing" : "Review in Account",
+      ctaUrl: isLive
+        ? getMarketplaceProductUrl(product.slug)
+        : getMarketplaceAccountUrl(),
+      idempotencyKey: `listing-${product.id}-${parsed.data.status}-${updated.status}-${Date.now()}`,
+      tags: ["listings", parsed.data.status.toLowerCase()],
+    });
+  }
 
   revalidatePath("/");
   revalidatePath("/mobiles");

@@ -15,6 +15,7 @@ import { HeaderPromoSlider } from "./HeaderPromoSlider";
 import { HeaderSearchBar } from "./HeaderSearchBar";
 import { NotificationBell } from "./NotificationBell";
 import { ProfileAvatarMenu } from "./ProfileAvatarMenu";
+import { TradeWordmark } from "./TradeWordmark";
 
 export async function AppHeader({
   user,
@@ -51,7 +52,7 @@ export async function AppHeader({
             href="/mobiles"
             className="shrink-0 text-xl font-bold tracking-tight text-zinc-900"
           >
-            TRAD<span className="text-[#0142FC]">e</span>
+            <TradeWordmark />
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex">

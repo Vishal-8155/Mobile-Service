@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { assertPortalPageEnabled, getCurrentUser } from "@/backend/lib/auth";
 import { LoginForm } from "@/frontend/components/LoginForm";
+import { TradeWordmark } from "@/frontend/components/TradeWordmark";
 
 export const metadata: Metadata = {
   title: "Delivery Partner Sign In",
@@ -25,7 +26,7 @@ export default async function DeliveryLoginPage() {
             className="h-12 w-12 rounded-2xl object-cover"
           />
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-zinc-900">
-            TRAD<span className="text-[#0142FC]">e</span>{" "}
+            <TradeWordmark />{" "}
             <span className="text-sm font-medium text-zinc-500">Delivery</span>
           </h1>
           <p className="mt-1 text-xs text-zinc-500">

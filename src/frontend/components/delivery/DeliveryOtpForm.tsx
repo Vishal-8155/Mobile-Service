@@ -192,8 +192,8 @@ export function DeliveryOtpForm({
           required
           value={otp}
           onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-          placeholder="Enter 6-digit OTP"
-          className="input !w-48 text-center font-mono text-base tracking-[0.25em]"
+            placeholder="6-digit OTP"
+            className="input !w-44 text-center font-mono text-base tracking-[0.2em]"
         />
         <button
           type="submit"

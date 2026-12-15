@@ -3,6 +3,7 @@ import { PackageCheck, Truck, User } from "lucide-react";
 import type { CurrentUser } from "@/backend/lib/auth";
 import { LogoutButton } from "../LogoutButton";
 import { NotificationBell } from "../NotificationBell";
+import { TradeWordmark } from "../TradeWordmark";
 
 export function DeliveryShell({
   user,
@@ -24,7 +25,7 @@ export function DeliveryShell({
               className="flex items-center gap-2 text-lg font-bold tracking-tight text-zinc-900"
             >
               <span>
-                TRAD<span className="text-[#0142FC]">e</span>
+                <TradeWordmark />
               </span>
               <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
                 <Truck className="h-3 w-3" />

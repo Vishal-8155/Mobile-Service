@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth";
+import { getMarketplaceOrderUrl, notifyAccountAlertCourier } from "@/backend/lib/courier";
 
 const completeSchema = z.object({
   decision: z.enum(["COMPLETE", "REJECT"]).default("COMPLETE"),
@@ -43,6 +44,9 @@ export async function POST(
       buyerTotal: true,
       sellerPayout: true,
       returnStatus: true,
+      buyer: {
+        select: { id: true, name: true, email: true, phone: true, shopName: true },
+      },
     },
   });
 
@@ -132,6 +136,24 @@ export async function POST(
         : `Your return for ${order.orderNumber} (${order.productTitle}) was rejected after inspection.`,
       link: `/orders/${order.id}`,
     },
+  });
+
+  void notifyAccountAlertCourier({
+    recipient: order.buyer,
+    subjectLine: isComplete
+      ? `Return Completed: ${order.orderNumber}`
+      : `Return Rejected After QC: ${order.orderNumber}`,
+    headline: isComplete
+      ? "Return Completed & Refund Approved"
+      : "Return Rejected After Inspection",
+    messageBody: isComplete
+      ? `Your return for ${order.orderNumber} (${order.productTitle}) is complete and your refund of ₹${order.buyerTotal.toLocaleString("en-IN")} has been recorded.`
+      : `Your return for ${order.orderNumber} (${order.productTitle}) was rejected after QC inspection.${parsed.data.note ? ` Note: ${parsed.data.note}` : ""}`,
+    highlightBox: `Order: ${order.orderNumber} • Return Status: ${nextReturnStatus}`,
+    ctaLabel: "View Order",
+    ctaUrl: getMarketplaceOrderUrl(order.id),
+    idempotencyKey: `return-complete-${order.id}-${nextReturnStatus}`,
+    tags: ["returns", nextReturnStatus.toLowerCase()],
   });
 
   return NextResponse.json({ returnStatus: nextReturnStatus });

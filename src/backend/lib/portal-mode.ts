@@ -23,6 +23,7 @@ const SHARED_EXACT_OR_PREFIX_PATHS = [
   "/api/geocode",
   "/api/specs",
   "/api/cron",
+  "/api/webhooks",
 ];
 
 const ADMIN_PREFIXES = ["/admin", "/api/admin", "/api/openapi.json"];
@@ -186,7 +187,7 @@ export function buildManifestForMode(
     scope: "/",
     display: "standalone",
     background_color: "#fafafa",
-    theme_color: "#0142FC",
+    theme_color: "#059669",
     icons,
   };
 }

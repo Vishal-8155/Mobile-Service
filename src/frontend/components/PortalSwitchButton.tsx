@@ -41,18 +41,13 @@ export function PortalSwitchButton({
         return;
       }
 
-      const wasSetup = mode === "setup";
       setPinConfigured(true);
       setMode("verify");
       setOpen(false);
       setPin("");
 
-      if (wasSetup) {
-        router.refresh();
-      } else {
-        router.push("/mobiles");
-        router.refresh();
-      }
+      router.push("/mobiles");
+      router.refresh();
     } catch {
       setError("Network error. Please try again.");
     } finally {
