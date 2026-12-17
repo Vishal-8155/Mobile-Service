@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -837,17 +836,9 @@ export function AdminCreateUserForm() {
 
           {showResetCashPin && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-zinc-900">
-                  Set / Reset Your Admin Cash Verification PIN
-                </p>
-                <Link
-                  href="/admin/super-admins"
-                  className="font-semibold text-emerald-700 hover:underline"
-                >
-                  Reset Admin Login Password →
-                </Link>
-              </div>
+              <p className="font-semibold text-zinc-900">
+                Set / Reset Your Admin Cash Verification PIN
+              </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   type="password"

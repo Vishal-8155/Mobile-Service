@@ -21,12 +21,39 @@ export async function GET(req: Request) {
     });
   }
 
-  // 2. Reverse geocode coordinates -> human-readable address
-  if (latParam !== null && lngParam !== null) {
+  // 2. Reverse geocode coordinates -> human-readable address (only when no search query `q`)
+  if (!q && latParam !== null && lngParam !== null) {
     const lat = Number(latParam);
     const lng = Number(lngParam);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
       return NextResponse.json({ error: "Invalid coordinates" }, { status: 400 });
+    }
+    const googleApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+    if (googleApiKey) {
+      try {
+        const gRes = await fetch(
+          `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${encodeURIComponent(
+            googleApiKey
+          )}`,
+          { cache: "no-store" }
+        );
+        if (gRes.ok) {
+          const gData = (await gRes.json()) as {
+            status?: string;
+            results?: { formatted_address?: string }[];
+          };
+          const addr = gData.results?.[0]?.formatted_address;
+          if (addr) {
+            return NextResponse.json({
+              lat: Number(lat.toFixed(6)),
+              lng: Number(lng.toFixed(6)),
+              label: addr,
+            });
+          }
+        }
+      } catch {
+        // fall through to Nominatim
+      }
     }
     try {
       const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
@@ -68,6 +95,77 @@ export async function GET(req: Request) {
       biasLng !== null &&
       Number.isFinite(biasLat) &&
       Number.isFinite(biasLng);
+
+    const googleApiKey = process.env.GOOGLE_MAPS_API_KEY?.trim();
+    if (googleApiKey) {
+      try {
+        const placesBody: Record<string, unknown> = {
+          textQuery: q,
+          regionCode: "IN",
+          maxResultCount: 8,
+        };
+        if (hasBias) {
+          placesBody.locationBias = {
+            circle: {
+              center: { latitude: biasLat, longitude: biasLng },
+              radius: 50000.0,
+            },
+          };
+        }
+
+        const pRes = await fetch(
+          "https://places.googleapis.com/v1/places:searchText",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Goog-Api-Key": googleApiKey,
+              "X-Goog-FieldMask":
+                "places.id,places.displayName,places.formattedAddress,places.location",
+            },
+            body: JSON.stringify(placesBody),
+            cache: "no-store",
+          }
+        );
+
+        if (pRes.ok) {
+          const pData = (await pRes.json()) as {
+            places?: {
+              id?: string;
+              displayName?: { text?: string };
+              formattedAddress?: string;
+              location?: { latitude?: number; longitude?: number };
+            }[];
+          };
+          const googleResults = (pData.places ?? [])
+            .filter(
+              (p) =>
+                typeof p.location?.latitude === "number" &&
+                typeof p.location?.longitude === "number"
+            )
+            .map((p, idx) => {
+              const name = p.displayName?.text?.trim();
+              const addr = p.formattedAddress?.trim();
+              const label =
+                name && addr && !addr.toLowerCase().startsWith(name.toLowerCase())
+                  ? `${name}, ${addr}`
+                  : addr || name || q;
+              return {
+                id: `g-${p.id ?? idx}`,
+                label,
+                lat: Number(p.location!.latitude!.toFixed(6)),
+                lng: Number(p.location!.longitude!.toFixed(6)),
+              };
+            });
+
+          if (googleResults.length > 0) {
+            return NextResponse.json({ results: googleResults });
+          }
+        }
+      } catch {
+        // fall through to OSM Nominatim + Photon
+      }
+    }
 
     const photonUrl = new URL("https://photon.komoot.io/api/");
     photonUrl.searchParams.set("q", q);
