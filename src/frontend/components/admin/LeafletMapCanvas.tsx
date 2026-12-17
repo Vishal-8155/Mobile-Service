@@ -99,8 +99,8 @@ export function LeafletMapCanvas({
         <div className="mb-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-white shadow-md">
           Move map to adjust shop pin
         </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg ring-4 ring-rose-600/25">
-          <MapPin className="h-5 w-5 fill-white text-rose-600" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg ring-4 ring-emerald-600/25">
+          <MapPin className="h-5 w-5 fill-white text-emerald-600" />
         </div>
         <div className="mt-0.5 h-2 w-2 rounded-full bg-black/30 blur-[1px]" />
       </div>

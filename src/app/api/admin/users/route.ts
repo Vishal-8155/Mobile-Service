@@ -11,10 +11,13 @@ import {
 } from "@/backend/lib/subscription";
 import { subscriptionExpiry } from "@/backend/lib/time";
 import {
+  isValidAadhaar,
   isValidGstin,
   isValidHttpUrl,
   isValidIndianMobile,
+  isValidPan,
   isValidPersonOrShopName,
+  maskAadhaar,
   normalizeIndianMobile,
 } from "@/backend/lib/validation";
 import { notifyWelcomeCourier } from "@/backend/lib/courier";
@@ -56,6 +59,8 @@ const createUserSchema = z.object({
     .refine(isValidIndianMobile, "Enter a valid 10-digit mobile number (starting with 6-9)"),
   email: z.string().trim().email("Enter a valid Gmail/email").optional().or(z.literal("")),
   address: z.string().trim().max(300).optional().nullable(),
+  addressLine1: z.string().trim().max(150).optional().nullable(),
+  addressLine2: z.string().trim().max(150).optional().nullable(),
   googleMapsUrl: z
     .string()
     .trim()
@@ -84,6 +89,20 @@ const createUserSchema = z.object({
     .optional()
     .nullable(),
   idProofPhoto: z.string().trim().optional().nullable(),
+  aadhaarNumber: z
+    .string()
+    .trim()
+    .refine(isValidAadhaar, "Enter a valid 12-digit Aadhaar number")
+    .transform(maskAadhaar),
+  aadhaarPhoto: z.string().trim().min(1, "Aadhaar card photo is required"),
+  panNumber: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine(isValidPan, "Enter a valid 10-character PAN number (e.g. ABCDE1234F)"),
+  panPhoto: z.string().trim().min(1, "PAN card photo is required"),
+  licenseNumber: z.string().trim().max(60).optional().nullable(),
+  licensePhoto: z.string().trim().min(1, "Shop license photo is required"),
   qcFrontPhoto: z.string().trim().optional().nullable(),
   shopBackPhoto: z.string().trim().optional().nullable(),
   innerPhoto: z.string().trim().optional().nullable(),
@@ -221,16 +240,19 @@ export async function POST(req: Request) {
   const data = parsed.data;
   const adminRecord = await prisma.user.findUnique({
     where: { id: auth.user.id },
-    select: { passwordHash: true },
+    select: { passwordHash: true, cashPinHash: true },
   });
 
   const envPin = process.env.ADMIN_CASH_PIN?.trim();
   const matchesEnvPin = envPin ? safePinEqual(data.cashPin, envPin) : false;
+  const matchesCashPin = adminRecord?.cashPinHash
+    ? await verifyPassword(data.cashPin, adminRecord.cashPinHash)
+    : false;
   const matchesAdminPassword = adminRecord
     ? await verifyPassword(data.cashPin, adminRecord.passwordHash)
     : false;
 
-  if (!matchesEnvPin && !matchesAdminPassword) {
+  if (!matchesEnvPin && !matchesCashPin && !matchesAdminPassword) {
     return NextResponse.json(
       { error: "Invalid cash verification PIN or admin password" },
       { status: 403 }
@@ -299,6 +321,11 @@ export async function POST(req: Request) {
   const amount = data.amount ?? 0;
   const now = new Date();
 
+  const resolvedAddress =
+    data.address?.trim() ||
+    [data.addressLine1?.trim(), data.addressLine2?.trim()].filter(Boolean).join(", ") ||
+    null;
+
   const created = await prisma.user.create({
     data: {
       name: data.name,
@@ -306,13 +333,19 @@ export async function POST(req: Request) {
       username: finalUsername,
       email,
       phone,
-      address: data.address || null,
+      address: resolvedAddress,
       googleMapsUrl,
       latitude: data.latitude ?? null,
       longitude: data.longitude ?? null,
       gstNumber: data.gstNumber || null,
       idProof: data.idProof || null,
       idProofPhoto: data.idProofPhoto || null,
+      aadhaarNumber: data.aadhaarNumber,
+      aadhaarPhoto: data.aadhaarPhoto,
+      panNumber: data.panNumber,
+      panPhoto: data.panPhoto,
+      licenseNumber: data.licenseNumber || null,
+      licensePhoto: data.licensePhoto,
       qcFrontPhoto: data.qcFrontPhoto || null,
       shopBackPhoto: data.shopBackPhoto || null,
       innerPhoto: data.innerPhoto || null,

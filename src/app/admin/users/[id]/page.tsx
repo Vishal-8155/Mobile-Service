@@ -103,11 +103,23 @@ export default async function AdminUserDetailPage({
                 </a>
               </p>
             )}
-            {(user.gstNumber || user.idProof) && (
+            {(user.gstNumber ||
+              user.aadhaarNumber ||
+              user.panNumber ||
+              user.licenseNumber ||
+              user.idProof) && (
               <p className="mt-1 text-xs text-zinc-600">
-                {user.gstNumber ? `GST: ${user.gstNumber}` : ""}
-                {user.gstNumber && user.idProof ? " • " : ""}
-                {user.idProof ? `Aadhar/PAN: ${user.idProof}` : ""}
+                {[
+                  user.gstNumber ? `GST: ${user.gstNumber}` : null,
+                  user.aadhaarNumber ? `Aadhaar: ${user.aadhaarNumber}` : null,
+                  user.panNumber ? `PAN: ${user.panNumber}` : null,
+                  user.licenseNumber ? `License: ${user.licenseNumber}` : null,
+                  !user.aadhaarNumber && !user.panNumber && user.idProof
+                    ? `Aadhar/PAN: ${user.idProof}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
               </p>
             )}
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
@@ -181,7 +193,14 @@ export default async function AdminUserDetailPage({
 
         <SubscriptionActions userId={user.id} isActive={user.isActive} />
 
-        {(user.qcFrontPhoto || user.shopBackPhoto || user.innerPhoto || user.shopPhoto || user.idProofPhoto) && (
+        {(user.qcFrontPhoto ||
+          user.shopBackPhoto ||
+          user.innerPhoto ||
+          user.shopPhoto ||
+          user.aadhaarPhoto ||
+          user.panPhoto ||
+          user.licensePhoto ||
+          user.idProofPhoto) && (
           <section className="rounded-2xl border border-zinc-200 bg-white p-5">
             <h2 className="mb-3 text-sm font-semibold text-zinc-900">
               Shop KYC &amp; verification photos
@@ -189,9 +208,12 @@ export default async function AdminUserDetailPage({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { label: "Front photo", url: user.qcFrontPhoto },
-                { label: "Back photo", url: user.shopBackPhoto },
                 { label: "Inside shop photo", url: user.innerPhoto },
+                { label: "Back photo", url: user.shopBackPhoto },
                 { label: "Shop photo", url: user.shopPhoto },
+                { label: "Aadhaar card", url: user.aadhaarPhoto },
+                { label: "PAN card", url: user.panPhoto },
+                { label: "Shop license", url: user.licensePhoto },
                 { label: "ID document", url: user.idProofPhoto },
               ].map((photo) =>
                 photo.url ? (

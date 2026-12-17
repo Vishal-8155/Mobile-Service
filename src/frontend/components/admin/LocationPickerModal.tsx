@@ -47,6 +47,7 @@ export function LocationPickerModal({
 }) {
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
+  const [searchDone, setSearchDone] = useState(false);
   const [results, setResults] = useState<GeocodeResult[]>([]);
   const [lat, setLat] = useState<number>(initialLat ?? 28.6139);
   const [lng, setLng] = useState<number>(initialLng ?? 77.209);
@@ -154,14 +155,22 @@ export function LocationPickerModal({
     }
     debounceRef.current = setTimeout(async () => {
       setSearching(true);
+      setSearchDone(false);
       try {
-        const res = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`);
+        const res = await fetch(
+          `/api/geocode?q=${encodeURIComponent(trimmed)}&lat=${lat}&lng=${lng}`
+        );
         if (res.ok) {
           const json = await res.json();
           setResults(json.results || []);
+        } else {
+          setResults([]);
         }
+      } catch {
+        setResults([]);
       } finally {
         setSearching(false);
+        setSearchDone(true);
       }
     }, 350);
     return () => {
@@ -227,24 +236,25 @@ export function LocationPickerModal({
 
         {/* Live Search Input + Dropdown */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rose-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600" />
           <input
             type="text"
             value={query}
             onChange={(e) => {
               const val = e.target.value;
               setQuery(val);
+              setSearchDone(false);
               if (val.trim().length < 2) setResults([]);
             }}
-            placeholder="Search for area, street name, market..."
+            placeholder="Search for area, building, street, market..."
             className="input !pl-9 !pr-9"
           />
           {searching && (
-            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-zinc-400" />
+            <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-emerald-600" />
           )}
 
           {results.length > 0 && (
-            <div className="absolute left-0 right-0 top-full z-[500] mt-1 max-h-48 divide-y divide-zinc-100 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl">
+            <div className="absolute left-0 right-0 top-full z-[500] mt-1 max-h-52 divide-y divide-zinc-100 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl">
               {results.map((r) => (
                 <button
                   key={r.id}
@@ -254,17 +264,24 @@ export function LocationPickerModal({
                     setLng(r.lng);
                     setAddressLabel(r.label);
                     setResults([]);
+                    setSearchDone(false);
                     setQuery("");
                     setInfoNote(null);
                   }}
-                  className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-xs hover:bg-rose-50"
+                  className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-xs hover:bg-emerald-50"
                 >
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                   <span className="line-clamp-2 font-medium text-zinc-800">
                     {r.label}
                   </span>
                 </button>
               ))}
+            </div>
+          )}
+
+          {!searching && searchDone && query.trim().length >= 2 && results.length === 0 && (
+            <div className="absolute left-0 right-0 top-full z-[500] mt-1 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-600 shadow-lg">
+              No exact match found for &ldquo;{query.trim()}&rdquo;. Try adding the city/area name or drag the map pin.
             </div>
           )}
         </div>
@@ -285,7 +302,7 @@ export function LocationPickerModal({
             type="button"
             disabled={locating}
             onClick={handleUseCurrentLocation}
-            className="absolute bottom-3 left-1/2 z-[450] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-rose-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-600 shadow-md hover:bg-rose-50 disabled:opacity-60"
+            className="absolute bottom-3 left-1/2 z-[450] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-emerald-700 shadow-md hover:bg-emerald-50 disabled:opacity-60"
           >
             {locating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -305,7 +322,7 @@ export function LocationPickerModal({
         {/* Selected Address Summary + Confirm CTA */}
         <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-3.5">
           <div className="flex items-start gap-2.5">
-            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-zinc-900">
                 {reversing ? "Fetching address..." : addressLabel}
@@ -319,7 +336,7 @@ export function LocationPickerModal({
           <button
             type="button"
             onClick={handleConfirm}
-            className="mt-3 w-full rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-rose-700"
+            className="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
           >
             Confirm Location
           </button>

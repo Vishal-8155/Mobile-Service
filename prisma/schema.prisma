@@ -91,12 +91,19 @@ model User {
   gstNumber    String?
   idProof         String?
   idProofPhoto    String?
+  aadhaarNumber   String?
+  aadhaarPhoto    String?
+  panNumber       String?
+  panPhoto        String?
+  licenseNumber   String?
+  licensePhoto    String?
   qcFrontPhoto    String?
   shopBackPhoto   String?
   innerPhoto      String?
   shopPhoto       String?
   cashAdminPhone  String?
   cashVerifiedAt  DateTime?
+  cashPinHash     String?
   acceptedTermsAt DateTime?
   portalPinHash   String?
   portalPinAttempts Int    @default(0)

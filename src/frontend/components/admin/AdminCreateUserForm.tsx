@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -15,16 +16,23 @@ import {
 } from "lucide-react";
 import { buildGoogleMapsPinUrl } from "@/backend/lib/maps";
 import {
+  isValidAadhaar,
   isValidGstin,
   isValidHttpUrl,
   isValidIndianMobile,
+  isValidPan,
   isValidPersonOrShopName,
   normalizeIndianMobile,
 } from "@/backend/lib/validation";
 import { uploadImageFile } from "@/frontend/lib/image-compress";
 import { LocationPickerModal } from "@/frontend/components/admin/LocationPickerModal";
 
-type PhotoField = "qcFrontPhoto" | "shopBackPhoto" | "innerPhoto" | "idProofPhoto";
+type PhotoField =
+  | "qcFrontPhoto"
+  | "innerPhoto"
+  | "aadhaarPhoto"
+  | "panPhoto"
+  | "licensePhoto";
 
 export function AdminCreateUserForm() {
   const router = useRouter();
@@ -39,15 +47,23 @@ export function AdminCreateUserForm() {
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [qcFrontPhoto, setQcFrontPhoto] = useState("");
-  const [shopBackPhoto, setShopBackPhoto] = useState("");
   const [innerPhoto, setInnerPhoto] = useState("");
-  const [idProofPhoto, setIdProofPhoto] = useState("");
-  const [idProof, setIdProof] = useState("");
-  const [address, setAddress] = useState("");
+  const [aadhaarPhoto, setAadhaarPhoto] = useState("");
+  const [aadhaarNumber, setAadhaarNumber] = useState("");
+  const [panPhoto, setPanPhoto] = useState("");
+  const [panNumber, setPanNumber] = useState("");
+  const [licensePhoto, setLicensePhoto] = useState("");
+  const [licenseNumber, setLicenseNumber] = useState("");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [addressLine2, setAddressLine2] = useState("");
   const [gstNumber, setGstNumber] = useState("");
   const [amount, setAmount] = useState("0");
   const [cashAdminPhone, setCashAdminPhone] = useState("");
   const [cashPin, setCashPin] = useState("");
+  const [showResetCashPin, setShowResetCashPin] = useState(false);
+  const [newCashPin, setNewCashPin] = useState("");
+  const [resettingPin, setResettingPin] = useState(false);
+  const [resetPinMsg, setResetPinMsg] = useState<string | null>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showCustomCreds, setShowCustomCreds] = useState(false);
@@ -70,9 +86,10 @@ export function AdminCreateUserForm() {
     try {
       const { url } = await uploadImageFile(file, "kyc");
       if (field === "qcFrontPhoto") setQcFrontPhoto(url);
-      if (field === "shopBackPhoto") setShopBackPhoto(url);
       if (field === "innerPhoto") setInnerPhoto(url);
-      if (field === "idProofPhoto") setIdProofPhoto(url);
+      if (field === "aadhaarPhoto") setAadhaarPhoto(url);
+      if (field === "panPhoto") setPanPhoto(url);
+      if (field === "licensePhoto") setLicensePhoto(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Photo upload failed");
     } finally {
@@ -113,6 +130,26 @@ export function AdminCreateUserForm() {
       setError("Enter a valid 10-digit collecting admin mobile number (starting with 6–9).");
       return;
     }
+    if (!aadhaarPhoto) {
+      setError("Please upload the Aadhaar card photo.");
+      return;
+    }
+    if (!isValidAadhaar(aadhaarNumber)) {
+      setError("Enter a valid 12-digit Aadhaar number.");
+      return;
+    }
+    if (!panPhoto) {
+      setError("Please upload the PAN card photo.");
+      return;
+    }
+    if (!isValidPan(panNumber)) {
+      setError("Enter a valid 10-character PAN number (e.g. ABCDE1234F).");
+      return;
+    }
+    if (!licensePhoto) {
+      setError("Please upload the shop license photo.");
+      return;
+    }
     if (gstNumber.trim() && !isValidGstin(gstNumber)) {
       setError("Enter a valid 15-character GSTIN (e.g. 27AABCU9603R1ZM).");
       return;
@@ -144,11 +181,18 @@ export function AdminCreateUserForm() {
           latitude: latitude ?? undefined,
           longitude: longitude ?? undefined,
           qcFrontPhoto: qcFrontPhoto || undefined,
-          shopBackPhoto: shopBackPhoto || undefined,
           innerPhoto: innerPhoto || undefined,
-          idProofPhoto: idProofPhoto || undefined,
-          idProof: idProof.trim() || undefined,
-          address: address.trim() || undefined,
+          aadhaarPhoto,
+          aadhaarNumber: aadhaarNumber.trim(),
+          panPhoto,
+          panNumber: panNumber.trim().toUpperCase(),
+          licensePhoto,
+          licenseNumber: licenseNumber.trim() || undefined,
+          addressLine1: addressLine1.trim() || undefined,
+          addressLine2: addressLine2.trim() || undefined,
+          address:
+            [addressLine1.trim(), addressLine2.trim()].filter(Boolean).join(", ") ||
+            undefined,
           gstNumber: gstNumber.trim().toUpperCase() || undefined,
           amount: Number(amount) || 1999,
           cashAdminPhone: cleanAdminPhone,
@@ -173,12 +217,20 @@ export function AdminCreateUserForm() {
       setShopName("");
       setName("");
       setPhone("");
+      setEmail("");
+      setGoogleMapsUrl("");
+      setLatitude(null);
+      setLongitude(null);
       setQcFrontPhoto("");
-      setShopBackPhoto("");
       setInnerPhoto("");
-      setIdProofPhoto("");
-      setIdProof("");
-      setAddress("");
+      setAadhaarPhoto("");
+      setAadhaarNumber("");
+      setPanPhoto("");
+      setPanNumber("");
+      setLicensePhoto("");
+      setLicenseNumber("");
+      setAddressLine1("");
+      setAddressLine2("");
       setGstNumber("");
       setCashAdminPhone("");
       setCashPin("");
@@ -195,7 +247,6 @@ export function AdminCreateUserForm() {
 
   const shopPhotoSlots: { key: PhotoField; label: string; value: string }[] = [
     { key: "qcFrontPhoto", label: "Front photo", value: qcFrontPhoto },
-    { key: "shopBackPhoto", label: "Back photo", value: shopBackPhoto },
     { key: "innerPhoto", label: "Inside shop photo", value: innerPhoto },
   ];
 
@@ -423,7 +474,7 @@ export function AdminCreateUserForm() {
                   <button
                     type="button"
                     onClick={() => setLocationPickerOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
                   >
                     <Search className="h-3 w-3" />
                     Pick on Map
@@ -469,21 +520,50 @@ export function AdminCreateUserForm() {
                   setLongitude(loc.lng);
                   setGoogleMapsUrl(loc.mapsUrl);
                   setLocationNote(null);
-                  if (!address.trim()) {
-                    setAddress(loc.label);
+                  if (!addressLine2.trim()) {
+                    setAddressLine2(loc.label);
                   }
                 }}
               />
             </div>
+
+            <div className="sm:col-span-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                  Address Line 1
+                </label>
+                <input
+                  type="text"
+                  maxLength={150}
+                  value={addressLine1}
+                  onChange={(e) => setAddressLine1(e.target.value)}
+                  placeholder="Shop no., building / floor, street"
+                  className="input"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                  Address Line 2
+                </label>
+                <input
+                  type="text"
+                  maxLength={150}
+                  value={addressLine2}
+                  onChange={(e) => setAddressLine2(e.target.value)}
+                  placeholder="Market, landmark, area, city, pincode"
+                  className="input"
+                />
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Step 2: Shop Photos (Front, Back, Inside) */}
+        {/* Step 2: Shop Photos (Front, Inside) */}
         <section className="space-y-3 border-t border-zinc-100 pt-5">
           <h3 className="text-xs font-semibold text-zinc-700">
             2. Shop photos
           </h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {shopPhotoSlots.map((item) => (
               <label
                 key={item.key}
@@ -513,18 +593,20 @@ export function AdminCreateUserForm() {
           </div>
         </section>
 
-        {/* Step 3: ID Verification Upload */}
-        <section className="space-y-3 border-t border-zinc-100 pt-5">
+        {/* Step 3: ID Verification Upload (Aadhaar, PAN, License) */}
+        <section className="space-y-4 border-t border-zinc-100 pt-5">
           <h3 className="text-xs font-semibold text-zinc-700">
-            3. ID verification
+            3. ID verification (All 3 documents required)
           </h3>
-          <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-3 transition-colors hover:border-emerald-500">
-              {idProofPhoto ? (
+
+          {/* Aadhaar Card */}
+          <div className="grid grid-cols-1 items-start gap-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-3 transition-colors hover:border-emerald-500">
+              {aadhaarPhoto ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
-                  src={idProofPhoto}
-                  alt="Uploaded ID document"
+                  src={aadhaarPhoto}
+                  alt="Uploaded Aadhaar card"
                   className="h-12 w-16 rounded-lg border border-zinc-200 object-cover"
                 />
               ) : (
@@ -532,57 +614,145 @@ export function AdminCreateUserForm() {
               )}
               <div className="text-left">
                 <p className="text-xs font-semibold text-zinc-800">
-                  {uploadingField === "idProofPhoto"
-                    ? "Uploading ID..."
-                    : idProofPhoto
-                      ? "Replace ID document"
-                      : "Upload ID document"}
+                  {uploadingField === "aadhaarPhoto"
+                    ? "Uploading Aadhaar..."
+                    : aadhaarPhoto
+                      ? "Replace Aadhaar card *"
+                      : "Upload Aadhaar card *"}
                 </p>
                 <p className="text-[11px] text-zinc-500">
-                  Aadhar, PAN, or shop license photo
+                  Clear front/combined Aadhaar photo (Required)
                 </p>
               </div>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 className="hidden"
-                onChange={(e) => handlePhotoUpload("idProofPhoto", e.target.files?.[0])}
+                onChange={(e) => handlePhotoUpload("aadhaarPhoto", e.target.files?.[0])}
               />
             </label>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                Aadhar / PAN number (optional)
+                Aadhaar card number *
               </label>
               <input
                 type="text"
-                value={idProof}
-                onChange={(e) => setIdProof(e.target.value.toUpperCase())}
-                placeholder="Aadhar or PAN number"
+                inputMode="numeric"
+                required
+                maxLength={14}
+                value={aadhaarNumber}
+                onChange={(e) => setAadhaarNumber(e.target.value)}
+                placeholder="12-digit Aadhaar number"
+                className="input font-mono"
+              />
+            </div>
+          </div>
+
+          {/* PAN Card */}
+          <div className="grid grid-cols-1 items-start gap-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-3 transition-colors hover:border-emerald-500">
+              {panPhoto ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={panPhoto}
+                  alt="Uploaded PAN card"
+                  className="h-12 w-16 rounded-lg border border-zinc-200 object-cover"
+                />
+              ) : (
+                <FileBadge className="h-5 w-5 shrink-0 text-zinc-500" strokeWidth={1.5} />
+              )}
+              <div className="text-left">
+                <p className="text-xs font-semibold text-zinc-800">
+                  {uploadingField === "panPhoto"
+                    ? "Uploading PAN..."
+                    : panPhoto
+                      ? "Replace PAN card *"
+                      : "Upload PAN card *"}
+                </p>
+                <p className="text-[11px] text-zinc-500">
+                  Clear PAN card photo (Required)
+                </p>
+              </div>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => handlePhotoUpload("panPhoto", e.target.files?.[0])}
+              />
+            </label>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                PAN card number *
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={10}
+                value={panNumber}
+                onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                placeholder="ABCDE1234F"
+                className="input font-mono uppercase"
+              />
+            </div>
+          </div>
+
+          {/* Shop License */}
+          <div className="grid grid-cols-1 items-start gap-4 rounded-xl border border-zinc-200 bg-zinc-50/50 p-3.5 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-3 transition-colors hover:border-emerald-500">
+              {licensePhoto ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={licensePhoto}
+                  alt="Uploaded shop license"
+                  className="h-12 w-16 rounded-lg border border-zinc-200 object-cover"
+                />
+              ) : (
+                <FileBadge className="h-5 w-5 shrink-0 text-zinc-500" strokeWidth={1.5} />
+              )}
+              <div className="text-left">
+                <p className="text-xs font-semibold text-zinc-800">
+                  {uploadingField === "licensePhoto"
+                    ? "Uploading License..."
+                    : licensePhoto
+                      ? "Replace shop license *"
+                      : "Upload shop license *"}
+                </p>
+                <p className="text-[11px] text-zinc-500">
+                  Gumasta / Trade / Shop license photo (Required)
+                </p>
+              </div>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => handlePhotoUpload("licensePhoto", e.target.files?.[0])}
+              />
+            </label>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
+                License number (optional)
+              </label>
+              <input
+                type="text"
+                maxLength={60}
+                value={licenseNumber}
+                onChange={(e) => setLicenseNumber(e.target.value.toUpperCase())}
+                placeholder="Shop / Trade license number"
                 className="input font-mono"
               />
             </div>
           </div>
         </section>
 
-        {/* Step 4: Shop Address */}
+        {/* Step 4: Business & GST */}
         <section className="space-y-3 border-t border-zinc-100 pt-5">
           <h3 className="text-xs font-semibold text-zinc-700">
-            4. Shop address
+            4. Business &amp; GST
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                Full shop address
-              </label>
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Shop no., market, city, pincode"
-                className="input"
-              />
-            </div>
             <div>
               <label className="mb-1.5 block text-xs font-medium text-zinc-700">
                 GST number (optional)
@@ -636,9 +806,21 @@ export function AdminCreateUserForm() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-                Admin cash PIN / password *
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-medium text-zinc-700">
+                  Admin cash PIN / password *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowResetCashPin((v) => !v);
+                    setResetPinMsg(null);
+                  }}
+                  className="text-[11px] font-semibold text-emerald-700 hover:underline"
+                >
+                  {showResetCashPin ? "Close reset" : "Forgot / Reset PIN?"}
+                </button>
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
                 <input
@@ -652,6 +834,66 @@ export function AdminCreateUserForm() {
               </div>
             </div>
           </div>
+
+          {showResetCashPin && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-zinc-900">
+                  Set / Reset Your Admin Cash Verification PIN
+                </p>
+                <Link
+                  href="/admin/super-admins"
+                  className="font-semibold text-emerald-700 hover:underline"
+                >
+                  Reset Admin Login Password →
+                </Link>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <input
+                  type="password"
+                  minLength={4}
+                  maxLength={32}
+                  value={newCashPin}
+                  onChange={(e) => setNewCashPin(e.target.value)}
+                  placeholder="Enter new Cash PIN (min 4 characters)"
+                  className="input sm:max-w-xs"
+                />
+                <button
+                  type="button"
+                  disabled={resettingPin || newCashPin.trim().length < 4}
+                  onClick={async () => {
+                    setResetPinMsg(null);
+                    setResettingPin(true);
+                    try {
+                      const res = await fetch("/api/admin/self/cash-pin", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ cashPin: newCashPin.trim() }),
+                      });
+                      const json = await res.json();
+                      if (!res.ok) {
+                        setResetPinMsg(json.error || "Failed to update Cash PIN");
+                        return;
+                      }
+                      setCashPin(newCashPin.trim());
+                      setNewCashPin("");
+                      setResetPinMsg("New Cash PIN saved and filled in above.");
+                    } catch {
+                      setResetPinMsg("Network error while updating Cash PIN");
+                    } finally {
+                      setResettingPin(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {resettingPin ? "Saving..." : "Save New Cash PIN"}
+                </button>
+              </div>
+              {resetPinMsg && (
+                <p className="text-[11px] font-medium text-emerald-800">{resetPinMsg}</p>
+              )}
+            </div>
+          )}
         </section>
 
         <div className="border-t border-zinc-100 pt-4">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Eye } from "lucide-react";
 import { prisma } from "@/backend/lib/prisma";
 import { requireAdminPage } from "@/backend/lib/auth";
 import { CONDITION_LABELS, formatINR } from "@/backend/lib/format";
@@ -8,7 +9,6 @@ import { normalizeMemorySpec } from "@/backend/lib/validation";
 import { formatDateIST } from "@/backend/lib/time";
 import { AdminShell } from "@/frontend/components/admin/AdminShell";
 import { AdminListingDeleteButton } from "@/frontend/components/admin/AdminListingDeleteButton";
-import { AdminListingReviewButton } from "@/frontend/components/admin/AdminListingReviewButton";
 import { AdminListingStatusButton } from "@/frontend/components/admin/AdminListingStatusButton";
 import { ProductThumb } from "@/frontend/components/ProductThumb";
 import { PRODUCT_STATUS_STYLES } from "@/frontend/components/status";
@@ -57,20 +57,14 @@ export default async function AdminListingsPage({
               Central catalog devices with private original listing shop attribution.
             </p>
           </div>
-          <Link
-            href="/admin/listings/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
-          >
-            + Add Mobile to Inventory
-          </Link>
         </div>
 
         <nav aria-label="Listing filters" className="flex gap-2 text-xs font-semibold">
           <Link href="/admin/listings" className="rounded-lg border border-zinc-200 bg-white px-3 py-2">All listings</Link>
           <Link href="/admin/listings?status=pending" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">Awaiting review</Link>
         </nav>
-        {/* Mobile & Tablet Cards */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden">
+        {/* Mobile, Tablet & Laptop Cards */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
           {listings.length === 0 ? (
             <div className="col-span-full rounded-2xl border border-zinc-200 bg-white p-6 text-center text-xs text-zinc-500">
               No listings in the central catalog yet.
@@ -113,41 +107,13 @@ export default async function AdminListingsPage({
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 border-t border-zinc-100 pt-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
-                    <AdminListingReviewButton
-                      listing={{
-                        id: item.id,
-                        slug: item.slug,
-                        title: item.title,
-                        modelName: item.modelName,
-                        ram: item.ram,
-                        storage: item.storage,
-                        networkType: item.networkType,
-                        usageDuration: item.usageDuration,
-                        buyingDateLabel: item.buyingDate ? formatDateIST(item.buyingDate) : null,
-                        manufacturingDateLabel: item.manufacturingDate
-                          ? formatDateIST(item.manufacturingDate)
-                          : null,
-                        hasBilling: item.hasBilling,
-                        billNumber: item.billNumber,
-                        billingPhoto: item.billingPhoto
-                          ? resolveProductImageUrl(item.billingPhoto, item.slug)
-                          : null,
-                        imeiLast4: item.imeiLast4,
-                        imeiCheckStatus: item.imeiCheckStatus,
-                        verificationNote: item.verificationNote,
-                        price: item.price,
-                        condition: item.condition,
-                        description: item.description,
-                        specifications: item.specifications,
-                        status: item.status,
-                        createdAtLabel: formatDateIST(item.createdAt),
-                        brandName: item.brand.name,
-                        seller: item.seller,
-                        images: item.images.map((img) =>
-                          resolveProductImageUrl(img.url, item.slug)
-                        ),
-                      }}
-                    />
+                    <Link
+                      href={`/admin/listings/${item.id}/review`}
+                      className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Review
+                    </Link>
                     <Link
                       href={`/admin/listings/${item.id}/edit`}
                       className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
@@ -176,17 +142,17 @@ export default async function AdminListingsPage({
         </div>
 
         {/* Desktop Table */}
-        <div className="hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white lg:block">
-          <table className="w-full min-w-[920px] text-left text-xs">
+        <div className="hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white xl:block">
+          <table className="w-full text-left text-xs">
             <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-500">
               <tr>
-                <th className="px-4 py-3 font-semibold">Mobile</th>
-                <th className="px-4 py-3 font-semibold">Original Listing Shop</th>
-                <th className="px-4 py-3 font-semibold">Specs &amp; Condition</th>
-                <th className="px-4 py-3 font-semibold">Price</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Listed</th>
-                <th className="px-4 py-3 text-right font-semibold">Action</th>
+                <th className="px-3 py-3 font-semibold">Mobile</th>
+                <th className="px-3 py-3 font-semibold">Original Listing Shop</th>
+                <th className="px-3 py-3 font-semibold">Specs &amp; Condition</th>
+                <th className="px-3 py-3 font-semibold">Price</th>
+                <th className="px-3 py-3 font-semibold">Status</th>
+                <th className="px-3 py-3 font-semibold">Listed</th>
+                <th className="px-3 py-3 text-right font-semibold">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -201,8 +167,8 @@ export default async function AdminListingsPage({
                   const style = PRODUCT_STATUS_STYLES[item.status];
                   return (
                     <tr key={item.id} className="hover:bg-zinc-50/60">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2.5">
                           <ProductThumb
                             src={resolveProductImageUrl(item.images[0]?.url, item.slug)}
                             alt={item.title}
@@ -216,7 +182,7 @@ export default async function AdminListingsPage({
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         <Link
                           href={`/admin/users/${item.seller.id}`}
                           prefetch
@@ -228,62 +194,32 @@ export default async function AdminListingsPage({
                           {item.seller.name} (@{item.seller.username})
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-zinc-700">
+                      <td className="px-3 py-3 text-zinc-700">
                         {normalizeMemorySpec(item.ram)} / {normalizeMemorySpec(item.storage)} •{" "}
                         {CONDITION_LABELS[item.condition]}
                       </td>
-                      <td className="tabular-nums px-4 py-3 font-semibold text-zinc-900">
+                      <td className="tabular-nums px-3 py-3 font-semibold text-zinc-900">
                         {formatINR(item.price)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         <span
                           className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${style.badgeClass}`}
                         >
                           {style.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-zinc-500">
+                      <td className="px-3 py-3 text-zinc-500">
                         {formatDateIST(item.createdAt)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
-                        <div className="inline-grid grid-cols-[repeat(2,max-content)] gap-1.5 xl:inline-flex xl:flex-nowrap xl:items-center xl:justify-end">
-                          <AdminListingReviewButton
-                            listing={{
-                              id: item.id,
-                              slug: item.slug,
-                              title: item.title,
-                              modelName: item.modelName,
-                              ram: item.ram,
-                              storage: item.storage,
-                              networkType: item.networkType,
-                              usageDuration: item.usageDuration,
-                              buyingDateLabel: item.buyingDate
-                                ? formatDateIST(item.buyingDate)
-                                : null,
-                              manufacturingDateLabel: item.manufacturingDate
-                                ? formatDateIST(item.manufacturingDate)
-                                : null,
-                              hasBilling: item.hasBilling,
-                              billNumber: item.billNumber,
-                              billingPhoto: item.billingPhoto
-                                ? resolveProductImageUrl(item.billingPhoto, item.slug)
-                                : null,
-                              imeiLast4: item.imeiLast4,
-                              imeiCheckStatus: item.imeiCheckStatus,
-                              verificationNote: item.verificationNote,
-                              price: item.price,
-                              condition: item.condition,
-                              description: item.description,
-                              specifications: item.specifications,
-                              status: item.status,
-                              createdAtLabel: formatDateIST(item.createdAt),
-                              brandName: item.brand.name,
-                              seller: item.seller,
-                              images: item.images.map((img) =>
-                                resolveProductImageUrl(img.url, item.slug)
-                              ),
-                            }}
-                          />
+                      <td className="whitespace-nowrap px-3 py-3 text-right">
+                        <div className="inline-grid grid-cols-[repeat(2,max-content)] gap-1.5 2xl:inline-flex 2xl:flex-nowrap 2xl:items-center 2xl:justify-end">
+                          <Link
+                            href={`/admin/listings/${item.id}/review`}
+                            className="inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Review
+                          </Link>
                           <Link
                             href={`/admin/listings/${item.id}/edit`}
                             className="inline-flex items-center justify-center whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-zinc-50"

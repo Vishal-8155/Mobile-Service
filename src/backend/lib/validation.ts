@@ -65,3 +65,25 @@ export function normalizeMemorySpec(raw: string): string {
   }
   return raw.trim();
 }
+
+export function normalizeAadhaar(raw: string): string {
+  return raw.replace(/[\s-]/g, "").trim();
+}
+
+export function isValidAadhaar(raw: string): boolean {
+  const digits = normalizeAadhaar(raw);
+  if (!/^\d{12}$/.test(digits)) return false;
+  // Reject all-identical digits (e.g. 000000000000, 111111111111)
+  return !/^(\d)\1{11}$/.test(digits);
+}
+
+export function maskAadhaar(raw: string): string {
+  const digits = normalizeAadhaar(raw);
+  if (digits.length !== 12) return raw.trim();
+  return `XXXX-XXXX-${digits.slice(-4)}`;
+}
+
+export function isValidPan(raw: string): boolean {
+  const cleaned = raw.trim().toUpperCase();
+  return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(cleaned);
+}
