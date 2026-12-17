@@ -1,5 +1,19 @@
 # TRADe Design System & Visual Audit
 
+## Marketplace discovery
+
+The counter staff member needs to show two models to a walk-in buyer without revealing wholesale prices. The purchasing dealer needs the same specifications alongside prices and a cash on delivery total. These are working personas based on the existing portal flows and screenshots. They have not been validated in interviews.
+
+| Moment | Design decision | Usability check |
+| --- | --- | --- |
+| Sign in | A studio image identifies the phone marketplace. On small screens the form follows a short banner. | Can the dealer find help, check a password and recover from failed verification? |
+| Browse | A forest masthead identifies the customer display. Dealer results show price controls. The result count reflects active filters. | Can a shopper remove just the network filter while keeping storage? |
+| Compare | Two columns show the same attributes in the same order. Selection lasts for the current results. | Can a shopper compare two models and open one using only the keyboard? |
+| Inspect | A missing photo gets a labeled illustration. Original listing photos fit inside the viewer. | Can the shopper inspect the edges, zoom and return to the gallery? |
+| Order | The dealer sees the price before photos on mobile. The fee breakdown and total precede the final action. | Can the dealer explain the amount due and recover from a rejected order? |
+
+The review drew on the existing storefront, [Cashify’s phone catalog](https://www.cashify.in/buy-refurbished-mobile-phones), [Behance marketplace references](https://behance.net/gallery/220418795/DAJAJA-STORE) and [Pinterest electronics storefronts](https://www.pinterest.com/ideas/electronics-ecommerce-ui/956004034146/). TRADe keeps brand search, device condition and storage prominent. The studio artwork is reserved for sign-in.
+
 ## 1. Visual Identity & Rationale
 - **Palette (`#0A2E23` Forest + `#059669` Brand Emerald + `#047857` Primary + `#0142FC` 5G Badge Only):** High-trust B2B commerce palette combining crisp white elevated cards over warm neutral surfaces (`#FAF8F4` storefront, `#F5F7F6` operations), emerald green (`#059669`) on the `TRADe` mark and interactive controls, deep forest green (`#0A2E23`) for Admin command chrome, and `#0142FC` reserved exclusively for `5G` network badges.
 - **Typography:**

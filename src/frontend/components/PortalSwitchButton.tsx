@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowUp, KeyRound, Loader2, X } from "lucide-react";
 
@@ -21,6 +21,15 @@ export function PortalSwitchButton({
   const [mode, setMode] = useState<"verify" | "setup">(
     hasPortalPin ? "verify" : "setup"
   );
+
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!open || !element) return;
+    element.showModal();
+    element.querySelector("input")?.focus();
+    return () => element.close();
+  }, [open]);
 
   const spotlightActive = showSpotlight && !pinConfigured;
 
@@ -95,8 +104,8 @@ export function PortalSwitchButton({
         {spotlightActive && !open && (
           <div className="absolute right-0 top-full z-50 mt-3 w-64 rounded-2xl border border-emerald-300 bg-white p-3.5 text-left shadow-2xl">
             <div className="flex items-center gap-2 text-emerald-700">
-              <ArrowUp className="h-5 w-5 shrink-0 animate-bounce text-emerald-600" />
-              <span className="animate-pulse text-xs font-bold uppercase tracking-wide">
+              <ArrowUp className="h-5 w-5 shrink-0 motion-safe:animate-bounce text-emerald-600" />
+              <span className="motion-safe:animate-pulse text-xs font-bold uppercase tracking-wide">
                 First Setup PIN
               </span>
             </div>
@@ -110,25 +119,29 @@ export function PortalSwitchButton({
       {open &&
         typeof document !== "undefined" &&
         createPortal(
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          <dialog
+            ref={dialog}
+            aria-labelledby="pin-heading"
+            onCancel={() => setOpen(false)}
+            className="fixed inset-0 m-auto w-full max-w-md bg-transparent p-4 backdrop:bg-black/60"
             onClick={() => setOpen(false)}
           >
             <div
-              className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl"
+              className="mx-auto w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <KeyRound className="h-4 w-4 text-emerald-600" />
-                  <h2 className="text-sm font-bold text-zinc-900">
+                  <h2 id="pin-heading" className="text-lg font-bold text-zinc-900">
                     {mode === "setup" ? "Setup Portal PIN" : "Enter Portal PIN"}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                  aria-label="Close PIN dialog"
+                  className="rounded-lg p-2.5 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-700"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -142,7 +155,7 @@ export function PortalSwitchButton({
 
               <form onSubmit={handleSubmit} className="mt-4 space-y-3">
                 {error && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                     {error}
                   </div>
                 )}
@@ -153,7 +166,7 @@ export function PortalSwitchButton({
                   pattern="^\d{4,6}$"
                   maxLength={6}
                   required
-                  autoFocus
+                  aria-label="Portal PIN"
                   value={pin}
                   onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
                   placeholder="4–6 digit PIN"
@@ -163,14 +176,14 @@ export function PortalSwitchButton({
                 <button
                   type="submit"
                   disabled={loading || pin.length < 4}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   {mode === "setup" ? "Save PIN" : "Unlock Dealer Portal"}
                 </button>
               </form>
             </div>
-          </div>,
+          </dialog>,
           document.body
         )}
     </>

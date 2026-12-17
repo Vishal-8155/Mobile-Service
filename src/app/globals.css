@@ -97,3 +97,10 @@ body {
 .animate-route-bar {
   animation: route-bar-slide 1s ease-in-out infinite;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-route-bar, .animate-spin, .animate-pulse, .animate-bounce {
+    animation: none;
+  }
+}

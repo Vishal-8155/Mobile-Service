@@ -97,7 +97,7 @@ export function MobileFilterDropdowns({
       : "";
 
   const hasActivePillFilter = Boolean(
-    filters.brandSlug || filters.network || filters.storage || filters.ram
+    filters.brandSlug || filters.network || filters.storage || filters.ram || activePriceKey || filters.q || filters.sort !== "newest"
   );
 
   return (
@@ -108,6 +108,8 @@ export function MobileFilterDropdowns({
           type="button"
           onClick={() =>
             navigate({
+              q: "",
+              sort: "",
               brand: "",
               network: "",
               storage: "",
@@ -116,7 +118,7 @@ export function MobileFilterDropdowns({
               maxPrice: "",
             })
           }
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
             !hasActivePillFilter
               ? "border-[#0B3B2B] bg-[#0B3B2B] text-white"
               : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
@@ -131,9 +133,10 @@ export function MobileFilterDropdowns({
           return (
             <button
               key={b.id}
+              aria-pressed={active}
               type="button"
               onClick={() => navigate({ brand: active ? "" : b.slug })}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                 active
                   ? "border-[#0B3B2B] bg-[#0B3B2B] text-white"
                   : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
@@ -149,9 +152,10 @@ export function MobileFilterDropdowns({
           return (
             <button
               key={net}
+              aria-pressed={active}
               type="button"
               onClick={() => navigate({ network: active ? "" : net })}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                 active
                   ? "border-[#0B3B2B] bg-[#0B3B2B] text-white"
                   : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
@@ -191,7 +195,7 @@ export function MobileFilterDropdowns({
           ariaLabel="Filter by 3G/4G/5G"
           value={filters.network}
           options={[
-            { value: "", label: "3G/4G/5G" },
+            { value: "", label: "Network" },
             { value: "5G", label: "5G" },
             { value: "4G", label: "4G" },
             { value: "3G", label: "3G" },
@@ -203,7 +207,7 @@ export function MobileFilterDropdowns({
           ariaLabel="Filter by storage (ROM)"
           value={filters.storage}
           options={[
-            { value: "", label: "ROM" },
+            { value: "", label: "Storage" },
             ...storageOptions.map((st) => ({ value: st, label: st })),
           ]}
           onChange={(val) => navigate({ storage: val })}

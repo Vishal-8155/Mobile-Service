@@ -15,6 +15,17 @@ A plain-English, visual guide to how **TRADe** works today, every room inside it
 
 ```mermaid
 flowchart LR
+    SignIn[Shop sign-in] --> Browse[Customer display]
+    Browse --> Compare[Compare two phones without prices]
+    Browse --> PIN[Dealer PIN]
+    PIN --> Buy[Compare phones with prices]
+    Buy --> Review[Review photos and cash on delivery total]
+```
+
+Comparison stays in the current list. Changing the results clears the selection.
+
+```mermaid
+flowchart LR
     Shop[Shop account: setup, orders and listing status] --> Order[Order and return]
     Admin[Admin action queue] --> Review[Return inspection]
     Rider[Rider guide and issue report] --> Order

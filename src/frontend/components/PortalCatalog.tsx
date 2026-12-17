@@ -1,8 +1,10 @@
+import { SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import type {
   DynamicBrandOption,
   DynamicPriceBucket,
 } from "@/backend/lib/catalog";
+import { CatalogArtwork } from "./CatalogArtwork";
 import { BrandLabel } from "./BrandLogo";
 import type { ProductCardItem } from "./ProductCard";
 import { ProductGrid } from "./ProductCard";
@@ -42,6 +44,7 @@ export function PortalCatalog({
   heading,
   subheading,
   products,
+  total,
   totalInStock,
   page,
   totalPages,
@@ -52,6 +55,7 @@ export function PortalCatalog({
   filters,
 }: PortalCatalogProps) {
   function buildHref(overrides: {
+    q?: string;
     brand?: string;
     minPrice?: string;
     maxPrice?: string;
@@ -70,7 +74,8 @@ export function PortalCatalog({
     const nextRam = overrides.ram !== undefined ? overrides.ram : (filters.ram || "");
     const nextSort = overrides.sort !== undefined ? overrides.sort : filters.sort;
 
-    if (filters.q) params.set("q", filters.q);
+    const query = overrides.q ?? filters.q;
+    if (query) params.set("q", query);
     if (nextBrand) params.set("brand", nextBrand);
     if (!hidePrice && nextMin) params.set("minPrice", nextMin);
     if (!hidePrice && nextMax) params.set("maxPrice", nextMax);
@@ -110,13 +115,28 @@ export function PortalCatalog({
         { value: "price_desc", label: "Price: High to Low" },
       ];
 
+  const refinements = [
+    { text: filters.q, remove: { q: "" } },
+    { text: activeBrandObj?.name || filters.brandSlug, remove: { brand: "" } },
+    { text: filters.network, remove: { network: "" } },
+    { text: filters.storage && `${filters.storage} storage`, remove: { storage: "" } },
+    { text: filters.ram && `${filters.ram} RAM`, remove: { ram: "" } },
+    { text: hasPriceFilter && `₹${Number(filters.minPrice).toLocaleString("en-IN")} – ${filters.maxPrice ? "₹" + Number(filters.maxPrice).toLocaleString("en-IN") : "Any"}`, remove: { minPrice: "", maxPrice: "" } },
+    { text: filters.sort !== "newest" && sortOptions.find(o => o.value === filters.sort)?.label, remove: { sort: "newest" } },
+  ];
+
+  const preservedFilters = Object.entries({
+    brand: filters.brandSlug, q: filters.q, network: filters.network,
+    storage: filters.storage, ram: filters.ram, sort: filters.sort === "newest" ? "" : filters.sort,
+  }).map(([name, value]) => value && <input key={name} type="hidden" name={name} value={value} />);
+
   const filterSidebarContent = (
     <div className="space-y-5">
       {/* 1. Price Range Side Tabs (hidden on Customer View) + Network/Storage */}
       {!hidePrice && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-zinc-900">Price range</h2>
+            <h2 className="text-sm font-bold text-zinc-900">Price range</h2>
           {hasPriceFilter && (
             <Link
               href={buildHref({ minPrice: "", maxPrice: "", page: 1 })}
@@ -134,14 +154,14 @@ export function PortalCatalog({
             prefetch={false}
             className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
               !hasPriceFilter
-                ? "bg-emerald-600 text-white"
+                ? "bg-[#09563f] text-white"
                 : "text-zinc-700 hover:bg-zinc-100"
             }`}
           >
             <span>All prices</span>
             <span
               className={`tabular-nums text-[11px] ${
-                !hasPriceFilter ? "text-emerald-100" : "text-zinc-400"
+                !hasPriceFilter ? "text-emerald-100" : "text-zinc-600"
               }`}
             >
               {totalInStock}
@@ -159,14 +179,14 @@ export function PortalCatalog({
                 prefetch={false}
                 className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                   active
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-[#09563f] text-white"
                     : "text-zinc-700 hover:bg-zinc-100"
                 }`}
               >
                 <span>{bucket.label}</span>
                 <span
                   className={`tabular-nums text-[11px] ${
-                    active ? "text-emerald-100" : "text-zinc-400"
+                    active ? "text-emerald-100" : "text-zinc-600"
                   }`}
                 >
                   {bucket.count}
@@ -178,10 +198,10 @@ export function PortalCatalog({
       </div>
       )}
 
-      {/* Network (3G / 4G / 5G) & Storage Filters */}
+      {/* Network & Storage Filters */}
       <div className={`space-y-2 ${!hidePrice ? "border-t border-zinc-100 pt-4" : ""}`}>
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-zinc-900">Network (3G / 4G / 5G)</h2>
+          <h2 className="text-sm font-bold text-zinc-900">Network</h2>
           {filters.network && (
             <Link
               href={buildHref({ network: "", page: 1 })}
@@ -192,7 +212,7 @@ export function PortalCatalog({
             </Link>
           )}
         </div>
-        <div className="flex gap-1.5">
+        <div className="grid grid-cols-4 gap-1">
           {["", "5G", "4G", "3G"].map((net) => {
             const active = (filters.network || "") === net;
             return (
@@ -200,9 +220,9 @@ export function PortalCatalog({
                 key={net || "all"}
                 href={buildHref({ network: net, page: 1 })}
                 prefetch={false}
-                className={`flex-1 rounded-xl px-2.5 py-1.5 text-center text-xs font-semibold transition-colors ${
+                className={`flex-1 rounded-lg px-1 py-2 text-center text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-[#09563f] text-white"
                     : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
                 }`}
               >
@@ -216,7 +236,7 @@ export function PortalCatalog({
       {storageOptions.length > 0 && (
         <div className="space-y-2 border-t border-zinc-100 pt-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-zinc-900">Storage</h2>
+            <h2 className="text-sm font-bold text-zinc-900">Storage</h2>
             {filters.storage && (
               <Link
                 href={buildHref({ storage: "", page: 1 })}
@@ -237,7 +257,7 @@ export function PortalCatalog({
                   prefetch={false}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                     active
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-[#09563f] text-white"
                       : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
                   }`}
                 >
@@ -252,7 +272,7 @@ export function PortalCatalog({
       {ramOptions.length > 0 && (
         <div className="space-y-2 border-t border-zinc-100 pt-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-zinc-900">RAM</h2>
+            <h2 className="text-sm font-bold text-zinc-900">RAM</h2>
             {filters.ram && (
               <Link
                 href={buildHref({ ram: "", page: 1 })}
@@ -273,7 +293,7 @@ export function PortalCatalog({
                   prefetch={false}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                     active
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-[#09563f] text-white"
                       : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100"
                   }`}
                 >
@@ -288,7 +308,7 @@ export function PortalCatalog({
       {/* 2. Brand Filters underneath Price Range */}
       <div className="space-y-2 border-t border-zinc-100 pt-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-zinc-900">Brands</h2>
+          <h2 className="text-sm font-bold text-zinc-900">Brands</h2>
           {filters.brandSlug && (
             <Link
               href={buildHref({ brand: "", page: 1 })}
@@ -306,14 +326,14 @@ export function PortalCatalog({
             prefetch={false}
             className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
               !filters.brandSlug
-                ? "bg-emerald-600 text-white"
+                ? "bg-[#09563f] text-white"
                 : "text-zinc-700 hover:bg-zinc-100"
             }`}
           >
             <span>All brands</span>
             <span
               className={`tabular-nums text-[11px] ${
-                !filters.brandSlug ? "text-emerald-100" : "text-zinc-400"
+                !filters.brandSlug ? "text-emerald-100" : "text-zinc-600"
               }`}
             >
               {totalInStock}
@@ -329,14 +349,14 @@ export function PortalCatalog({
                 prefetch={false}
                 className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                   active
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-[#09563f] text-white"
                     : "text-zinc-700 hover:bg-zinc-100"
                 }`}
               >
                 <BrandLabel slug={brand.slug} name={brand.name} />
                 <span
                   className={`tabular-nums text-[11px] ${
-                    active ? "text-emerald-100" : "text-zinc-400"
+                    active ? "text-emerald-100" : "text-zinc-600"
                   }`}
                 >
                   {brand.count}
@@ -350,15 +370,10 @@ export function PortalCatalog({
       {/* 3. Custom Price & Sort (Third filter, hidden on Customer View) */}
       {!hidePrice && (
       <div className="space-y-3 border-t border-zinc-100 pt-4">
-        <h2 className="text-xs font-semibold text-zinc-900">Custom price &amp; sort</h2>
+        <h2 className="text-sm font-bold text-zinc-900">Custom price &amp; sort</h2>
 
-        <form method="GET" action={basePath} className="grid grid-cols-2 gap-2">
-          {filters.brandSlug && (
-            <input type="hidden" name="brand" value={filters.brandSlug} />
-          )}
-          {filters.sort !== "newest" && (
-            <input type="hidden" name="sort" value={filters.sort} />
-          )}
+        <form key={`${filters.minPrice}-${filters.maxPrice}`} method="GET" action={basePath} className="grid grid-cols-2 gap-2">
+          {preservedFilters}
           <input
             type="number"
             name="minPrice"
@@ -415,21 +430,21 @@ export function PortalCatalog({
         !hidePrice ? "pb-20 md:pb-6" : "pb-10"
       }`}
     >
-      <div className="min-w-0">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-[#0A2E23] sm:text-3xl">
-          {heading}
-        </h1>
-        <p className="mt-0.5 max-w-xl text-xs leading-5 text-zinc-600 sm:text-sm sm:leading-6">
-          {subheading}
+      <div className={hidePrice
+        ? "relative overflow-hidden rounded-2xl bg-[#0a392c] p-5 text-white sm:px-8 sm:py-6"
+        : "flex flex-wrap items-center justify-between gap-2 border-b border-[#d6dfd6] pb-5 text-[#0a392c]"}>
+        {hidePrice && <CatalogArtwork />}
+        <div className="relative">
+          <h1 className="font-display text-3xl font-medium tracking-tight sm:text-[42px] sm:leading-tight">{heading}</h1>
+          <p className={`mt-1 text-sm ${hidePrice ? "max-w-[78%] text-emerald-50" : "text-[#52625b]"}`}>{subheading}</p>
+        </div>
+        <p role="status" className={`relative flex items-center gap-2 text-sm font-semibold ${hidePrice ? "mt-3 text-emerald-100" : "text-emerald-900"}`}>
+          <span className={`size-2 rounded-full ${hidePrice ? "bg-emerald-300" : "bg-emerald-600"}`} />
+          {total} {total === 1 ? "phone" : "phones"} {hasAnyFilter ? "found" : "available"}
         </p>
       </div>
 
-      {/* Mobile Filters (< 768px): 3 Dropdowns in 1 row + Custom Price & Sort */}
       <div className="space-y-2.5 md:hidden">
-        <div className="flex items-center justify-between px-1">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-zinc-500">Refine results</p>
-          <span className="text-[11px] text-zinc-400">Tap a filter to browse</span>
-        </div>
         <MobileFilterDropdowns
           basePath={basePath}
           hidePrice={hidePrice}
@@ -455,15 +470,11 @@ export function PortalCatalog({
             Custom price &amp; sort
           </summary>
           <div className="mt-3 space-y-3">
-            <form method="GET" action={basePath} className="grid grid-cols-2 gap-2">
-              {filters.brandSlug && (
-                <input type="hidden" name="brand" value={filters.brandSlug} />
-              )}
-              {filters.sort !== "newest" && (
-                <input type="hidden" name="sort" value={filters.sort} />
-              )}
+            <form key={`${filters.minPrice}-${filters.maxPrice}`} method="GET" action={basePath} className="grid grid-cols-2 gap-2">
+              {preservedFilters}
               <input
                 type="number"
+                aria-label="Minimum price"
                 name="minPrice"
                 min={0}
                 defaultValue={filters.minPrice}
@@ -472,6 +483,7 @@ export function PortalCatalog({
               />
               <input
                 type="number"
+                aria-label="Maximum price"
                 name="maxPrice"
                 min={0}
                 defaultValue={filters.maxPrice}
@@ -512,34 +524,23 @@ export function PortalCatalog({
 
       {/* Tablet & Desktop Split: Left Side Tabs (1. Price, 2. Brand, 3. Custom Price & Sort) -> Right Phone Grid */}
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
-        <aside className="hidden rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm md:sticky md:top-20 md:col-span-4 md:block lg:col-span-3">
+        <aside className="hidden rounded-2xl border border-[#dfe5df] bg-white p-4 lg:p-5 md:col-span-4 md:block lg:col-span-3">
+          <h2 className="mb-4 flex items-center gap-2 border-b border-zinc-100 pb-4 text-base font-bold text-emerald-950">
+            <SlidersHorizontal size={17} aria-hidden /> Filters
+          </h2>
           {filterSidebarContent}
         </aside>
 
-        <section className="space-y-4 md:col-span-8 lg:col-span-9">
+        <section className="min-w-0 space-y-4 md:col-span-8 lg:col-span-9">
           {hasAnyFilter && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs">
-              <div className="flex flex-wrap items-center gap-2 text-zinc-600">
-                <span>Filtered by:</span>
-                {activeBrandObj && (
-                  <span className="rounded-lg bg-zinc-100 px-2 py-0.5 font-medium text-zinc-900">
-                    {activeBrandObj.name}
-                  </span>
-                )}
-                {hasPriceFilter && (
-                  <span className="tabular-nums rounded-lg bg-zinc-100 px-2 py-0.5 font-medium text-zinc-900">
-                    {filters.minPrice ? `₹${Number(filters.minPrice).toLocaleString("en-IN")}` : "₹0"}
-                    {" – "}
-                    {filters.maxPrice
-                      ? `₹${Number(filters.maxPrice).toLocaleString("en-IN")}`
-                      : "Any"}
-                  </span>
-                )}
-                {filters.sort !== "newest" && (
-                  <span className="rounded-lg bg-zinc-100 px-2 py-0.5 font-medium text-zinc-900">
-                    {sortOptions.find((o) => o.value === filters.sort)?.label}
-                  </span>
-                )}
+              <div className="flex min-w-0 flex-wrap items-center gap-2 text-zinc-600">
+                {refinements.map(({ text, remove }) => text && (
+                  <Link key={Object.keys(remove)[0]} aria-label={`Remove ${text}`} href={buildHref(remove)}
+                    className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-lg bg-emerald-50 px-3 font-semibold text-emerald-900 hover:bg-emerald-100">
+                    <span className="[overflow-wrap:anywhere]">{text}</span><X size={14} className="shrink-0" />
+                  </Link>
+                ))}
               </div>
               <Link
                 href={basePath}
@@ -553,7 +554,7 @@ export function PortalCatalog({
 
           <ProductGrid
             products={products}
-            emptyMessage="No smartphones match the selected filters."
+            emptyMessage={hasAnyFilter ? "No phones match. Remove a filter or clear all to start again." : "There are no phones available right now. Check back soon."}
             cardBasePath={cardBasePath}
             hidePrice={hidePrice}
           />

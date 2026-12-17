@@ -31,12 +31,12 @@ export default async function MobilesPage({
     (await getCatalogData(sp, isAdminRole(user.accountType) ? undefined : user.id));
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4]">
+    <div className="min-h-screen bg-[#f6f7f3]">
       <AppHeader user={user} searchQuery={resolvedCatalog.filters.q} />
       <PortalCatalog
         basePath="/mobiles"
         heading="Buy Mobiles"
-        subheading="Inspected smartphones ready for Cash on Delivery"
+        subheading="Compare dealer prices and order with cash on delivery."
         {...resolvedCatalog}
       />
     </div>

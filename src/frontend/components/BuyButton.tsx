@@ -77,16 +77,16 @@ export function BuyButton({
   return (
     <form
       onSubmit={handleOrder}
-      className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4"
+      className="space-y-4 rounded-2xl border border-[#d2e4d9] bg-[#f2f8f4] p-3 sm:p-5 [&_.input]:text-base [&_label]:mb-2 [&_label]:text-sm"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
           Cash on Delivery (COD)
         </span>
         <span className="text-xs text-zinc-500">OTP verified handover</span>
       </div>
 
-      <div className="space-y-1 rounded-xl border border-zinc-200 bg-white p-3 text-xs">
+      <div className="space-y-2 rounded-xl border border-zinc-200 bg-white p-3 text-sm">
         {fees.offerActive && (
           <div className="mb-1.5 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
             Monthly Offer Active: 50% OFF Fees + {formatINR(fees.promoDiscount)} OFF Mobile
@@ -130,7 +130,7 @@ export function BuyButton({
             +{formatINR(fees.platformFee)}
           </span>
         </div>
-        <div className="flex justify-between border-t border-zinc-100 pt-1.5 font-bold text-zinc-900">
+        <div className="flex justify-between flex-wrap gap-2 border-t border-zinc-200 pt-3 font-bold text-zinc-900">
           <span>Total Payable (COD)</span>
           <span className="tabular-nums text-emerald-700">
             {formatINR(buyerTotal)}
@@ -139,16 +139,17 @@ export function BuyButton({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
           {error}
         </div>
       )}
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-zinc-700">
+        <label htmlFor="order-contact" className="mb-1 block text-xs font-medium text-zinc-700">
           Contact Phone (optional)
         </label>
         <input
+          id="order-contact"
           type="tel"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
@@ -158,10 +159,11 @@ export function BuyButton({
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-medium text-zinc-700">
+        <label htmlFor="order-notes" className="mb-1 block text-xs font-medium text-zinc-700">
           Delivery Notes (optional)
         </label>
         <textarea
+          id="order-notes"
           rows={2}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -172,17 +174,18 @@ export function BuyButton({
 
       {hasPortalPin && (
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">
+          <label htmlFor="order-pin" className="mb-1 block text-xs font-medium text-zinc-700">
             Portal PIN *
           </label>
           <input
+            id="order-pin"
             type="password"
             inputMode="numeric"
             required
             maxLength={6}
             value={portalPin}
             onChange={(e) => setPortalPin(e.target.value.replace(/\D/g, ""))}
-            placeholder="Enter your Portal PIN to confirm purchase"
+            placeholder="Enter your Portal PIN"
             className="input font-mono"
           />
         </div>
@@ -191,7 +194,7 @@ export function BuyButton({
       <button
         type="submit"
         disabled={loading}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#076349] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
       >
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin" />

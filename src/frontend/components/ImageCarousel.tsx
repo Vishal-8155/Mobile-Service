@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ListingPhoto } from "./ListingPhoto";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { resolveProductImageUrl } from "@/backend/lib/phone-images";
 
@@ -23,6 +24,7 @@ export function ImageCarousel({
 }) {
   const [index, setIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   const [failedVideos, setFailedVideos] = useState<string[]>([]);
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -32,7 +34,7 @@ export function ImageCarousel({
   const pinchStartScale = useRef<number>(1);
   const panStart = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
   const lastTapRef = useRef<number>(0);
-  const lightboxBackdropRef = useRef<HTMLDivElement | null>(null);
+  const lightboxBackdropRef = useRef<HTMLDialogElement | null>(null);
   const lightboxViewportRef = useRef<HTMLDivElement | null>(null);
   const scaleRef = useRef<number>(1);
 
@@ -44,10 +46,12 @@ export function ImageCarousel({
     images.length > 0
       ? images.map((img, i) => ({
           ...img,
-          url: resolveProductImageUrl(img.url, slug, i),
+          url: img.url ? resolveProductImageUrl(img.url, slug, i) : "",
         }))
-      : [{ id: "fallback", url: resolveProductImageUrl(null, slug) }];
+      : [{ id: "fallback", url: "" }];
   const current = safeImages[index] ?? safeImages[0];
+
+  const canZoom = Boolean(current.url) && !failedPhotos.includes(current.url);
 
   function goNext() {
     if (safeImages.length <= 1) return;
@@ -124,6 +128,7 @@ export function ImageCarousel({
     };
 
     const backdrop = lightboxBackdropRef.current;
+    backdrop?.showModal();
     window.addEventListener("wheel", handleNativeWheel, { passive: false });
     window.addEventListener("touchmove", handleNativeTouchMove, { passive: false });
     window.addEventListener("gesturestart", handleNativeGesture, { passive: false });
@@ -134,6 +139,7 @@ export function ImageCarousel({
     }
 
     return () => {
+      backdrop?.close();
       document.body.style.overflow = prevOverflow;
       document.documentElement.style.touchAction = prevTouchAction;
       window.removeEventListener("wheel", handleNativeWheel);
@@ -230,22 +236,25 @@ export function ImageCarousel({
         onTouchStart={handleInlineTouchStart}
         onTouchEnd={handleInlineTouchEnd}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <ListingPhoto
           src={current.url}
           alt={title}
           width={600}
           height={600}
           fetchPriority="high"
+          onError={() => setFailedPhotos(previous => [...previous, current.url])}
           decoding="async"
           onClick={() => {
             resetZoom();
             setLightboxOpen(true);
           }}
-          className="h-full w-full cursor-zoom-in object-cover transition duration-300 group-hover:scale-105"
+          className="h-full w-full cursor-zoom-in object-contain"
         />
 
-        <button
+        <span className="absolute bottom-3 left-3 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white" aria-live="polite">
+          {index + 1} / {safeImages.length}
+        </span>
+        {canZoom && <button
           type="button"
           onClick={() => {
             resetZoom();
@@ -256,7 +265,7 @@ export function ImageCarousel({
         >
           <ZoomIn className="h-3.5 w-3.5 text-emerald-600" />
           Zoom
-        </button>
+        </button>}
 
         {safeImages.length > 1 && (
           <>
@@ -286,6 +295,8 @@ export function ImageCarousel({
             <button
               key={img.id}
               type="button"
+              aria-label={`Show photo ${i + 1}`}
+              aria-pressed={i === index}
               onClick={() => setIndex(i)}
               className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                 i === index
@@ -293,8 +304,8 @@ export function ImageCarousel({
                   : "border-zinc-200 opacity-75 hover:opacity-100"
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <ListingPhoto
+                compact
                 src={img.url}
                 alt={`${title} ${i + 1}`}
                 className="h-full w-full object-cover"
@@ -341,9 +352,17 @@ export function ImageCarousel({
       })()}
 
       {lightboxOpen && (
-        <div
+        <dialog
+          aria-label={`Photos of ${title}`}
+          onCancel={() => setLightboxOpen(false)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") { resetZoom(); goPrev(); }
+            if (event.key === "ArrowRight") { resetZoom(); goNext(); }
+            if (event.key === "+" || event.key === "=") setScale(value => Math.min(4, value + 0.5));
+            if (event.key === "-") resetZoom();
+          }}
           ref={lightboxBackdropRef}
-          className="fixed inset-0 z-50 flex touch-none overscroll-contain items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 m-0 flex h-dvh max-h-none w-full max-w-none touch-none overscroll-contain items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
           onClick={() => setLightboxOpen(false)}
         >
           <div
@@ -354,7 +373,7 @@ export function ImageCarousel({
               <div className="min-w-0 flex-1 text-center sm:text-left">
                 <p className="truncate text-sm font-semibold text-white">{title}</p>
                 <p className="text-[11px] text-zinc-400">
-                  {index + 1}/{safeImages.length} • Pinch, scroll, or double-tap to zoom ({Math.round(scale * 100)}%)
+                  {index + 1}/{safeImages.length} • Pinch, scroll or press + to zoom ({Math.round(scale * 100)}%)
                 </p>
               </div>
               <button
@@ -379,15 +398,14 @@ export function ImageCarousel({
               onMouseLeave={handleMouseUp}
               onDoubleClick={handleDoubleToggle}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <ListingPhoto
                 src={current.url}
                 alt={title}
                 draggable={false}
                 style={{
                   transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
                 }}
-                className="max-h-full max-w-full select-none object-contain transition-transform duration-75"
+                className="max-h-full max-w-full select-none object-contain motion-safe:transition-transform motion-safe:duration-75"
               />
 
               {safeImages.length > 1 && scale <= 1.05 && (
@@ -422,7 +440,7 @@ export function ImageCarousel({
               Close
             </button>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

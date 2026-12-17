@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ListingPhoto } from "./ListingPhoto";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, Search, X } from "lucide-react";
@@ -166,6 +167,7 @@ export function HeaderSearchBar({
       <form onSubmit={handleSubmit} className="relative w-full">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
         <input
+          aria-label="Search phones"
           type="search"
           name="q"
           value={value}
@@ -207,12 +209,9 @@ export function HeaderSearchBar({
                   className="flex items-center gap-3 px-3 py-2.5 transition hover:bg-zinc-50"
                 >
                   {item.imageUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="h-10 w-10 shrink-0 rounded-lg border border-zinc-200 object-cover"
-                    />
+                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-zinc-200">
+                      <ListingPhoto compact src={item.imageUrl} alt="" className="h-full w-full object-contain" />
+                    </div>
                   ) : (
                     <div className="h-10 w-10 shrink-0 rounded-lg bg-zinc-100" />
                   )}
