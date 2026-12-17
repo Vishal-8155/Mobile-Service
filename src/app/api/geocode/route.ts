@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireActiveUserApi } from "@/backend/lib/auth";
+import { requireAnyPortalApi } from "@/backend/lib/auth";
 
 export async function GET(req: Request) {
-  const auth = await requireActiveUserApi();
+  const auth = await requireAnyPortalApi();
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(req.url);
@@ -167,6 +167,18 @@ export async function GET(req: Request) {
       }
     }
 
+    const arcgisUrl = new URL(
+      "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates"
+    );
+    arcgisUrl.searchParams.set("SingleLine", q);
+    arcgisUrl.searchParams.set("countryCode", "IND");
+    arcgisUrl.searchParams.set("outFields", "LongLabel,Place_addr");
+    arcgisUrl.searchParams.set("maxLocations", "6");
+    arcgisUrl.searchParams.set("f", "json");
+    if (hasBias) {
+      arcgisUrl.searchParams.set("location", `${biasLng},${biasLat}`);
+    }
+
     const photonUrl = new URL("https://photon.komoot.io/api/");
     photonUrl.searchParams.set("q", q);
     photonUrl.searchParams.set("limit", "6");
@@ -179,7 +191,11 @@ export async function GET(req: Request) {
       q
     )}`;
 
-    const [photonRes, nominatimRes] = await Promise.allSettled([
+    const [arcgisRes, photonRes, nominatimRes] = await Promise.allSettled([
+      fetch(arcgisUrl.toString(), {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      }),
       fetch(photonUrl.toString(), {
         headers: {
           "User-Agent": "TRADe-MobileMarketplace/1.0 (admin-location-picker)",
@@ -198,6 +214,44 @@ export async function GET(req: Request) {
 
     const combined: { id: string; label: string; lat: number; lng: number }[] = [];
 
+    if (arcgisRes.status === "fulfilled" && arcgisRes.value.ok) {
+      const raw = (await arcgisRes.value.json()) as {
+        candidates?: {
+          address?: string;
+          score?: number;
+          location?: { x?: number; y?: number };
+          attributes?: { LongLabel?: string; Place_addr?: string };
+        }[];
+      };
+      for (const c of raw.candidates ?? []) {
+        const cx = c.location?.x;
+        const cy = c.location?.y;
+        if (typeof cx !== "number" || typeof cy !== "number") continue;
+        if (typeof c.score === "number" && c.score < 55) continue;
+        const label =
+          c.attributes?.LongLabel ||
+          (c.address && c.attributes?.Place_addr
+            ? `${c.address}, ${c.attributes.Place_addr}`
+            : c.address);
+        if (!label) continue;
+        const pLat = Number(cy.toFixed(6));
+        const pLng = Number(cx.toFixed(6));
+        const duplicate = combined.some(
+          (existing) =>
+            Math.abs(existing.lat - pLat) < 0.0005 &&
+            Math.abs(existing.lng - pLng) < 0.0005
+        );
+        if (!duplicate) {
+          combined.push({
+            id: `arc-${combined.length}-${pLat}`,
+            label,
+            lat: pLat,
+            lng: pLng,
+          });
+        }
+      }
+    }
+
     if (nominatimRes.status === "fulfilled" && nominatimRes.value.ok) {
       const raw = (await nominatimRes.value.json()) as {
         place_id: number;
@@ -206,12 +260,21 @@ export async function GET(req: Request) {
         lon: string;
       }[];
       for (const item of raw) {
-        combined.push({
-          id: `nom-${item.place_id}`,
-          label: item.display_name,
-          lat: Number(Number(item.lat).toFixed(6)),
-          lng: Number(Number(item.lon).toFixed(6)),
-        });
+        const pLat = Number(Number(item.lat).toFixed(6));
+        const pLng = Number(Number(item.lon).toFixed(6));
+        const duplicate = combined.some(
+          (existing) =>
+            Math.abs(existing.lat - pLat) < 0.0005 &&
+            Math.abs(existing.lng - pLng) < 0.0005
+        );
+        if (!duplicate) {
+          combined.push({
+            id: `nom-${item.place_id}`,
+            label: item.display_name,
+            lat: pLat,
+            lng: pLng,
+          });
+        }
       }
     }
 
